@@ -1,6 +1,6 @@
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
-import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { notifyManager, useIsFetching, useQueryClient } from "@tanstack/react-query";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { formatAgo, formatTimestamp } from "../format";
 
 /** How often the "loaded … ago" label re-reads the clock. */
@@ -9,21 +9,30 @@ const TICK_MS = 15_000;
 /**
  * The newest successful fetch among the queries on screen. Inactive queries (a page you
  * navigated away from) don't count: their age says nothing about what you're looking at.
+ *
+ * Read as an external store, the way react-query's own `useIsFetching` reads the cache.
+ * The cache notifies synchronously, and one of the things it announces is a query being
+ * created — which happens while the component that asked for it is rendering. Setting
+ * state straight from that callback updates this component in the middle of another
+ * one's render, which React reports as an error. `batchCalls` hands the notification to
+ * react-query's scheduler instead, so it arrives after the render that caused it.
  */
 function useLastLoaded(): number | undefined {
-  const client = useQueryClient();
-  const read = () => {
+  const cache = useQueryClient().getQueryCache();
+  const subscribe = useCallback(
+    (onChange: () => void) => cache.subscribe(notifyManager.batchCalls(onChange)),
+    [cache],
+  );
+  const read = useCallback(() => {
     let newest = 0;
-    for (const q of client.getQueryCache().getAll()) {
+    for (const q of cache.getAll()) {
       if (q.getObserversCount() > 0 && q.state.dataUpdatedAt > newest) {
         newest = q.state.dataUpdatedAt;
       }
     }
     return newest || undefined;
-  };
-  const [lastLoaded, setLastLoaded] = useState(read);
-  useEffect(() => client.getQueryCache().subscribe(() => setLastLoaded(read())));
-  return lastLoaded;
+  }, [cache]);
+  return useSyncExternalStore(subscribe, read);
 }
 
 /**
