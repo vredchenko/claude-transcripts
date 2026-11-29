@@ -3,7 +3,10 @@ pre-commit:
   commands:
     biome:
       glob: "*.{js,jsx,ts,tsx,json,jsonc}"
-      run: bunx biome check --write {staged_files}
+      # --no-errors-on-unmatched: a commit whose only matching file is one biome.json
+      # excludes (a regenerated assets.generated.ts, say) has nothing to check, and
+      # that is not a failure.
+      run: bunx biome check --write --no-errors-on-unmatched {staged_files}
       stage_fixed: true
     # Not a gate: says when the prose the stack diagram is drawn from has moved.
     stack-diagram:
