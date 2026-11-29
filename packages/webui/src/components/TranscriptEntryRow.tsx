@@ -96,8 +96,12 @@ export function TranscriptEntryRow({
       <AccordionSummary
         expandIcon={<Typography sx={{ fontSize: 18, lineHeight: 1 }}>⌄</Typography>}
       >
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ width: "100%", minWidth: 0 }}>
-          <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO, width: 44 }}>
+        <Stack
+          direction="row"
+          spacing={1}
+          sx={{ alignItems: "center", width: "100%", minWidth: 0 }}
+        >
+          <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO, width: 44 }}>
             #{index}
           </Typography>
           <Chip size="small" color={kindColor(view.kind)} label={roleLabel(view.kind)} />
@@ -105,7 +109,7 @@ export function TranscriptEntryRow({
           {view.isError && <Chip size="small" color="error" label="error" />}
           <Typography
             variant="body2"
-            color="text.secondary"
+            color="textSecondary"
             sx={{
               flex: 1,
               minWidth: 0,

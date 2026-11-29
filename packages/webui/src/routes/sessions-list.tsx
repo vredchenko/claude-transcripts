@@ -212,7 +212,7 @@ export function SessionsListPage() {
       {listData.isFetchingNextPage && (
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ display: "block", textAlign: "center", py: 2 }}
         >
           Loading more sessions…
@@ -226,11 +226,15 @@ export function SessionsListPage() {
       {/* Toolbar */}
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ mb: 2, flexWrap: "wrap", gap: 1 }}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 2,
+          flexWrap: "wrap",
+          gap: 1,
+        }}
       >
-        <Stack direction="row" spacing={1} alignItems="baseline">
+        <Stack direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
           <Typography variant="h5">Sessions</Typography>
           <Chip
             size="small"
@@ -326,7 +330,7 @@ export function SessionsListPage() {
                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
                   {formatCount(selectedSessions.length)} selected
                 </Typography>
-                <Typography variant="body2" color="text.secondary">
+                <Typography variant="body2" color="textSecondary">
                   {formatDuration(selectedRollup.activeMs)} active ·{" "}
                   {formatCount(selectedRollup.tokens)} tokens ·{" "}
                   {formatCount(selectedSessions.reduce((n, s) => n + s.promptCount, 0))} turns

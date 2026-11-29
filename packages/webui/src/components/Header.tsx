@@ -67,7 +67,7 @@ export function Header() {
                 {title}
               </Typography>
               {version && (
-                <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>
+                <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
                   {displayVersion(version)}
                 </Typography>
               )}

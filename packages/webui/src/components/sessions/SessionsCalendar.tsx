@@ -103,8 +103,7 @@ function ProjectLegend({
   return (
     <Stack
       direction="row"
-      alignItems="center"
-      sx={{ flexWrap: "wrap", columnGap: 1.5, rowGap: 0.5, mb: 1 }}
+      sx={{ alignItems: "center", flexWrap: "wrap", columnGap: 1.5, rowGap: 0.5, mb: 1 }}
       data-testid="calendar-legend"
     >
       {projects.slice(0, LEGEND_SHOWN).map(([cwd, n]) => (
@@ -112,22 +111,22 @@ function ProjectLegend({
           key={cwd}
           title={`${cwd || "unknown directory"} · ${n} session${n === 1 ? "" : "s"}`}
         >
-          <Stack direction="row" spacing={0.5} alignItems="center">
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
             <Box
               sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: projectColour(cwd, 0.75) }}
             />
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {projectName(cwd)}
             </Typography>
           </Stack>
         </Tooltip>
       ))}
       {rest > 0 && (
-        <Typography variant="caption" color="text.secondary">
+        <Typography variant="caption" color="textSecondary">
           +{rest} more
         </Typography>
       )}
-      <Typography variant="caption" color="text.disabled" sx={{ ml: "auto" }}>
+      <Typography variant="caption" color="textDisabled" sx={{ ml: "auto" }}>
         filled = active · faint = open, idle
       </Typography>
       <DaylightKey place={place} />
@@ -144,7 +143,12 @@ function DaylightKey({ place }: { place: DaylightPlace | undefined }) {
       : `Daylight at the reference point of your time zone, ${place.source.timeZone}. Set userSettings.location in config/config.json to be exact.`;
   return (
     <Tooltip title={where}>
-      <Stack direction="row" spacing={0.5} alignItems="center" data-testid="calendar-daylight-key">
+      <Stack
+        direction="row"
+        spacing={0.5}
+        data-testid="calendar-daylight-key"
+        sx={{ alignItems: "center" }}
+      >
         <Box
           sx={{
             width: 28,
@@ -157,7 +161,7 @@ function DaylightKey({ place }: { place: DaylightPlace | undefined }) {
               : undefined,
           }}
         />
-        <Typography variant="caption" color="text.disabled">
+        <Typography variant="caption" color="textDisabled">
           {place ? "night · day" : "no daylight"}
         </Typography>
       </Stack>
@@ -233,17 +237,17 @@ function DayLane({
         {/* Count and active time on lines of their own: run together they wrapped
             mid-figure ("56m" / "14s") in a cell this narrow. */}
         {(startedOnDay.length > 0 || continuing === 0) && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
             {startedOnDay.length} session{startedOnDay.length === 1 ? "" : "s"}
           </Typography>
         )}
         {continuing > 0 && (
-          <Typography variant="caption" color="text.disabled" sx={{ display: "block" }}>
+          <Typography variant="caption" color="textDisabled" sx={{ display: "block" }}>
             +{continuing} from before
           </Typography>
         )}
         {activeMs > 0 && (
-          <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
             {formatDuration(activeMs)} active
           </Typography>
         )}
@@ -429,8 +433,7 @@ export function SessionsCalendar({
       <Stack
         direction="row"
         spacing={1}
-        alignItems="center"
-        sx={{ mb: 1.5, flexWrap: "wrap", gap: 1 }}
+        sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", gap: 1 }}
       >
         <ToggleButtonGroup
           size="small"
@@ -493,7 +496,7 @@ export function SessionsCalendar({
             <Typography
               key={h}
               variant="caption"
-              color="text.secondary"
+              color="textSecondary"
               sx={{
                 position: "absolute",
                 left: `${(h / 24) * 100}%`,
@@ -511,7 +514,7 @@ export function SessionsCalendar({
       {/* Day rows */}
       <Paper variant="outlined" sx={{ borderTop: 0 }}>
         {dayGroups.length === 0 ? (
-          <Typography color="text.secondary" variant="body2" sx={{ p: 3, textAlign: "center" }}>
+          <Typography color="textSecondary" variant="body2" sx={{ p: 3, textAlign: "center" }}>
             {monthStart === undefined ? "No sessions recorded yet." : "No sessions this month."}
           </Typography>
         ) : (
@@ -531,7 +534,7 @@ export function SessionsCalendar({
       {undated > 0 && (
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           data-testid="calendar-undated"
           sx={{ display: "block", mt: 1 }}
         >

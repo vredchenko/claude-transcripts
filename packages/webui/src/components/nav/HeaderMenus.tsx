@@ -71,11 +71,11 @@ function HeaderMenu({
 
 function SectionHeading({ children, icon }: { children: ReactNode; icon?: ReactNode }) {
   return (
-    <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, pt: 1, pb: 0.25 }}>
+    <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, pt: 1, pb: 0.25 }}>
       {icon}
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         sx={{ fontWeight: 700, letterSpacing: 0.8, fontSize: 10, textTransform: "uppercase" }}
       >
         {children}
@@ -120,14 +120,14 @@ function LinkRow({
       </Typography>
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         noWrap
         sx={{ fontFamily: MONO, fontSize: 10.5, flex: 1, minWidth: 0, textAlign: "right" }}
       >
         {link.subline}
       </Typography>
       {link.external && (
-        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0 }}>
           ↗
         </Typography>
       )}
@@ -210,8 +210,8 @@ const STORE_NOUN: Record<StoreEntry["kind"], string> = {
 function StoreRow({ store, onClose }: { store: StoreEntry; onClose: () => void }) {
   return (
     <Box sx={{ mx: 0.5 }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 0.25 }}>
-        <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, width: 56 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, py: 0.25 }}>
+        <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0, width: 56 }}>
           {STORE_NOUN[store.kind]}
         </Typography>
         <Tooltip title={`${store.key} → ${store.name}`} placement="left" enterDelay={600}>
@@ -236,13 +236,13 @@ function StoreRow({ store, onClose }: { store: StoreEntry; onClose: () => void }
 function ServiceSection({ group, onClose }: { group: ServiceGroup; onClose: () => void }) {
   return (
     <Box sx={{ pb: 0.5, "& + &": { borderTop: 1, borderColor: "divider" } }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, pt: 1, pb: 0.5 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: "center", px: 1.5, pt: 1, pb: 0.5 }}>
         {group.icon && <ServiceIcon icon={group.icon} />}
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           {group.label}
         </Typography>
         {group.caption && (
-          <Typography variant="caption" color="text.secondary">
+          <Typography variant="caption" color="textSecondary">
             {group.caption}
           </Typography>
         )}
@@ -266,7 +266,7 @@ export function ServicesMenu() {
         groups.length > 0 ? (
           groups.map((g) => <ServiceSection key={g.key} group={g} onClose={close} />)
         ) : (
-          <Typography variant="body2" color="text.secondary" sx={{ px: 2, py: 1 }}>
+          <Typography variant="body2" color="textSecondary" sx={{ px: 2, py: 1 }}>
             No services described by the blueprint.
           </Typography>
         )
@@ -296,15 +296,14 @@ export function DevMenu() {
           )}
           <Stack
             direction="row"
-            alignItems="center"
             spacing={1}
-            sx={{ px: 1.5, mx: 0.5, py: 0.5, opacity: 0.6 }}
+            sx={{ alignItems: "center", px: 1.5, mx: 0.5, py: 0.5, opacity: 0.6 }}
           >
             <ServiceIcon icon="claude" size={14} />
             <Typography variant="body2">Claude Code plugin</Typography>
             <Typography
               variant="caption"
-              color="text.secondary"
+              color="textSecondary"
               sx={{ flex: 1, textAlign: "right", fontSize: 10.5 }}
             >
               coming soon
@@ -327,23 +326,22 @@ export function AboutMenu() {
         <>
           <Stack
             direction="row"
-            alignItems="center"
             spacing={1.25}
-            sx={{ px: 1.5, pt: 1, pb: 0.5 }}
+            sx={{ alignItems: "center", px: 1.5, pt: 1, pb: 0.5 }}
           >
             <ServiceIcon icon="mark" size={28} />
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" alignItems="baseline" spacing={0.75}>
+              <Stack direction="row" spacing={0.75} sx={{ alignItems: "baseline" }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.3 }}>
                   {title}
                 </Typography>
                 {version && (
-                  <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>
+                  <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
                     {displayVersion(version)}
                   </Typography>
                 )}
               </Stack>
-              <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+              <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
                 Self-hosted history for Claude Code sessions
               </Typography>
             </Box>

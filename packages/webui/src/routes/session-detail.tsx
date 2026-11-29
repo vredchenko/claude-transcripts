@@ -67,7 +67,7 @@ function MetaField({
       <Typography
         variant="caption"
         component="div"
-        color="text.disabled"
+        color="textDisabled"
         sx={{ textTransform: "uppercase", letterSpacing: 0.5, fontSize: 9.5, lineHeight: 1.4 }}
       >
         {label}
@@ -104,7 +104,7 @@ function OpenInMenu({ links }: { links: NavLink[] }) {
         onClose={() => setAnchor(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        MenuListProps={{ dense: true }}
+        slotProps={{ list: { dense: true } }}
       >
         {links.map((link) => (
           <MenuItem
@@ -117,7 +117,7 @@ function OpenInMenu({ links }: { links: NavLink[] }) {
             sx={{ fontSize: 13, gap: 2, justifyContent: "space-between" }}
           >
             {link.label}
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               ↗
             </Typography>
           </MenuItem>
@@ -158,9 +158,8 @@ export function SessionDetailPage() {
       {/* Identity bar */}
       <Stack
         direction="row"
-        alignItems="center"
         spacing={1}
-        sx={{ mb: 1.5, flexWrap: "wrap", gap: 0.5 }}
+        sx={{ alignItems: "center", mb: 1.5, flexWrap: "wrap", gap: 0.5 }}
       >
         <Link to="/" style={{ color: theme.palette.primary.main, textDecoration: "none" }}>
           ← All sessions
@@ -277,11 +276,15 @@ export function SessionDetailPage() {
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            justifyContent="space-between"
-            sx={{ mb: 1, flexWrap: "wrap", gap: 1 }}
+            sx={{
+              alignItems: "center",
+              justifyContent: "space-between",
+              mb: 1,
+              flexWrap: "wrap",
+              gap: 1,
+            }}
           >
-            <Stack direction="row" spacing={1} alignItems="baseline" sx={{ flexWrap: "wrap" }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", flexWrap: "wrap" }}>
               <Typography variant="h6">Transcript</Typography>
               {query && (
                 <Chip
@@ -325,7 +328,7 @@ export function SessionDetailPage() {
           ) : session.hasTranscript ? (
             <TranscriptView sessionId={session.sessionId} query={query} mode={mode} />
           ) : (
-            <Typography color="text.secondary" variant="body2">
+            <Typography color="textSecondary" variant="body2">
               No transcript was stored for this session.
             </Typography>
           )}

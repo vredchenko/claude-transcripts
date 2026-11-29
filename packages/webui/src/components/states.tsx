@@ -6,7 +6,7 @@ export function Loading({ label }: { label?: string }) {
   return (
     <Box sx={{ display: "flex", alignItems: "center", gap: 2, py: 6, justifyContent: "center" }}>
       <CircularProgress size={22} />
-      <Typography color="text.secondary">{label ?? "Loading…"}</Typography>
+      <Typography color="textSecondary">{label ?? "Loading…"}</Typography>
     </Box>
   );
 }
@@ -37,7 +37,7 @@ export function EmptyState({
           {title}
         </Typography>
       )}
-      <Typography color="text.secondary">{children}</Typography>
+      <Typography color="textSecondary">{children}</Typography>
       {action && <Box sx={{ mt: 2 }}>{action}</Box>}
     </Box>
   );

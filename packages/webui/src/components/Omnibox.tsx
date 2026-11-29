@@ -176,26 +176,28 @@ export function Omnibox() {
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
           placeholder="Search, filter, or type > for commands…"
-          inputProps={{ "aria-label": "Omnibox" }}
-          InputProps={{
-            endAdornment: (
-              <Typography
-                variant="caption"
-                color="text.secondary"
-                sx={{
-                  fontFamily: MONO,
-                  fontSize: 10,
-                  border: 1,
-                  borderColor: "divider",
-                  borderRadius: 0.5,
-                  px: 0.5,
-                  py: 0.125,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                ⌘K
-              </Typography>
-            ),
+          slotProps={{
+            htmlInput: { "aria-label": "Omnibox" },
+            input: {
+              endAdornment: (
+                <Typography
+                  variant="caption"
+                  color="textSecondary"
+                  sx={{
+                    fontFamily: MONO,
+                    fontSize: 10,
+                    border: 1,
+                    borderColor: "divider",
+                    borderRadius: 0.5,
+                    px: 0.5,
+                    py: 0.125,
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  ⌘K
+                </Typography>
+              ),
+            },
           }}
           sx={{
             width: "100%",
@@ -227,7 +229,7 @@ export function Omnibox() {
               <CommandDropdown command={parsed.command} onRun={runCommand} />
             ) : parsed.mode === "date" && parsed.dateRange ? (
               <Box sx={{ p: 2 }}>
-                <Typography variant="caption" color="text.secondary">
+                <Typography variant="caption" color="textSecondary">
                   Interpreted as
                 </Typography>
                 <Typography variant="body2" sx={{ fontFamily: MONO, mt: 0.5 }}>
@@ -236,7 +238,7 @@ export function Omnibox() {
                 </Typography>
                 <Typography
                   variant="caption"
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ mt: 1, display: "block" }}
                 >
                   Press Enter to filter sessions to this range.
@@ -249,7 +251,7 @@ export function Omnibox() {
                 </Typography>
                 <Typography
                   variant="caption"
-                  color="text.secondary"
+                  color="textSecondary"
                   sx={{ mt: 0.5, display: "block" }}
                 >
                   Press Enter to navigate.
@@ -293,7 +295,7 @@ export function Omnibox() {
                     <ListItemText
                       primary={f.name}
                       secondary={f.query}
-                      secondaryTypographyProps={{ sx: { fontFamily: MONO, fontSize: 10 } }}
+                      slotProps={{ secondary: { sx: { fontFamily: MONO, fontSize: 10 } } }}
                     />
                   </ListItemButton>
                 ))}
@@ -315,7 +317,7 @@ export function Omnibox() {
                   >
                     <ListItemText
                       primary={r}
-                      primaryTypographyProps={{ sx: { fontFamily: MONO, fontSize: 12 } }}
+                      slotProps={{ primary: { sx: { fontFamily: MONO, fontSize: 12 } } }}
                     />
                   </ListItemButton>
                 ))}
@@ -325,12 +327,12 @@ export function Omnibox() {
             {/* Operators documentation when in text mode and no results */}
             {debounced.length === 0 && (
               <Box sx={{ px: 2, py: 1.5, borderTop: 1, borderColor: "divider" }}>
-                <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 700 }}>
+                <Typography variant="caption" color="textSecondary" sx={{ fontWeight: 700 }}>
                   OPERATORS
                 </Typography>
                 <Stack spacing={0.25} sx={{ mt: 0.5 }}>
                   {Object.entries(OPERATORS).map(([key, desc]) => (
-                    <Stack key={key} direction="row" spacing={1} alignItems="baseline">
+                    <Stack key={key} direction="row" spacing={1} sx={{ alignItems: "baseline" }}>
                       <Chip
                         size="small"
                         label={key}
@@ -342,7 +344,7 @@ export function Omnibox() {
                           inputRef.current?.focus();
                         }}
                       />
-                      <Typography variant="caption" color="text.secondary">
+                      <Typography variant="caption" color="textSecondary">
                         {desc}
                       </Typography>
                     </Stack>
@@ -367,7 +369,7 @@ function CommandDropdown({
   const matching = COMMANDS.filter((c) => c.match(command));
   if (matching.length === 0) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ p: 2 }}>
         No matching commands.
       </Typography>
     );
@@ -380,7 +382,7 @@ function CommandDropdown({
           <ListItemText
             primary={cmd.name}
             secondary={cmd.description}
-            primaryTypographyProps={{ sx: { fontFamily: MONO, fontSize: 12 } }}
+            slotProps={{ primary: { sx: { fontFamily: MONO, fontSize: 12 } } }}
           />
         </ListItemButton>
       ))}
@@ -407,7 +409,7 @@ function TextModeDropdown({
 }) {
   if (!enabled) {
     return (
-      <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ p: 2 }}>
         Search is unavailable — Meilisearch isn't configured.
       </Typography>
     );
@@ -428,7 +430,7 @@ function TextModeDropdown({
       </ListItemButton>
 
       {hits.length === 0 && turns.length === 0 ? (
-        <Typography variant="body2" color="text.secondary" sx={{ p: 2 }}>
+        <Typography variant="body2" color="textSecondary" sx={{ p: 2 }}>
           {isFetching ? "Searching…" : "No matches."}
         </Typography>
       ) : (

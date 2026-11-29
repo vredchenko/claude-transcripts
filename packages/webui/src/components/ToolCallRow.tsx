@@ -48,11 +48,11 @@ export function ToolCallRow({
         type="button"
         direction="row"
         spacing={1}
-        alignItems="center"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         disabled={!result}
         sx={{
+          alignItems: "center",
           width: "100%",
           minWidth: 0,
           px: 1,
@@ -69,7 +69,7 @@ export function ToolCallRow({
       >
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ fontFamily: MONO, width: 44, flexShrink: 0 }}
         >
           #{row.index}
@@ -82,7 +82,7 @@ export function ToolCallRow({
         </Typography>
         <Typography
           variant="body2"
-          color="text.secondary"
+          color="textSecondary"
           sx={{
             flex: 1,
             minWidth: 0,
@@ -113,7 +113,7 @@ export function ToolCallRow({
           {!result ? "…" : failed ? "error" : "ok"}
         </Typography>
         {result && (
-          <Typography variant="caption" color="text.secondary" sx={{ flexShrink: 0, width: 12 }}>
+          <Typography variant="caption" color="textSecondary" sx={{ flexShrink: 0, width: 12 }}>
             {open ? "⌄" : "›"}
           </Typography>
         )}

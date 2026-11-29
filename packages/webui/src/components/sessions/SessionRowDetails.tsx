@@ -29,7 +29,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <Typography
         variant="caption"
         component="div"
-        color="text.disabled"
+        color="textDisabled"
         sx={{ textTransform: "uppercase", letterSpacing: 0.5, fontSize: 9.5, lineHeight: 1.4 }}
       >
         {label}

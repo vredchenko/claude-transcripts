@@ -62,7 +62,7 @@ function timeOfDay(iso: string | undefined): string {
 /** The most-used tools from toolCounts + overflow pill. */
 function ToolMix({ toolCounts }: { toolCounts: Record<string, number> }) {
   const entries = Object.entries(toolCounts).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <Typography color="text.secondary">—</Typography>;
+  if (entries.length === 0) return <Typography color="textSecondary">—</Typography>;
   const top = entries.slice(0, TOOL_MIX_SHOWN);
   const rest = entries.length - TOOL_MIX_SHOWN;
   return (
@@ -287,14 +287,14 @@ function CompactRow({
       >
         {projectName(s.cwd)}
       </Typography>
-      <Stack direction="row" alignItems="center" spacing={0.5}>
+      <Stack direction="row" spacing={0.5} sx={{ alignItems: "center" }}>
         <StatusChip status={s.status} />
         <SessionLinksButton session={s} />
         <ExpandButton expanded={expanded} onToggle={onToggle} />
       </Stack>
       <Typography
         variant="caption"
-        color="text.secondary"
+        color="textSecondary"
         noWrap
         sx={{ gridColumn: "3 / -1", minWidth: 0 }}
       >
@@ -351,7 +351,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
 
           {/* Project + host + cwd */}
           <Box sx={{ minWidth: 0 }}>
-            <Stack direction="row" alignItems="baseline" spacing={1} sx={{ minWidth: 0 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", minWidth: 0 }}>
               <Typography
                 variant="body2"
                 noWrap
@@ -366,7 +366,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
               </Typography>
               {s.hostname && (
                 <Tooltip title={`Host: ${s.hostname}`}>
-                  <Typography variant="caption" color="text.secondary" noWrap sx={{ minWidth: 0 }}>
+                  <Typography variant="caption" color="textSecondary" noWrap sx={{ minWidth: 0 }}>
                     @ {s.hostname}
                   </Typography>
                 </Tooltip>
@@ -375,7 +375,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
             <Tooltip title={s.cwd}>
               <Typography
                 variant="caption"
-                color="text.secondary"
+                color="textSecondary"
                 sx={{
                   fontFamily: MONO,
                   fontSize: 10,
@@ -401,7 +401,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
           {/* Model */}
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             noWrap
             sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}
           >
@@ -426,7 +426,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
                 —
               </Typography>
             )}
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               {formatCount(s.promptCount)} turn{s.promptCount === 1 ? "" : "s"} ·{" "}
               {formatCount(totalTools(s.toolCounts))} tools
             </Typography>
@@ -434,13 +434,13 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
 
           {/* Status + when, and how many tool calls failed. The error count used to sit
           under the token figures, where it read as a property of the tokens. */}
-          <Stack alignItems="flex-start" spacing={0.25} sx={{ minWidth: 0 }}>
+          <Stack spacing={0.25} sx={{ alignItems: "flex-start", minWidth: 0 }}>
             <StatusChip status={s.status} at={statusTime(s)} reference={s.startTimestamp} />
             {s.errorCount > 0 && <ErrorCount sessionId={s.sessionId} count={s.errorCount} />}
           </Stack>
 
           {/* Session id + copy + data links */}
-          <Stack direction="row" alignItems="center" spacing={0.25} sx={{ justifySelf: "end" }}>
+          <Stack direction="row" spacing={0.25} sx={{ alignItems: "center", justifySelf: "end" }}>
             <SessionIdCopy sessionId={s.sessionId} />
             <SessionLinksButton session={s} />
             <ExpandButton expanded={expanded} onToggle={toggle} />
@@ -470,8 +470,14 @@ function DayHeader({
     <Stack
       direction="row"
       spacing={1}
-      alignItems="center"
-      sx={{ px: 1.5, py: 1, bgcolor: "action.hover", borderBottom: 1, borderColor: "divider" }}
+      sx={{
+        alignItems: "center",
+        px: 1.5,
+        py: 1,
+        bgcolor: "action.hover",
+        borderBottom: 1,
+        borderColor: "divider",
+      }}
     >
       <SelectBox
         ids={group.items.map((s) => s.sessionId)}
@@ -481,10 +487,10 @@ function DayHeader({
       <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
         {date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {date.getFullYear()}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
+      <Typography variant="caption" color="textSecondary">
         {group.items.length} session{group.items.length === 1 ? "" : "s"}
         {activeMs > 0 && ` · ${formatDuration(activeMs)} active`}
         {tokens > 0 && ` · ${formatCompact(tokens)} tokens`}
@@ -541,7 +547,7 @@ export function SessionsListHeader({
 
 function HeaderLabel({ children, align }: { children: React.ReactNode; align?: "right" }) {
   return (
-    <Typography variant="caption" color="text.secondary" sx={{ textAlign: align }}>
+    <Typography variant="caption" color="textSecondary" sx={{ textAlign: align }}>
       {children}
     </Typography>
   );

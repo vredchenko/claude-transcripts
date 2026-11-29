@@ -12,7 +12,7 @@ bun run dev:webui     # http://127.0.0.1:7651/app/, proxies /api to the webapi
 bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 ```
 
-- **Stack:** React 19, Vite 8, MUI 6, TanStack Router and TanStack Query.
+- **Stack:** React 19, Vite 8, MUI 9, TanStack Router and TanStack Query.
 - **API client:** **generated** from the webapi OpenAPI spec into
   `src/api/generated.ts` (orval, `bun run gen:clients`), not hand-written. The lone
   exception is `src/api/blueprint.ts` (`GET /api/blueprint`, a non-OpenAPI route).
