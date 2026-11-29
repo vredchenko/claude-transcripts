@@ -7,7 +7,10 @@
 # (likely under dockerfiles/) as they're built — see docs/operate/containers.md.
 
 # ── deps: install dependencies once; shared by the build stages ─────────────
-FROM oven/bun:1 AS deps
+# The base is pinned by digest, so a build is reproducible and a re-pushed tag can't
+# change what ships. Dependabot moves the digest (.github/dependabot.yml); both
+# `FROM oven/bun` lines name the same one.
+FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS deps
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml tsconfig.base.json ./
 COPY packages ./packages
@@ -47,7 +50,7 @@ RUN bun build --compile packages/cli/src/cli.tsx \
       --outfile /out/claude-transcripts
 
 # ── runtime: compose the built artifacts into a slim image ──────────────────
-FROM oven/bun:1 AS runtime
+FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS runtime
 WORKDIR /app
 # Patch the base OS packages. The published base image lags behind Debian security
 # updates by however long since its last rebuild, and those CVEs are counted against

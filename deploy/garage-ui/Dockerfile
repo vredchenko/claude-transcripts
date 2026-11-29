@@ -35,8 +35,15 @@ RUN git clone --depth 1 --branch "${GARAGE_UI_VERSION}" \
       https://github.com/khairul169/garage-webui.git /src \
   && test "$(git -C /src rev-parse HEAD)" = "${GARAGE_UI_COMMIT}"
 WORKDIR /src
-# The UI is go:embed'ed into the binary, so it builds first.
-RUN npm install -g pnpm@9 && pnpm install --frozen-lockfile && pnpm run build
+# The UI is go:embed'ed into the binary, so it builds first. pnpm comes through
+# corepack, which refuses a download that doesn't match the hash named here (the hex
+# form of the sha512 `integrity` npm publishes for that version).
+ARG PNPM_VERSION=9.15.9
+ARG PNPM_SHA512=68046141893c66fad01c079231128e9afb89ef87e2691d69e4d40eee228988295fd4682181bae55b58418c3a253bde65a505ec7c5f9403ece5cc3cd37dcf2531
+ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
+RUN corepack enable \
+  && corepack prepare "pnpm@${PNPM_VERSION}+sha512.${PNPM_SHA512}" --activate \
+  && pnpm install --frozen-lockfile && pnpm run build
 
 ## ── the binary ─────────────────────────────────────────────────────────────
 # Runs on the build platform and cross-compiles for the target one.
