@@ -30,7 +30,7 @@ export function SpeakerTurnsView({
       <EmptyState
         title="No chat turns were recorded"
         action={
-          <Stack direction="row" spacing={1} justifyContent="center">
+          <Stack direction="row" spacing={1} sx={{ justifyContent: "center" }}>
             <Button component={Link} to="/" size="small" variant="outlined">
               Back to sessions
             </Button>
@@ -48,7 +48,7 @@ export function SpeakerTurnsView({
 
   return (
     <Box>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         {formatCount(data.turns.length)} turn{data.turns.length === 1 ? "" : "s"} by{" "}
         {role === "user" ? "you" : roleLabel(role)}
         {data.hasMore ? " (truncated)" : ""}
@@ -67,9 +67,9 @@ export function SpeakerTurnsView({
               borderLeftColor: borderColor,
             }}
           >
-            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+            <Stack direction="row" spacing={1} sx={{ alignItems: "center", mb: 0.5 }}>
               {turn.isError && <Chip size="small" color="error" label="error" />}
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>
+              <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
                 {turn.timestamp ? formatTimestamp(turn.timestamp) : "—"}
               </Typography>
             </Stack>

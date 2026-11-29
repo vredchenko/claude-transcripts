@@ -148,7 +148,7 @@ function Elapsed({ ms }: { ms: number }) {
   return (
     <Typography
       variant="caption"
-      color="text.secondary"
+      color="textSecondary"
       sx={{ display: "block", fontStyle: "italic", mb: 0.5 }}
     >
       {formatDuration(ms)} later
@@ -166,7 +166,7 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
       {node.sincePrevMs !== undefined && node.sincePrevMs >= GAP_FLOOR_MS && (
         <Elapsed ms={node.sincePrevMs} />
       )}
-      <Stack direction="row" spacing={1.5} alignItems="flex-start">
+      <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
         <Marker variant={node.speaker} />
         <Box
           sx={{
@@ -193,13 +193,12 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
           <Stack
             direction="row"
             spacing={1}
-            alignItems="center"
-            sx={{ mb: 0.5, flexWrap: "wrap", gap: 0.5 }}
+            sx={{ alignItems: "center", mb: 0.5, flexWrap: "wrap", gap: 0.5 }}
           >
             <Typography variant="caption" sx={{ fontWeight: 700 }}>
               {roleLabel(node.speaker)}
             </Typography>
-            <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>
+            <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
               {timeOfDay(node.timestamp)}
             </Typography>
             {node.sidechain && <Chip size="small" variant="outlined" label="subagent" />}
@@ -207,7 +206,7 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
             {/* Turn number, not entry index: it agrees with the "N turns" readout. The
                 index is still there for whoever is cross-referencing the raw view. */}
             <Tooltip title={`Line #${node.index} in the raw view`}>
-              <Typography variant="caption" color="text.secondary" sx={{ fontFamily: MONO }}>
+              <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
                 turn {formatCount(node.number)}
               </Typography>
             </Tooltip>
@@ -252,7 +251,7 @@ function HiddenRun({
   const rows = useMemo(() => foldRows(node, toolNames), [node, toolNames]);
 
   return (
-    <Stack direction="row" spacing={1.5} alignItems="flex-start">
+    <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
       <Marker variant="hidden" />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack
@@ -260,12 +259,12 @@ function HiddenRun({
           type="button"
           direction="row"
           spacing={1}
-          alignItems="center"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           data-testid="timeline-fold"
           aria-label={`${formatCount(count)} folded line${count === 1 ? "" : "s"}: ${summary}`}
           sx={{
+            alignItems: "center",
             width: "100%",
             minWidth: 0,
             px: 1,

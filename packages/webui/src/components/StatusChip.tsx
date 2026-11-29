@@ -96,7 +96,7 @@ export function StatusChip({
   return (
     <Tooltip title={title}>
       <Box sx={{ display: "inline-block", minWidth: 0 }}>
-        <Stack direction="row" alignItems="center" spacing={0.75}>
+        <Stack direction="row" spacing={0.75} sx={{ alignItems: "center" }}>
           <StatusGlyph status={status} />
           <Typography
             variant="body2"
@@ -108,7 +108,7 @@ export function StatusChip({
         {at && (
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             noWrap
             sx={{ display: "block", fontSize: 10.5, pl: "14px" }}
           >

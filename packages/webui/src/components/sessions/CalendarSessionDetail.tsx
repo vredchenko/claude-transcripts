@@ -179,15 +179,14 @@ export function SessionDetailPanel({
         <Box data-testid="calendar-session-panel">
           <Stack
             direction="row"
-            alignItems="flex-start"
             spacing={1}
-            sx={{ px: 1.5, pt: 1.5, pb: 1 }}
+            sx={{ alignItems: "flex-start", px: 1.5, pt: 1.5, pb: 1 }}
           >
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
                 {projectName(session.cwd)}
               </Typography>
-              <Typography variant="caption" color="text.secondary">
+              <Typography variant="caption" color="textSecondary">
                 @ {session.hostname}
               </Typography>
             </Box>
@@ -202,9 +201,8 @@ export function SessionDetailPanel({
           </Stack>
           <Stack
             direction="row"
-            alignItems="center"
             spacing={1}
-            sx={{ px: 1.5, pb: 1.5, flexWrap: "wrap", rowGap: 1 }}
+            sx={{ alignItems: "center", px: 1.5, pb: 1.5, flexWrap: "wrap", rowGap: 1 }}
           >
             <SessionIdCopy sessionId={session.sessionId} />
             <SessionLinksButton session={session} />

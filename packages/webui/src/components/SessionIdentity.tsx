@@ -122,7 +122,7 @@ export function SessionLinksButton({ session }: { session: SessionRef }) {
         onClick={stop}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
-        MenuListProps={{ dense: true }}
+        slotProps={{ list: { dense: true } }}
       >
         {links.map((link) => (
           <MenuItem
@@ -135,7 +135,7 @@ export function SessionLinksButton({ session }: { session: SessionRef }) {
             sx={{ fontSize: 13, gap: 2, justifyContent: "space-between" }}
           >
             {link.label}
-            <Typography variant="caption" color="text.secondary">
+            <Typography variant="caption" color="textSecondary">
               ↗
             </Typography>
           </MenuItem>

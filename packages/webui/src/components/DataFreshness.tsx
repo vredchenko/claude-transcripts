@@ -50,7 +50,7 @@ export function DataFreshness() {
         <Tooltip title={`Data loaded ${formatTimestamp(new Date(lastLoaded).toISOString())}`}>
           <Typography
             variant="caption"
-            color="text.secondary"
+            color="textSecondary"
             noWrap
             sx={{ display: { xs: "none", md: "block" } }}
           >

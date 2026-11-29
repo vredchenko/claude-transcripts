@@ -147,7 +147,7 @@ test.describe("session detail", () => {
     await expect(page.getByText(/2 system records/)).toBeVisible();
     // The records are internal, so hidden by default — and one switch away.
     await expect(detail.folds).toHaveCount(0);
-    await page.getByRole("checkbox", { name: "Internal events" }).check();
+    await page.getByRole("switch", { name: "Internal events" }).check();
     await expect(detail.folds).toHaveCount(1);
   });
 

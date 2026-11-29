@@ -114,9 +114,13 @@ export function SearchResultsPage() {
       {/* Header */}
       <Stack
         direction="row"
-        alignItems="baseline"
-        justifyContent="space-between"
-        sx={{ mb: 0.5, flexWrap: "wrap", gap: 1 }}
+        sx={{
+          alignItems: "baseline",
+          justifyContent: "space-between",
+          mb: 0.5,
+          flexWrap: "wrap",
+          gap: 1,
+        }}
       >
         <Typography variant="h6">
           Results for <Chip size="small" label={q} sx={{ fontFamily: MONO }} />
@@ -128,14 +132,14 @@ export function SearchResultsPage() {
           ↩ narrow the list instead
         </Link>
       </Stack>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+      <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
         about {formatCount(sessionCount)} session{sessionCount === 1 ? "" : "s"} ·{" "}
         {formatCount(totals.turns)} turn{totals.turns === 1 ? "" : "s"}
         {isFetching ? " · updating…" : ""}
       </Typography>
 
       {/* Filters */}
-      <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
+      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", mb: 2 }}>
         {FILTERS.map((f) => {
           const options = facets?.[f.key] ?? [];
           if (options.length === 0) return null;
@@ -179,7 +183,7 @@ export function SearchResultsPage() {
           {/* Session hits */}
           {hits.length > 0 && (
             <Box>
-              <Typography variant="overline" color="text.secondary">
+              <Typography variant="overline" color="textSecondary">
                 Sessions
               </Typography>
               <Paper variant="outlined">
@@ -190,8 +194,7 @@ export function SearchResultsPage() {
                       <Stack
                         direction="row"
                         spacing={1}
-                        alignItems="baseline"
-                        sx={{ flexWrap: "wrap", gap: 0.5 }}
+                        sx={{ alignItems: "baseline", flexWrap: "wrap", gap: 0.5 }}
                       >
                         <Link
                           to="/sessions/$id"
@@ -205,13 +208,13 @@ export function SearchResultsPage() {
                         </Link>
                         <Typography
                           variant="caption"
-                          color="text.secondary"
+                          color="textSecondary"
                           sx={{ fontFamily: MONO }}
                         >
                           {h.sessionId.slice(0, 8)}
                         </Typography>
                         {h.timestamp && (
-                          <Typography variant="caption" color="text.secondary">
+                          <Typography variant="caption" color="textSecondary">
                             {formatTimestamp(h.timestamp)}
                           </Typography>
                         )}
@@ -228,7 +231,7 @@ export function SearchResultsPage() {
                       </Stack>
                       <Typography
                         variant="caption"
-                        color="text.secondary"
+                        color="textSecondary"
                         sx={{ display: "block", wordBreak: "break-word" }}
                       >
                         {[h.model && modelsLabel(h), h.hostname, h.source]
@@ -245,7 +248,7 @@ export function SearchResultsPage() {
           {/* Turn hits grouped by session */}
           {turnsBySession.size > 0 && (
             <Box>
-              <Typography variant="overline" color="text.secondary">
+              <Typography variant="overline" color="textSecondary">
                 In conversations
               </Typography>
               <Paper variant="outlined">
@@ -256,8 +259,8 @@ export function SearchResultsPage() {
                     <Stack
                       direction="row"
                       spacing={1}
-                      alignItems="baseline"
                       sx={{
+                        alignItems: "baseline",
                         px: 1.5,
                         pt: 1.5,
                         pb: 0.5,
@@ -276,15 +279,11 @@ export function SearchResultsPage() {
                           {projectName(sessionTurns[0]?.cwd ?? "")}
                         </Typography>
                       </Link>
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{ fontFamily: MONO }}
-                      >
+                      <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
                         {sessionId.slice(0, 8)}
                       </Typography>
                       {sessionTurns[0]?.timestamp && (
-                        <Typography variant="caption" color="text.secondary">
+                        <Typography variant="caption" color="textSecondary">
                           {formatTimestamp(sessionTurns[0].timestamp)}
                         </Typography>
                       )}
@@ -304,13 +303,12 @@ export function SearchResultsPage() {
                           <Stack
                             direction="row"
                             spacing={1}
-                            alignItems="baseline"
-                            sx={{ minWidth: 0 }}
+                            sx={{ alignItems: "baseline", minWidth: 0 }}
                           >
                             {t.timestamp && (
                               <Typography
                                 variant="caption"
-                                color="text.secondary"
+                                color="textSecondary"
                                 sx={{ fontFamily: MONO, flexShrink: 0 }}
                               >
                                 {formatTimestamp(t.timestamp).slice(11)}

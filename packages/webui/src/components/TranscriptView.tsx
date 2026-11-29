@@ -153,11 +153,15 @@ export function TranscriptView({
     <Box>
       <Stack
         direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        sx={{ mb: 1, flexWrap: "wrap", gap: 1 }}
+        sx={{
+          alignItems: "center",
+          justifyContent: "space-between",
+          mb: 1,
+          flexWrap: "wrap",
+          gap: 1,
+        }}
       >
-        <Typography variant="body2" color="text.secondary">
+        <Typography variant="body2" color="textSecondary">
           {mode === "timeline"
             ? `${formatCount(turns)} turn${turns === 1 ? "" : "s"} · ${formatCount(folded)} line${
                 folded === 1 ? "" : "s"
@@ -223,7 +227,7 @@ export function TranscriptView({
       {isFetchingNextPage && (
         <Typography
           variant="caption"
-          color="text.secondary"
+          color="textSecondary"
           sx={{ display: "block", textAlign: "center", py: 2 }}
         >
           Loading more entries…
