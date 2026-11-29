@@ -51,6 +51,7 @@ test.describe("session export", () => {
     // Stand in for the print dialog in every frame, including the export's iframe.
     await page.addInitScript(() => {
       window.print = () => {
+        // biome-ignore lint/performance/useDomNodeTextContent: what would print is the rendered text, not the tree's
         (window.top as unknown as { __printed?: string }).__printed = document.body.innerText;
       };
     });
