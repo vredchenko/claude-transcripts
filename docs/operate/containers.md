@@ -8,9 +8,9 @@
 reference at `/api/docs`, these docs at `/docs`, and the CLI binary at `/cli/download`
 (also on the container's `PATH`).
 
-- Built from source by one multi-stage `Dockerfile` on `oven/bun:1`: the webui, the
-  docs (`build:docs`) and the compiled CLI each build in their own stage and are
-  copied into the runtime stage.
+- Built from source by one multi-stage `Dockerfile` on `oven/bun:1`, pinned by digest:
+  the webui, the docs (`build:docs`) and the compiled CLI each build in their own stage
+  and are copied into the runtime stage.
 - Carries `config/` with the committed template. Mount `/app/config/config.json` to
   override it. Secrets and backend endpoints come from the environment at run time.
 - Listens on 7650 inside the container. Published to GHCR on each release

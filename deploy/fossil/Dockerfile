@@ -13,9 +13,13 @@
 #
 # To bump: take the release's tarball link from https://fossil-scm.org/home/uv/download.html,
 # set FOSSIL_VERSION / FOSSIL_CHECKIN / FOSSIL_SHA256, and the blueprint's defaultTag.
+#
+# The two base images are pinned by digest and moved by hand: this file is inlined into
+# the CLI (`bun run gen:assets`), which a Dependabot PR can't regenerate. To move one,
+# take the tag's current index digest (`docker buildx imagetools inspect alpine:3.22`).
 
 ## ── build: a static Fossil binary ─────────────────────────────────────────
-FROM alpine:3.22 AS build
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS build
 RUN apk add --no-cache gcc make linux-headers musl-dev \
       openssl-dev openssl-libs-static zlib-dev zlib-static
 ARG FOSSIL_VERSION=2.28
@@ -34,7 +38,7 @@ RUN tar -xzf src.tar.gz --strip-components=1 \
 
 ## ── os: the few files a scratch image still needs ─────────────────────────
 # The musl variant: a static busybox, so the one binary runs on `scratch`.
-FROM busybox:1.37-musl AS os
+FROM busybox:1.37-musl@sha256:f6a95d611e0a8780fabdb2aec43e31275b2720dfefa3e41b16835bfc42454478 AS os
 RUN mkdir -p /e /museum \
   && echo "root:x:0:0:Admin:/:/false" > /e/passwd \
   && echo "root:x:0:root" > /e/group

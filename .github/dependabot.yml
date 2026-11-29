@@ -3,11 +3,11 @@
 # down; a cooldown lets a new release age a few days before we take it.
 #
 # What is deliberately NOT here:
-# - Backing-service and base images. Their tags are declared once, in the blueprint
-#   (packages/shared/src/blueprint/services.ts), and reach the Dockerfiles as build
-#   args, so there is nothing for Dependabot to bump in them. deploy/fossil/Dockerfile
-#   names its images literally, but it is inlined into a generated file, which a
-#   Dependabot PR can't regenerate.
+# - Backing-service images and the bases they build on. Their tags are declared once,
+#   in the blueprint (packages/shared/src/blueprint/services.ts), and reach the
+#   Dockerfiles as build args, so there is nothing for Dependabot to bump in them.
+#   deploy/fossil/Dockerfile names its images literally, but it is inlined into a
+#   generated file, which a Dependabot PR can't regenerate. Their digests move by hand.
 #
 # A bump that changes generated output (orval → the API clients, for instance) fails
 # CI's `gen:all` diff check; regenerate on the PR branch with `bun run gen:all`.
@@ -44,6 +44,19 @@ updates:
     groups:
       github-actions:
         patterns: ["*"]
+
+  # The app image's Bun base (the root Dockerfile), pinned by digest. Without this the
+  # digest would never move, and the image would stop picking up new Bun 1.x releases.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: chore
+      include: scope
 
   # The scan gate's pinned grype and trivy images (scanners.Dockerfile).
   - package-ecosystem: docker
