@@ -15,7 +15,12 @@
       "!**/.claude",
       "// Inlined deployment assets: the content is YAML/JSON carrying `${VAR}` compose",
       "// placeholders, so lint rules about source code don't apply to it.",
-      "!**/assets.generated.ts"
+      "!**/assets.generated.ts",
+      "// Biome is for code here. Since 2.6 it also formats Markdown (it would re-pad every",
+      "// table and swap the emphasis markers) and parses YAML, which a Helm template is",
+      "// not: its Go templating is a parse error on every line that uses it.",
+      "!**/*.md",
+      "!deploy/helm/**/templates"
     ]
   },
   "formatter": {
