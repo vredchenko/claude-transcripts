@@ -284,6 +284,8 @@ default (non-`--upstream`) stack mode pulls mirrored backing images from your ow
   the repository.
 - [`CHANGELOG.md`](CHANGELOG.md) — what shipped in each release (lockstep-versioned;
   see [releasing.md](docs/develop/releasing.md)).
+- [`SECURITY.md`](SECURITY.md) — how to report a vulnerability, and what the
+  single-user model does and does not defend against.
 - [`CLAUDE.md`](CLAUDE.md) — build conventions and repo invariants for agents.
 - **Bun** workspace monorepo, TypeScript (ESM, strict); **Biome** formatting;
   **lefthook** pre-commit. `bun run lint`, `bun run typecheck`, `bun run build`.
