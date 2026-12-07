@@ -17,8 +17,8 @@ bun run scripts/stack.ts down|restart|logs|ps [--app] [--upstream]
 # shortcuts: bun run stack:up | stack:up:upstream | stack:down | stack:restart | stack:logs
 ```
 
-The runner passes the repo-root `.env` to docker compose — the **same** file Bun
-auto-loads for the host-run `webapi`/`webui` — so ports, image refs, and secrets
+The runner passes the repo-root `.env` to docker compose — the **same** file the
+host-run `webapi`/`webui` load — so ports, image refs, and secrets
 are defined once and stay coherent. App config (DB/bucket names, feature flags)
 lives in `config/`, baked into the app image **and** read by the host app.
 

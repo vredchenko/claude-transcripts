@@ -15,6 +15,12 @@ bun run gen:clients       # after a contract change: rewrite openapi.json + the 
 bun run check:contract    # diff the spec against origin/main for breaking changes
 ```
 
+The `dev` and `start` scripts pass `--env-file=../../.env`, so the webapi reads the
+repo-root `.env` (the file the stack and the webui use) however it is started. Bun on
+its own looks for `.env` in the working directory only, which under `bun --filter` is
+this package. A variable already set in the shell wins over the file, and a missing
+file is not an error.
+
 ## Code
 
 | Path (`src/`) | Holds |

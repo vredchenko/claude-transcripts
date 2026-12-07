@@ -31,7 +31,7 @@
     "bun": ">=1.4.0"
   },
   "scripts": {
-    "dev": "bun run src/cli.tsx",
+    "dev": "bun run --env-file=../../.env src/cli.tsx",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

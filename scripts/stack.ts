@@ -22,7 +22,7 @@ import { join } from "node:path";
  * The MODEL drives compose: ports + image tags are projected from the blueprint
  * (toComposeEnv) and injected into the compose process, so the topology defined
  * once in @claude-transcripts/shared is authoritative. The repo-root .env still supplies
- * IMAGE_NS + secrets (and is the same file Bun auto-loads for the host-run app),
+ * IMAGE_NS + secrets (and is the same file the host-run app loads),
  * so host dev and the stack stay coherent.
  */
 import { buildAppBlueprint, toComposeEnv } from "@claude-transcripts/shared";
