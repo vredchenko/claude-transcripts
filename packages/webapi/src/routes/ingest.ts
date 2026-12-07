@@ -1,3 +1,4 @@
+import { GIT_SNAPSHOT_SCHEMA, gitSnapshotKey } from "@claude-transcripts/shared";
 import { ChunkDocSchema, EventDocSchema, SummaryDocSchema } from "@claude-transcripts/shared/docs";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import { bucketName, indexName } from "../config";
@@ -20,6 +21,7 @@ import { validationHook } from "./validation";
  *   POST   /api/ingest/events           bulk-insert append-only event docs
  *   POST   /api/ingest/chunks           bulk-insert chunk docs (stable ids; idempotent)
  *   PUT    /api/ingest/{id}/transcript  store the transcript blob in S3 (ADR 0014)
+ *   PUT    /api/ingest/{id}/git-snapshot  store the session's starting git state in S3 (ADR 0038)
  *   GET    /api/ingest/{id}/high-water  how far the session's chunks reach (resume point)
  *   DELETE /api/ingest/{id}             drop a session's derived docs, to re-ingest it
  *
@@ -99,6 +101,40 @@ const transcriptRoute = createRoute({
   responses: {
     200: { content: { "application/json": { schema: ResultSchema } }, description: "Stored" },
     400: { content: { "application/json": { schema: ErrorSchema } }, description: "Empty body" },
+    500: { content: { "application/json": { schema: ErrorSchema } }, description: "Error" },
+  },
+});
+
+/**
+ * The repository state a session started in (ADR 0038). Only the fields that place it
+ * are checked — which session, which SessionStart, which repository — and the rest is
+ * stored as sent: the shape belongs to the writer and is versioned by `schema`.
+ */
+const GitSnapshotBodySchema = z
+  .object({
+    schema: z.number().int().positive(),
+    sessionId: z.string().min(1),
+    capturedAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), "an ISO instant"),
+    root: z.string().min(1),
+  })
+  .passthrough()
+  .openapi("GitSnapshot");
+
+const gitSnapshotRoute = createRoute({
+  method: "put",
+  path: "/ingest/{id}/git-snapshot",
+  operationId: "ingestGitSnapshot",
+  summary: "Store the git state a session started in (JSON) in S3, at <id>/git/<capturedAt>.json",
+  request: {
+    params: z.object({ id: z.string() }),
+    body: { content: { "application/json": { schema: GitSnapshotBodySchema } }, required: true },
+  },
+  responses: {
+    200: { content: { "application/json": { schema: ResultSchema } }, description: "Stored" },
+    400: {
+      content: { "application/json": { schema: ErrorSchema } },
+      description: "Invalid snapshot",
+    },
     500: { content: { "application/json": { schema: ErrorSchema } }, description: "Error" },
   },
 });
@@ -241,6 +277,20 @@ export function ingestRoutes(ctx: AppContext) {
       "application/x-ndjson",
     );
     return c.json({ ok: true, id, bytes: text.length });
+  });
+
+  // The starting git state of a session, beside its transcript (ADR 0038). Keyed by the
+  // SessionStart's own instant, so a resume's snapshot never replaces the start's.
+  route.openapi(gitSnapshotRoute, async (c: any) => {
+    const id = c.req.param("id");
+    const body = c.req.valid("json");
+    if (body.sessionId !== id) return c.json({ error: "sessionId does not match the path" }, 400);
+    if (body.schema > GIT_SNAPSHOT_SCHEMA)
+      return c.json({ error: `unknown snapshot schema ${body.schema}` }, 400);
+    const key = gitSnapshotKey(id, body.capturedAt);
+    const bytes = new TextEncoder().encode(JSON.stringify(body));
+    await ctx.blob.put(bucketName(ctx.config, "sessions"), key, bytes, "application/json");
+    return c.json({ ok: true, id: key, bytes: bytes.length });
   });
 
   route.openapi(highWaterRoute, async (c: any) => {

@@ -57,7 +57,7 @@ S3):
 
 | `event` | Extra fields |
 |---------|--------------|
-| `SessionStart` | `source` (`startup`/`clear`/`resume`/`compact`), `model`, `permission_mode` |
+| `SessionStart` | `source` (`startup`/`clear`/`resume`/`compact`), `model`, `permission_mode`, `git` (below) |
 | `UserPromptSubmit` | `prompt_length`, `prompt_preview` |
 | `PostToolUse` | `tool_name`, `tool_use_id`, `input_preview` |
 | `PostToolUseFailure` | `tool_name`, `error_preview`, `is_interrupt` |
@@ -68,6 +68,32 @@ S3):
 | `PostModelSwitch` | `from_model`, `to_model`, `requested_model`, `source` (`auto`/`command`/`picker`/`resume`/`sdk`), `estimated_cache_write_usd` |
 | `CwdChanged` | `old_cwd`, `new_cwd` |
 | `DirectoryAdded` | `directory`, `source` (`slash_command`/`register_repo_root`) |
+
+A `SessionStart` in a git repository (not after a compaction) carries `git`, the state
+the session started in ([ADR 0038](../design/decisions/0038-git-state-recorded-at-session-start.md)):
+
+```jsonc
+"git": {
+  "root": "/abs/path",                 // the work tree
+  "branch": "main",                    // absent on a detached HEAD
+  "head": "<sha>",                     // absent before the first commit
+  "detached": false,
+  "upstream": "origin/main", "ahead": 2, "behind": 0,
+  "changes": { "staged": 1, "unstaged": 3, "untracked": 2, "conflicted": 0 },
+  "stashes": 1,
+  "remotes": [{ "name": "origin", "fetch": "https://host/o/r.git", "push": "…" }],
+  "worktrees": ["/abs/path", "/abs/path-wt"],
+  "lastCommit": { "hash": "<sha>", "date": "…", "subject": "…" },
+  "snapshot": "<sessionId>/git/<instant>.json"   // the full snapshot's S3 key
+}
+```
+
+A field git didn't answer in time is left out. Remote URLs never carry credentials.
+`snapshot` is named when the event is written and the blob lands a moment later, from a
+detached process; a missing blob means it wasn't collected. Read it at
+`/api/s3/sessions/<snapshot>`: status entries, every branch and tag, worktrees, stashes,
+submodules, the HEAD reflog and the commit history of every branch, tag and remote ref,
+each list capped by `system.gitSnapshot` and marked `truncated` past it.
 
 ### `summary`
 

@@ -133,6 +133,7 @@ describe("upload-blobs", () => {
       chunk: ignore,
       summary: ignore,
       transcript: async (id) => void puts.push(id),
+      gitSnapshot: ignore,
     };
 
     ctx.detachUpload = () => true;

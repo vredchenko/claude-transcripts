@@ -139,6 +139,7 @@ function recording(log: string[], name: string, reject = false): IngestClient {
     chunk: (doc) => note(`chunk:${doc._id}`),
     summary: (doc) => note(`summary:${doc._id}`),
     transcript: (id) => note(`transcript:${id}`),
+    gitSnapshot: (id) => note(`git-snapshot:${id}`),
   };
 }
 

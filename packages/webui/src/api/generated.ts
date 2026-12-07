@@ -157,6 +157,17 @@ export interface CrossSessionTurnsResponse {
   role: SpeakerRole & unknown;
 }
 
+export interface GitSnapshot {
+  /** @exclusiveMinimum 0 */
+  schema: number;
+  /** @minLength 1 */
+  sessionId: string;
+  capturedAt: string;
+  /** @minLength 1 */
+  root: string;
+  [key: string]: unknown;
+}
+
 export interface ChunkHighWater {
   id: string;
   bytes: number;
@@ -548,6 +559,22 @@ export type IngestTranscript400 = {
 };
 
 export type IngestTranscript500 = {
+  error: string;
+};
+
+export type IngestGitSnapshot200 = {
+  ok: boolean;
+  id?: string;
+  updated?: boolean;
+  inserted?: number;
+  bytes?: number;
+};
+
+export type IngestGitSnapshot400 = {
+  error: string;
+};
+
+export type IngestGitSnapshot500 = {
   error: string;
 };
 
@@ -1641,6 +1668,95 @@ export const useIngestTranscript = <
   TContext
 > => {
   return useMutation(getIngestTranscriptMutationOptions(options), queryClient);
+};
+
+export const getIngestGitSnapshotUrl = (id: string) => {
+  return `/api/ingest/${id}/git-snapshot`;
+};
+
+/**
+ * @summary Store the git state a session started in (JSON) in S3, at <id>/git/<capturedAt>.json
+ */
+export const ingestGitSnapshot = async (
+  id: string,
+  gitSnapshot: GitSnapshot,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<IngestGitSnapshot200> => {
+  return customFetch<IngestGitSnapshot200>(getIngestGitSnapshotUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(gitSnapshot),
+  });
+};
+
+export const getIngestGitSnapshotMutationKey = () => ["ingestGitSnapshot"] as const;
+
+export const getIngestGitSnapshotMutationOptions = <
+  TError = ErrorType<IngestGitSnapshot400 | IngestGitSnapshot500>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof ingestGitSnapshot>>,
+    TError,
+    IngestGitSnapshotMutationVariables,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof ingestGitSnapshot>>,
+  TError,
+  IngestGitSnapshotMutationVariables,
+  TContext
+> => {
+  const mutationKey = getIngestGitSnapshotMutationKey();
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation && "mutationKey" in options.mutation && options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof ingestGitSnapshot>>,
+    IngestGitSnapshotMutationVariables
+  > = (props) => {
+    const { id, data } = props ?? {};
+
+    return ingestGitSnapshot(id, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type IngestGitSnapshotMutationResult = NonNullable<
+  Awaited<ReturnType<typeof ingestGitSnapshot>>
+>;
+export type IngestGitSnapshotMutationBody = GitSnapshot;
+export type IngestGitSnapshotMutationError = ErrorType<IngestGitSnapshot400 | IngestGitSnapshot500>;
+export type IngestGitSnapshotMutationVariables = { id: string; data: GitSnapshot };
+
+/** @summary Store the git state a session started in (JSON) in S3, at <id>/git/<capturedAt>.json */
+export const useIngestGitSnapshot = <
+  TError = ErrorType<IngestGitSnapshot400 | IngestGitSnapshot500>,
+  TContext = unknown,
+>(
+  options?: {
+    mutation?: UseMutationOptions<
+      Awaited<ReturnType<typeof ingestGitSnapshot>>,
+      TError,
+      IngestGitSnapshotMutationVariables,
+      TContext
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseMutationResult<
+  Awaited<ReturnType<typeof ingestGitSnapshot>>,
+  TError,
+  IngestGitSnapshotMutationVariables,
+  TContext
+> => {
+  return useMutation(getIngestGitSnapshotMutationOptions(options), queryClient);
 };
 
 export const getChunkHighWaterUrl = (id: string) => {

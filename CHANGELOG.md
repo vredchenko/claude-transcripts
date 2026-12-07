@@ -25,6 +25,15 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   `related`, …); the plugin's `catchup_mode`, `catchup_scope` and `catchup_window` override
   it per user. `GET /api/sessions` gains `under`, a directory-tree filter matched against
   every directory a session worked in.
+- **The git state a session starts in is recorded**
+  ([ADR 0038](docs/design/decisions/0038-git-state-recorded-at-session-start.md)). A
+  `SessionStart` in a git repository carries `git` on its event doc: branch, HEAD,
+  upstream and ahead/behind, changed-path counts, stashes, every remote (credentials
+  stripped), worktrees, last commit. A detached `claude-transcripts hook git-snapshot`
+  stores the rest in S3 at `<session>/git/<instant>.json` through the new
+  `PUT /api/ingest/{id}/git-snapshot`: status entries, diffstat, every branch and tag,
+  stashes, submodules, the HEAD reflog and the history of every branch, tag and remote
+  ref. Capped by `system.gitSnapshot`; off with `features.gitSnapshot: false`.
 
 ## [0.16.0] — 2026-12-09
 

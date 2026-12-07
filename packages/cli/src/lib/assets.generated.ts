@@ -412,7 +412,8 @@ exec fossil server "$@"
       "archiveIntervalMs": 900000,
       "liveRebuildIntervalMs": 3600000,
       "taskRetentionMs": 3600000
-    }
+    },
+    "gitSnapshot": { "maxCommits": 10000, "maxPaths": 2000, "maxRefs": 2000, "reflog": 200 }
   },
   "couchdb": {
     "databases": {
@@ -442,7 +443,8 @@ exec fossil server "$@"
     "midFlightChunking": true,
     "couchFullContentChunks": true,
     "meilisearch": true,
-    "secretsMasking": false
+    "secretsMasking": false,
+    "gitSnapshot": true
   },
   "servicesMenu": {},
   "userSettings": {

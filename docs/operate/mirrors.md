@@ -59,6 +59,7 @@ routes `import` uses:
 | `chunk` doc | `POST /api/ingest/chunks` |
 | `summary` doc | `POST /api/ingest/summary` |
 | `<session>/transcript.jsonl` | `PUT /api/ingest/<session>/transcript` |
+| `<session>/git/<instant>.json` | `PUT /api/ingest/<session>/git-snapshot` |
 
 The mirror applies its own database and bucket names. It is a write path only; the CLI
 and webui keep reading the local instance.

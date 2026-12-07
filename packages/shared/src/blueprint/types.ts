@@ -65,6 +65,13 @@ export interface AppConfigFile {
       liveRebuildIntervalMs?: number;
       taskRetentionMs?: number;
     };
+    /**
+     * Caps on the repository snapshot the hook takes when a session starts in a git
+     * repository (ADR 0038): commits across all refs, status paths, branches and tags
+     * each, HEAD reflog entries. Past a cap the list is cut and marked `truncated`.
+     * Optional — the hook defaults each.
+     */
+    gitSnapshot?: { maxCommits?: number; maxPaths?: number; maxRefs?: number; reflog?: number };
   };
   /** logical key → CouchDB database name (multi-database by design) */
   couchdb: { databases: Record<string, string> };

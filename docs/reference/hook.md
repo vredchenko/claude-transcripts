@@ -46,6 +46,13 @@ and the summary. The transcript upload, megabytes on a long session, is handed t
 detached `claude-transcripts hook upload` and the hook returns. The child runs in its
 own session, so it outlives both the hook and Claude Code.
 
+`SessionStart` does the same with the repository a session starts in: the event marker
+carries a summary from a few time-boxed git calls, and the full snapshot (every branch,
+tag and remote, history of all refs) is left to a detached
+`claude-transcripts hook git-snapshot`
+([ADR 0038](../design/decisions/0038-git-state-recorded-at-session-start.md)), so a large
+repository never slows a start.
+
 To give the in-line part more headroom (a slow or remote webapi), set
 `CLAUDE_CODE_SESSIONEND_HOOKS_TIMEOUT_MS` in the environment Claude Code runs in; it
 replaces the exit budget. A session that ended without its transcript landing can be

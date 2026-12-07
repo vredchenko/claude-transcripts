@@ -407,22 +407,42 @@ export const CLI_SPEC: CliSpec = {
       args: [
         {
           name: "action",
-          choices: ["run", "upload", "install", "uninstall", "status"],
+          choices: ["run", "upload", "git-snapshot", "install", "uninstall", "status"],
           default: "status",
           description:
             "`run` reads one event payload from stdin (Claude Code calls this); `upload` " +
-            "ships one transcript to S3 (SessionEnd starts it detached)",
+            "ships one transcript to S3 (SessionEnd starts it detached); `git-snapshot` " +
+            "records the repository a session started in (SessionStart starts it detached)",
         },
         { name: "--dry-run", description: "with `install`: show the change without writing" },
         {
           name: "--force",
           description: "with `install`: register even if the plugin already does",
         },
-        { name: "--session", type: "string", description: "with `upload`: the session id" },
+        {
+          name: "--session",
+          type: "string",
+          description: "with `upload` / `git-snapshot`: the session id",
+        },
         {
           name: "--transcript",
           type: "string",
           description: "with `upload`: the transcript file to ship",
+        },
+        {
+          name: "--cwd",
+          type: "string",
+          description: "with `git-snapshot`: the directory the session started in",
+        },
+        {
+          name: "--at",
+          type: "string",
+          description: "with `git-snapshot`: the SessionStart's timestamp (names the snapshot)",
+        },
+        {
+          name: "--source",
+          type: "string",
+          description: "with `git-snapshot`: the SessionStart source (startup, resume, clear)",
         },
       ],
       examples: ["hook status", "hook install --dry-run"],

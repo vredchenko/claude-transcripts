@@ -48,7 +48,8 @@ The committed template:
     "midFlightChunking": true,
     "couchFullContentChunks": true,
     "meilisearch": true,
-    "secretsMasking": false
+    "secretsMasking": false,
+    "gitSnapshot": true
   },
   "servicesMenu": {},
   "userSettings": {
@@ -89,6 +90,7 @@ The committed template:
 | `system.search.flushIntervalMs` | Changes reach search in batches, at most this far (20 s) behind; a live session that ends is flushed at once. A flush writes only the small indexes — session metadata and the live turns — so it can be frequent ([ADR 0032](../design/decisions/0032-live-and-archive-turn-indexes.md)). |
 | `system.search.archiveIntervalMs` | How often ended sessions' turns move from the live index into the archive (15 min). Each move is one write to the large archive index, which is where Meilisearch's disk cost lives; ended sessions stay searchable in the live index until then. |
 | `system.search.liveRebuildIntervalMs` | How often the live turns index is rebuilt from CouchDB (1 h), as a backstop for rows a failed flush dropped. It's small, so this is cheap. |
+| `system.gitSnapshot` | Caps on the session-start git snapshot: `maxCommits` (10 000, newest first across all refs), `maxPaths` (2 000 status entries), `maxRefs` (2 000 branches, and as many tags), `reflog` (200 entries). A list cut by its cap says `truncated` and keeps the true `total`. |
 | `system.search.taskRetentionMs` | Finished Meilisearch tasks older than this (1 h) are pruned from its task queue, so it doesn't grow without bound. |
 | `couchdb.databases`, `s3.buckets`, `meilisearch.indexes`, `fossil.repositories` | Keyed maps: code refers to a store by logical key (`sessions`, `appLogs`, `turns`, `liveTurns`), never by its deployed name. The `claude-transcripts-` prefix keeps them from colliding with anything else on a shared server. Fossil repository names must be letters, digits, `-` and `_`; the Fossil container creates each named repository on start, and the default `sessions` entry is always kept (like the Meilisearch indexes). |
 | `features.s3Blobs` | Upload the transcript and a `summary.json` copy to S3. Off: no byte-exact transcript is kept anywhere; CouchDB still has the pruned per-turn content if full-content chunks are on. |
@@ -96,6 +98,7 @@ The committed template:
 | `features.couchFullContentChunks` | Put the parsed turns in those chunks ([ADR 0027](../design/decisions/0027-full-content-chunks-in-couchdb.md)). Off: a live session's transcript can't be read until it ends, the speaker-split views are empty, and conversation content isn't searchable. |
 | `features.meilisearch` | Full-text search. Off: no search, nothing else changes. |
 | `features.secretsMasking` | Placeholder; nothing is masked yet. |
+| `features.gitSnapshot` | When a session starts in a git repository, record its state: a summary on the `SessionStart` event doc, and the full snapshot in S3 when `s3Blobs` is on ([ADR 0038](../design/decisions/0038-git-state-recorded-at-session-start.md)). Off: neither. |
 | `servicesMenu` | Admin-UI links in the webui (keys `couchdbFauxton`, `garageWebui`, `meilisearch`, `meilisearchUi`, `fossil`; any other key is an extra link). Unset keys are derived as `http://127.0.0.1:<host port>`; set one when the dashboards live elsewhere, e.g. `{ "couchdbFauxton": "https://couch.example.org/_utils/" }`. |
 | `userSettings` | How much the webui fetches: page sizes per request, and how many transcript entries load before the viewer offers a "load the rest" button (the list isn't virtualised). Values above a per-key ceiling are capped; missing, non-numeric or below-1 values use the default. `location` (`{ "latitude": 51.5, "longitude": -0.12 }`, decimal degrees, north and east positive) is where the calendar works out sunrise and sunset; `null` uses the reference city of the browser's time zone, and an out-of-range value is ignored. |
 | `recall` | When a live session consults its own history ([ADR 0029](../design/decisions/0029-recall-policy-config-driven-session-start.md)). `mode`: `off`/`suggest`/`auto`; `scope`: `project`/`host`/`all`. Keep `scope: project` while `secretsMasking` is off. The plugin's `recall_mode`, `recall_scope` and `max_results` options override it per user. |
