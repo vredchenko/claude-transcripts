@@ -21,7 +21,7 @@
  *   bun run stack:up && bun run dev:webapi   # in one shell
  *   bun run test:e2e                          # in another
  */
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { type SynthSession, synthSession } from "./synth";
 
 const BASE = (process.env.CT_WEBAPI_URL ?? "http://127.0.0.1:7650").replace(/\/$/, "");
@@ -58,6 +58,31 @@ async function getJson(path: string): Promise<any> {
   const res = await fetch(`${BASE}${path}`);
   if (!res.ok) throw new Error(`GET ${path} → ${res.status}`);
   return res.json();
+}
+
+/**
+ * How long a written session may take to show up in the session list.
+ *
+ * The list is answered from an in-memory index that the webapi keeps current from
+ * CouchDB's `_changes` feed, so a session appears in it shortly *after* its write
+ * returns, not with it. Asserting on the list straight after an ingest races that
+ * feed, and lost about one run in four. What is worth asserting is that it appears
+ * promptly: far inside the index's 15-minute backstop reload, so a follower that has
+ * stopped delivering still fails here rather than being papered over by the reload.
+ */
+const LISTED_WITHIN_MS = 10_000;
+// Room for that wait on top of a test's own requests; Bun's default is 5 s per test.
+setDefaultTimeout(LISTED_WITHIN_MS + 10_000);
+
+/** Does the session list come to include this session within {@link LISTED_WITHIN_MS}? */
+async function listed(sessionId: string): Promise<boolean> {
+  const deadline = Date.now() + LISTED_WITHIN_MS;
+  for (;;) {
+    const list = await getJson("/api/sessions?limit=500");
+    if (list.sessions.some((x: { sessionId: string }) => x.sessionId === sessionId)) return true;
+    if (Date.now() >= deadline) return false;
+    await Bun.sleep(100);
+  }
 }
 
 /**
@@ -197,11 +222,7 @@ describe("e2e: synthesized session round-trips", () => {
     expect(detail.promptCount).toBe(incomplete.expected.promptCount);
     expect(detail.eventCount).toBe(incomplete.expected.eventCount);
 
-    const list = await getJson("/api/sessions?limit=500");
-    const found = list.sessions.some(
-      (x: { sessionId: string }) => x.sessionId === incomplete.sessionId,
-    );
-    expect(found).toBe(true);
+    expect(await listed(incomplete.sessionId)).toBe(true);
 
     // No chunk docs were written, so the chunk view can serve nothing — the reader
     // must fall back to the S3 blob, and the detail must still report a transcript
@@ -221,11 +242,7 @@ describe("e2e: synthesized session round-trips", () => {
   });
 
   it("lists the baseline session", async () => {
-    const list = await getJson("/api/sessions?limit=500");
-    const found = list.sessions.some(
-      (x: { sessionId: string }) => x.sessionId === baseline.sessionId,
-    );
-    expect(found).toBe(true);
+    expect(await listed(baseline.sessionId)).toBe(true);
   });
 });
 
