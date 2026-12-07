@@ -106,6 +106,63 @@ recorded there, or the instance doesn't answer in time.
 Recall reads past sessions into the current one, so widen `scope` deliberately:
 transcripts can contain secrets, and nothing masks them yet.
 
+## Catch-up: where did we leave off
+
+When you start a session in a directory or repository you have worked in before, a line
+under the banner says what you missed:
+
+```
+↺ Catch-up: previous session in this repo ended 3 days ago · 14 commits since — Claude will offer a briefing at your first message
+```
+
+At its first reply, before your request, Claude asks in one dialog what to catch up on,
+with the defaults already selected:
+
+| Question | Choices |
+|----------|---------|
+| Scope | this repo (every worktree), this directory, this repo and related repos, or skip |
+| Window | since the last session, the last 24 hours, the last 7 days, or any duration (`36h`, `2w`) |
+| Sources | recorded sessions, git commits and branches, open PRs and issues |
+
+Accept the defaults, change them, or skip. Claude then briefs you in a few lines: where
+the previous session left off (your last prompts and its last reply, with the session's
+id and link), the sessions since, what moved in git, and which pull requests and issues
+are open. Then it gets on with what you asked.
+
+It is offered on a fresh start only, not on a resume, `/clear` or compaction, and not
+when the previous session ended less than two hours ago, when there is nothing to catch
+up on, or when the instance doesn't answer in time.
+
+The same briefing is a command, in or out of Claude Code:
+
+```bash
+claude-transcripts catchup                              # this repo, since the last session
+claude-transcripts catchup --scope related --since 7d   # and its neighbours, for a week
+claude-transcripts catchup --sources transcripts,git --json
+```
+
+Git is read locally (it never fetches), and pull requests and issues come through your
+own `gh`, so they need it installed and logged in; for a remote that isn't GitHub that
+part is skipped and says why. "Related" repositories are the ones next to this one
+whose `origin` has the same owner, plus any you list.
+
+The policy is the `catchup` section of the instance
+[settings](../start/configuration.md#settings):
+
+| Key | Values | Default |
+|-----|--------|---------|
+| `mode` | `off`; `ask`, a dialog first; `auto`, brief with the defaults | `ask` |
+| `scope` | `cwd`, `repo`, `related` | `repo` |
+| `window` | `last-session`, or a duration such as `36h`, `7d`, `2w` | `last-session` |
+| `fallbackWindow` | the window when there is no earlier session | `7d` |
+| `minGap` | no offer if the previous session ended less than this ago | `2h` |
+| `sources` | `transcripts`, `git`, `forge`, each on or off | all on |
+| `related` | `sameOwnerSiblings`, and `dirs` to add | siblings on, no dirs |
+| `excludeCwdGlobs` | directories never offered a catch-up | none |
+
+Like recall, a catch-up reads past sessions into the current one; choose `related`
+deliberately.
+
 ## With the plugin
 
 `claude-transcripts install` registers the hook and the statusline directly. Installing
@@ -118,10 +175,13 @@ through Claude Code's plugin mechanism instead
 - **Skills**, which load only when a conversation calls for them:
   - `recall` answers "have we done this before?" by searching, opening the one or two
     sessions that matter, and citing them.
+  - `catchup` runs the catch-up dialog and briefing above; `/claude-transcripts:catchup`
+    starts it by hand.
   - `session-history` looks for patterns across sessions: what you keep asking for,
     which tools fail, where a topic recurs, cost and time per project.
   - `transcripts-admin` maps each statusline state to its fix, and walks through
     backup and restore, migrations, reindexing, backfill, upgrade and uninstall.
 
 The plugin's own options (`recall_mode`, `recall_scope`, `max_results`) override the
-instance's recall policy for you alone.
+instance's recall policy for you alone, and `catchup_mode`, `catchup_scope` and
+`catchup_window` its catch-up defaults.

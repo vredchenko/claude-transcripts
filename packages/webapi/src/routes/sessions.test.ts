@@ -231,6 +231,30 @@ describe("GET /sessions?status=", () => {
     expect(by.summarised.tokenUsage.total).toBe(99);
   });
 
+  test("under= keeps sessions that worked anywhere in the tree, and nothing beside it", async () => {
+    const at = (cwd: string, cwds?: Record<string, string>) => ({
+      ...agg(ago(1)),
+      cwd,
+      ...(cwds ? { cwds } : {}),
+    });
+    const app2 = sessionRoutes({
+      ...ctx,
+      sessionIndex: {
+        ready: true,
+        rows: () => [
+          { key: "root", value: at("/src/api") },
+          { key: "sub", value: at("/src/api/pkg/") },
+          { key: "moved-in", value: at("/src", { "/src": ago(2), "/src/api/web": ago(1) }) },
+          { key: "sibling", value: at("/src/api-v2") },
+          { key: "elsewhere", value: at("/tmp") },
+        ],
+      },
+    } as unknown as AppContext);
+    const res = await app2.fetch(new Request("http://localhost/sessions?under=/src/api/"));
+    const body = (await res.json()) as any;
+    expect(body.sessions.map((s: any) => s.sessionId).sort()).toEqual(["moved-in", "root", "sub"]);
+  });
+
   test("rejects a status that doesn't exist", async () => {
     const res = await app.fetch(new Request("http://localhost/sessions?status=crashed"));
     expect(res.status).toBe(400);

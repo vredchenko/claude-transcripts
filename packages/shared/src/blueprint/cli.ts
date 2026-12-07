@@ -203,6 +203,54 @@ export const CLI_SPEC: CliSpec = {
       ],
     },
     {
+      name: "catchup",
+      group: "daily",
+      summary:
+        "What happened here since you were last here: sessions, git, PRs and issues (ADR 0037)",
+      args: [
+        {
+          name: "--cwd",
+          type: "string",
+          description: "the directory to catch up on (default: the current one)",
+        },
+        {
+          name: "--scope",
+          type: "string",
+          choices: ["cwd", "repo", "related"],
+          description:
+            "which sessions count: this directory, this git repo (every worktree), or the repo plus related repos (default: the catchup policy's, normally repo)",
+        },
+        {
+          name: "--since",
+          type: "string",
+          description:
+            "last-session (since the previous session here ended), a duration (36h, 7d, 2w) or an ISO date (default: the policy's window)",
+        },
+        {
+          name: "--sources",
+          type: "string",
+          description: "comma-separated: transcripts, git, forge (default: the policy's)",
+        },
+        {
+          name: "--related",
+          type: "string",
+          description: "with --scope related: more directories to count, comma-separated",
+        },
+        {
+          name: "--exclude",
+          type: "string",
+          description: "a session id never to report as the previous one (the session asking)",
+        },
+        { name: "--limit", type: "number", description: "sessions to list (default 10)" },
+        JSON_OUT,
+      ],
+      examples: [
+        "catchup",
+        "catchup --scope related --since 7d",
+        "catchup --sources transcripts,git --json",
+      ],
+    },
+    {
       name: "backfill",
       group: "daily",
       summary: "Adopt on-disk ~/.claude transcripts as first-class history",

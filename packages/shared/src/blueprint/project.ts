@@ -39,6 +39,7 @@ export function toManifest(model: AppBlueprint) {
     features: model.features,
     servicesMenu: model.servicesMenu,
     recall: model.recall,
+    catchup: model.catchup,
     hooks: {
       total: model.hooks.length,
       wired: model.hooks.filter((h) => h.wired).map((h) => h.event),

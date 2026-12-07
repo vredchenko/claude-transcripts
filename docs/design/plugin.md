@@ -1,9 +1,9 @@
 # The Claude Code plugin
 
-`hooks/` is a Claude Code plugin that does three things beyond pointing Claude Code at
+`hooks/` is a Claude Code plugin that does four things beyond pointing Claude Code at
 the writer: it shows that a session is being recorded and where, gives Claude skills
-for reading history back, and carries the policy that tells Claude when to look without
-being asked. Usage: [`hooks/README.md`](../../hooks/README.md); what a user sees:
+for reading history back, carries the policy that tells Claude when to look without
+being asked, and offers a catch-up on what happened since the last session. Usage: [`hooks/README.md`](../../hooks/README.md); what a user sees:
 [In Claude Code](../use/in-claude-code.md).
 
 ```
@@ -14,7 +14,7 @@ hooks/
 ├── scripts/dispatch.ts                shim → claude-transcripts hook run
 ├── bin/claude-transcripts-statusline  statusline renderer (a plugin's bin/ is on PATH)
 ├── commands/status.md                 /claude-transcripts:status
-└── skills/{recall,session-history,transcripts-admin}/SKILL.md
+└── skills/{recall,catchup,session-history,transcripts-admin}/SKILL.md
 ```
 
 Install with `/plugin marketplace add vredchenko/claude-transcripts` and
@@ -110,6 +110,9 @@ call the CLI with `--json`.
   and answers citing session id, date and cwd. Snippets only, never a whole transcript;
   results capped by `maxResults` and `maxSnippetChars`; says when nothing was found;
   respects the configured scope.
+- **`catchup`** — "where did we leave off?". Asks scope, window and sources in one
+  dialog, runs `claude-transcripts catchup --json`, and briefs: the previous session's
+  tail, sessions since, git, PRs and issues ([Part 4](#part-4--catch-up)).
 - **`session-history`** — patterns across your own history (repeated requests, failing
   tools, token use per project), via `claude-transcripts turns` and the `/api/couch`
   views.
@@ -148,6 +151,59 @@ blueprint and baked into the hook config. The plugin's `userConfig` options
 Injecting per prompt on `UserPromptSubmit` was rejected: it puts a process start and a
 prompt classifier on the hot path of a component that must not fail.
 
+## Part 4 — catch-up
+
+Recall answers the questions a user asks. Most sessions start with one they don't:
+*where was I?* The `offer-catchup` action, on a fresh start (`source: startup`), offers
+to answer it ([ADR 0037](decisions/0037-session-catch-up-offered-as-a-dialog.md)).
+
+A hook can't open a dialog or start a turn, so the offer comes in two halves. The user
+sees a line under the banner:
+
+```
+↺ Catch-up: previous session in this repo ended 3 days ago · 14 commits since — Claude will offer a briefing at your first message
+```
+
+and Claude gets instructions to open one `AskUserQuestion` dialog at its first reply,
+before the user's request, with this policy's defaults first:
+
+```
+1. Scope: This repo (repo) / This directory (cwd) / This repo + related repos (related) / Skip catch-up.
+2. Window: Since the last session, 3 days ago (last-session) / Last 24 hours (24h) / Last 7 days (7d); "Other" takes a duration such as 36h or 2w.
+3. Sources, multiSelect: Recorded sessions (transcripts) / Git commits & branches (git) / Open PRs & issues (forge).
+```
+
+On anything but *Skip*, Claude runs `claude-transcripts catchup … --json` with the
+answers and briefs per the `catchup` skill: where the user left off (the previous
+session's first and last prompts and Claude's last reply), the sessions since, commits
+and branches, open and merged PRs and moving issues — then gets on with the request.
+`mode: auto` skips the dialog and briefs with the defaults.
+
+Deciding whether to offer costs two or three local git calls and one
+`GET /api/sessions?under=<worktree>&limit=5` per worktree (2 s timeout). No offer when
+the policy is off, the cwd is excluded, there is nothing to catch up on, the previous
+session ended within `minGap` (default 2 h: a restart, not a return), or the webapi is
+slow. The full read (git log, `gh`, transcripts) runs only on yes.
+
+- **Scopes.** `cwd`: sessions in exactly this directory. `repo`: sessions that worked
+  anywhere in the repository's tree, every worktree included (the `under` filter).
+  `related`: the repository plus same-owner siblings (repos in the same parent
+  directory whose `origin` has the same host and owner) and any `related.dirs`.
+  "The previous session" is always looked up in this directory or repo, so a related
+  repository's newer session is reported as *since*, not as where the user left off.
+- **Window.** `last-session` starts where the previous session in scope ended, falling
+  back to `fallbackWindow` when there is none; otherwise a duration (`36h`, `7d`, `2w`)
+  or, from the CLI, an ISO date.
+- **Sources.** Recorded sessions through the webapi; git read locally, never fetched;
+  PRs and issues through the user's own `gh`. A source that can't answer reports why
+  and the rest still do; for a non-GitHub remote the skill lets Claude use another tool
+  the session has.
+
+The policy is the `catchup` section of the app config
+([configuration.md](../start/configuration.md#settings)), resolved by the blueprint
+(`resolveCatchup`) and baked into the hook config. The plugin's `catchup_mode`,
+`catchup_scope` and `catchup_window` override it per user.
+
 ## Invariants
 
 1. Never block a session: every surface exits 0 and stays quiet on failure.
@@ -155,13 +211,15 @@ prompt classifier on the hot path of a component that must not fail.
    config and a real recent write.
 3. The statusline makes no network calls.
 4. No environment specifics: every host, port, database and bucket comes from config.
-5. Recall never puts a whole transcript into context.
+5. Recall and catch-up never put a whole transcript into context.
 6. One implementation of the state format, in the CLI.
 
 ## Privacy
 
 Recall reads past sessions into the current one. `scope: "project"` and
-`excludeCwdGlobs` limit what can come back, and wider scopes are opt-in. With
+`excludeCwdGlobs` limit what can come back, and wider scopes are opt-in. A catch-up
+does the same on the user's say-so: the dialog names the scope before anything is
+read, and `related` is never the default. With
 `features.secretsMasking` still unimplemented, masking is a prerequisite for scopes
 wider than `project`.
 

@@ -1,8 +1,9 @@
 # hooks/ — the Claude Code plugin
 
 The Claude Code plugin: it routes hook events to the installed `claude-transcripts`
-CLI (the writer), and it makes the recording **visible** — a session-start banner, a
-statusline indicator, and a `/claude-transcripts:status` command.
+CLI (the writer), it makes the recording **visible** — a session-start banner, a
+statusline indicator, and a `/claude-transcripts:status` command — and it reads the
+history back: recall, and a catch-up on what happened since your last session.
 
 **There is no logging code here.** `scripts/dispatch.ts` reads the hook payload on
 stdin and pipes it to `claude-transcripts hook run` — the same command
@@ -76,7 +77,8 @@ resolves everything itself. The copies were retired along with the
   on PATH). Same resolution as the shim; prints `○ ct off` if the CLI is missing.
   Usable from any surface that shows status: `statusLine`, a mod, or your own script.
 - `commands/status.md` — `/claude-transcripts:status`.
-- `skills/recall/`, `skills/session-history/`, `skills/transcripts-admin/` — the skills.
+- `skills/recall/`, `skills/catchup/`, `skills/session-history/`,
+  `skills/transcripts-admin/` — the skills.
 
 ## Recall — Claude reads the history back
 
@@ -95,6 +97,26 @@ resolves everything itself. The copies were retired along with the
   enable time) overrides it per user
   ([ADR 0029](../docs/design/decisions/0029-recall-policy-config-driven-session-start.md)).
   Default scope is **this project** — widen it deliberately.
+
+## Catch-up — "where did we leave off?"
+
+- **The offer** — on a fresh start in a directory or repo with history, the
+  `offer-catchup` action puts a line under the banner
+  (`↺ Catch-up: previous session in this repo ended 3 days ago · 14 commits since — …`)
+  and tells Claude to open one dialog at its first reply: scope (this directory / repo /
+  repo + related), window (since the last session / 24h / 7d / any duration), sources
+  (recorded sessions / git / PRs & issues), defaults pre-selected. Not offered on a
+  resume, after a quick restart (`minGap`), or when there is nothing to catch up on.
+- **`catchup` skill** (`skills/catchup/`) — runs the dialog (also by hand, as
+  `/claude-transcripts:catchup`), then `claude-transcripts catchup --json`, and briefs:
+  where the previous session left off, sessions since, commits and branches, open PRs
+  and issues — citing session ids, never pasting transcripts.
+- **The policy** is the `catchup` section of the instance config; this plugin's
+  `catchup_mode` (`off | ask | auto`), `catchup_scope` (`cwd | repo | related`) and
+  `catchup_window` (`last-session`, `36h`, `7d`, …) override it per user
+  ([ADR 0037](../docs/design/decisions/0037-session-catch-up-offered-as-a-dialog.md)).
+
+## More skills
 
 - **`session-history` skill** — patterns across the corpus rather than one past
   answer: what you keep asking for, which tools fail, where a topic recurs, cost and

@@ -8,6 +8,24 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Catch up on what happened since your last session**
+  ([ADR 0037](docs/design/decisions/0037-session-catch-up-offered-as-a-dialog.md)). On a
+  fresh start in a directory or repository with history, a line under the banner says
+  when the previous session there ended and how many commits landed since, and Claude
+  opens one dialog at its first reply: scope (this directory, this repo with every
+  worktree, or the repo plus related repos), window (since the last session, 24 hours, 7
+  days, any duration) and sources (recorded sessions, git, PRs and issues), defaults
+  pre-selected. Then it briefs you: where the previous session left off, the sessions
+  since, commits and branches, open and merged PRs and moving issues (through your own
+  `gh`). The same briefing is `claude-transcripts catchup` (`--json` for scripts), and
+  the plugin's `catchup` skill (`/claude-transcripts:catchup`). Configured by the new
+  `catchup` section (`mode` `off`/`ask`/`auto`, `scope`, `window`, `minGap`, `sources`,
+  `related`, …); the plugin's `catchup_mode`, `catchup_scope` and `catchup_window` override
+  it per user. `GET /api/sessions` gains `under`, a directory-tree filter matched against
+  every directory a session worked in.
+
 ## [0.16.0] — 2026-12-09
 
 A flatter session list, token counts for sessions that are still running, and a round of

@@ -55,6 +55,12 @@ export const ACTIONS: ActionDef[] = [
     summary: "Prime the session with the recall policy + how much history this cwd has",
     implemented: true,
   },
+  {
+    key: "offer-catchup",
+    summary:
+      "Offer a catch-up on what happened since the previous session here: a banner line, and a dialog for Claude to open at its first reply",
+    implemented: true,
+  },
   { key: "enrich-metadata", summary: "Post additional session metadata", implemented: false },
   {
     key: "extract-feature",
@@ -87,6 +93,7 @@ export const BINDINGS: HookActionBinding[] = [
       "announce-recording",
       "check-hook-compat",
       "inject-recall-policy",
+      "offer-catchup",
     ],
   },
   {

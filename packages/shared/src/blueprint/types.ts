@@ -10,6 +10,8 @@
  * just TypeScript. Facets marked "(grows)" are placeholders to fill in later.
  */
 
+// Type-only, so no runtime cycle: `catchup.ts` imports nothing but `EnvLike` from here.
+import type { CatchupConfig } from "./catchup";
 // `user-settings.ts` imports nothing, so naming its type here is a plain dependency
 // rather than the cycle that made `RecallConfigFile` a local duplicate below.
 import type { UserSettings } from "./user-settings";
@@ -86,7 +88,21 @@ export interface AppConfigFile {
   userSettings?: Partial<UserSettings>;
   /** When a live session consults its own history (model/recall.ts). Optional; defaulted. */
   recall?: Partial<RecallConfigFile>;
+  /**
+   * The session-start catch-up offer (blueprint/catchup.ts, ADR 0037). Optional and
+   * deep-partial: `resolveCatchup` fills and validates the rest.
+   */
+  catchup?: CatchupConfigFile;
 }
+
+/** The `catchup` section as a config file may hold it: any key may be left out. */
+export type CatchupConfigFile = {
+  [K in keyof CatchupConfig]?: CatchupConfig[K] extends unknown[]
+    ? CatchupConfig[K]
+    : CatchupConfig[K] extends object
+      ? Partial<CatchupConfig[K]>
+      : CatchupConfig[K];
+};
 
 export type EnvLike = Record<string, string | undefined>;
 
@@ -465,6 +481,8 @@ export interface AppBlueprint {
   userSettings: UserSettings;
   /** The resolved recall policy — consumers read this, never the config section. */
   recall: RecallConfigFile;
+  /** The resolved catch-up policy — consumers read this, never the config section. */
+  catchup: CatchupConfig;
   // (grows) — filled in as the project matures:
   apiSpec?: unknown; // the OpenAPI document (attached server-side)
   cliSpec?: CliSpec; // structured CLI params spec

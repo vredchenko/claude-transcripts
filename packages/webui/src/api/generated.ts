@@ -286,6 +286,8 @@ export type ListSessionsParams = {
   to?: string;
   /** Exact project directory; a trailing slash is ignored. */
   cwd?: string;
+  /** Directory tree: sessions that worked in this directory or any below it (every cwd the session used, not only the first). A trailing slash is ignored. */
+  under?: string;
   /** Exact hostname. */
   hostname?: string;
   /** Exact model id, matched against every model the session used. Sessions with no recorded model never match. */

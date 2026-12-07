@@ -15,6 +15,8 @@ export * from "./migrations";
 // Session → Markdown / printable HTML. Shared so a CLI export can reuse the webui's.
 export * from "./session-export";
 export * from "./strings";
+// Prompt vs. machinery in a `role: "user"` turn — the webui timeline and the CLI agree.
+export * from "./turn-text";
 // The lockstep app version, read from package.json — the single source (#289).
 export * from "./version";
 

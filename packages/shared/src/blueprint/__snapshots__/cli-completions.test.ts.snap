@@ -8,7 +8,7 @@ exports[`toCompletions bash script matches its snapshot 1`] = `
 # Does flag \`cmd:--flag\` ($1) take a value?
 _claude_transcripts_valued() {
   case "$1" in
-    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -18,6 +18,7 @@ _claude_transcripts_choices() {
   case "$1" in
     stack:1) printf '%s' "up down restart logs ps" ;;
     turns:--role) printf '%s' "user assistant tool_result system other" ;;
+    catchup:--scope) printf '%s' "cwd repo related" ;;
     migrate:1) printf '%s' "up down status" ;;
     compat:1) printf '%s' "check fetch" ;;
     hook:1) printf '%s' "run upload install uninstall status" ;;
@@ -37,6 +38,7 @@ _claude_transcripts_flags() {
     sessions) printf '%s' "--limit --cwd --model --hostname --source --from --to --json --webapi --help --version" ;;
     search) printf '%s' "--limit --offset --cwd --model --hostname --source --json --webapi --help --version" ;;
     turns) printf '%s' "--role --from --to --limit --skip --json --webapi --help --version" ;;
+    catchup) printf '%s' "--cwd --scope --since --sources --related --exclude --limit --json --webapi --help --version" ;;
     backfill) printf '%s' "--dir --host --actor --chunk-size --no-content --force --replace-live --repair --session --dry-run --webapi --help --version" ;;
     export) printf '%s' "--since --session --no-blobs --webapi --help --version" ;;
     import) printf '%s' "--dry-run --no-blobs --webapi --help --version" ;;
@@ -68,7 +70,7 @@ _claude_transcripts() {
     if [[ $cur == -* ]]; then
       COMPREPLY=($(compgen -W "--help --version" -- "$cur"))
     else
-      COMPREPLY=($(compgen -W "install uninstall setup provision stack sessions search turns backfill export import migrate reindex reconcile doctor compat hook statusline completions" -- "$cur"))
+      COMPREPLY=($(compgen -W "install uninstall setup provision stack sessions search turns catchup backfill export import migrate reindex reconcile doctor compat hook statusline completions" -- "$cur"))
     fi
     return 0
   fi
@@ -115,7 +117,7 @@ exports[`toCompletions zsh script matches its snapshot 1`] = `
 
 _claude_transcripts_valued() {
   case $1 in
-    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -125,6 +127,7 @@ _claude_transcripts_choices() {
   case $1 in
     (stack:1) reply=(up down restart logs ps) ;;
     (turns:--role) reply=(user assistant tool_result system other) ;;
+    (catchup:--scope) reply=(cwd repo related) ;;
     (migrate:1) reply=(up down status) ;;
     (compat:1) reply=(check fetch) ;;
     (hook:1) reply=(run upload install uninstall status) ;;
@@ -144,6 +147,7 @@ _claude_transcripts_flags() {
     (sessions) reply=('--limit:rows to list (default 50) / transcript entries to preview (default 30)' '--cwd:only this project directory' '--model:only this model' '--hostname:only this host' '--source:only this provenance (live | backfill | …)' '--from:only sessions overlapping at/after this ISO instant' '--to:only sessions overlapping at/before this ISO instant' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (search) reply=('--limit:results per section (default: the webapi'\\''s)' '--offset:skip this many results (paging)' '--cwd:only this project directory' '--model:only this model' '--hostname:only this host' '--source:only this provenance (live | backfill | …)' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (turns) reply=('--role:only this speaker' '--from:all sessions: only turns at/after this ISO instant' '--to:all sessions: only turns at/before this ISO instant' '--limit:turns to show' '--skip:skip this many (paging)' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
+    (catchup) reply=('--cwd:the directory to catch up on (default: the current one)' '--scope:which sessions count: this directory, this git repo (every worktree), or the repo plus related repos (default: the catchup policy'\\''s, normally repo)' '--since:last-session (since the previous session here ended), a duration (36h, 7d, 2w) or an ISO date (default: the policy'\\''s window)' '--sources:comma-separated: transcripts, git, forge (default: the policy'\\''s)' '--related:with --scope related: more directories to count, comma-separated' '--exclude:a session id never to report as the previous one (the session asking)' '--limit:sessions to list (default 10)' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (backfill) reply=('--dir:transcripts dir (default ~/.claude/projects)' '--host:hostname to attribute (default: this host)' '--actor:actor to attribute the history to' '--chunk-size:entries per chunk doc' '--no-content:byte-range chunks only (no turn content)' '--force:re-process adopted sessions (deletes their derived docs, then rebuilds)' '--replace-live:with --force: also replace live-recorded sessions (loses hook provenance)' '--repair:add what an interrupted write left out of an adopted session: missing chunk docs, or a transcript that never reached S3; leaves summary + events alone' '--session:with --force: re-process only this session' '--dry-run:preview without writing (reads the store, so skips are shown)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (export) reply=('--since:only docs at/after this ISO timestamp' '--session:only this session id' '--no-blobs:skip S3 transcripts (~1/10th the size)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (import) reply=('--dry-run:verify the bundle without writing' '--no-blobs:skip transcripts; restore docs only' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
@@ -170,6 +174,7 @@ _claude_transcripts() {
     'sessions:List / inspect sessions (via the webapi)'
     'search:Search the corpus'
     'turns:Speaker-split turns: one session, or one speaker across all sessions'
+    'catchup:What happened here since you were last here: sessions, git, PRs and issues (ADR 0037)'
     'backfill:Adopt on-disk ~/.claude transcripts as first-class history'
     'export:Export session data to a portable bundle'
     'import:Restore session data from a portable bundle'
@@ -288,6 +293,7 @@ complete -c claude-transcripts -n _claude_transcripts_at_command -a stack -d 'Co
 complete -c claude-transcripts -n _claude_transcripts_at_command -a sessions -d 'List / inspect sessions (via the webapi)'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a search -d 'Search the corpus'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a turns -d 'Speaker-split turns: one session, or one speaker across all sessions'
+complete -c claude-transcripts -n _claude_transcripts_at_command -a catchup -d 'What happened here since you were last here: sessions, git, PRs and issues (ADR 0037)'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a backfill -d 'Adopt on-disk ~/.claude transcripts as first-class history'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a export -d 'Export session data to a portable bundle'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a import -d 'Restore session data from a portable bundle'
@@ -370,6 +376,18 @@ complete -c claude-transcripts -n '_claude_transcripts_in turns' -l json -d 'pri
 complete -c claude-transcripts -n '_claude_transcripts_in turns' -l webapi -x -d 'webapi base URL (default: $CT_WEBAPI_URL)'
 complete -c claude-transcripts -n '_claude_transcripts_in turns' -l help -d 'show help for a command (alias: -h)'
 complete -c claude-transcripts -n '_claude_transcripts_in turns' -l version -d 'print the CLI version (alias: -V)'
+
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l cwd -x -d 'the directory to catch up on (default: the current one)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l scope -xa 'cwd repo related' -d 'which sessions count: this directory, this git repo (every worktree), or the repo plus related repos (default: the catchup policy\\'s, normally repo)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l since -x -d 'last-session (since the previous session here ended), a duration (36h, 7d, 2w) or an ISO date (default: the policy\\'s window)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l sources -x -d 'comma-separated: transcripts, git, forge (default: the policy\\'s)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l related -x -d 'with --scope related: more directories to count, comma-separated'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l exclude -x -d 'a session id never to report as the previous one (the session asking)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l limit -x -d 'sessions to list (default 10)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l json -d 'print the webapi response as JSON instead of a table'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l webapi -x -d 'webapi base URL (default: $CT_WEBAPI_URL)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l help -d 'show help for a command (alias: -h)'
+complete -c claude-transcripts -n '_claude_transcripts_in catchup' -l version -d 'print the CLI version (alias: -V)'
 
 complete -c claude-transcripts -n '_claude_transcripts_in backfill' -l dir -x -d 'transcripts dir (default ~/.claude/projects)'
 complete -c claude-transcripts -n '_claude_transcripts_in backfill' -l host -x -d 'hostname to attribute (default: this host)'

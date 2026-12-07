@@ -19,6 +19,7 @@ import {
   sliceIntoChunks,
 } from "@claude-transcripts/shared";
 import { recordingBanner, unreachableBanner } from "./announce";
+import { buildCatchupOffer } from "./catchup";
 import type { IngestClient } from "./ingest";
 import { buildPrimer } from "./recall";
 import { commonFields, type HookContext, makeChunkState, resolveTargets } from "./runtime";
@@ -81,6 +82,16 @@ const announceRecording: Handler = async (ctx) => {
     : unreachableBanner(targets, reachable.reason);
 };
 
+/** Banner lines for the user, under the action that wrote them (see `SessionStartOutput`). */
+function addNotice(ctx: HookContext, action: string, lines: string[]): void {
+  ctx.output.notices = { ...ctx.output.notices, [action]: lines };
+}
+
+/** Text for Claude, under the action that wrote it. */
+function addContext(ctx: HookContext, action: string, text: string): void {
+  ctx.output.context = { ...ctx.output.context, [action]: text };
+}
+
 /**
  * Say whether the running Claude Code matches the hook spec this build was made for —
  * one line when it does, a short drift summary when it doesn't (`hook/compat.ts`).
@@ -89,7 +100,7 @@ const announceRecording: Handler = async (ctx) => {
 const checkHookCompat: Handler = async (ctx) => {
   if (ctx.payload?.source === "compact") return;
   const lines = ctx.hookCompat();
-  if (lines.length) ctx.output.notices = [...(ctx.output.notices ?? []), ...lines];
+  if (lines.length) addNotice(ctx, "check-hook-compat", lines);
 };
 
 /**
@@ -100,7 +111,21 @@ const checkHookCompat: Handler = async (ctx) => {
  */
 const injectRecallPolicy: Handler = async (ctx) => {
   const primer = await buildPrimer(ctx);
-  if (primer) ctx.output.additionalContext = primer;
+  if (primer) addContext(ctx, "inject-recall-policy", primer);
+};
+
+/**
+ * Offer the user a catch-up on what happened since they were last here (ADR 0037): a
+ * line under the banner for them, and for Claude the dialog to open at its first reply.
+ * Only on a fresh start; omitted when the policy is off, the cwd is excluded, there is
+ * nothing to catch up on, the previous session ended moments ago, or the webapi
+ * doesn't answer in time.
+ */
+const offerCatchup: Handler = async (ctx) => {
+  const offer = await buildCatchupOffer(ctx);
+  if (!offer) return;
+  addNotice(ctx, "offer-catchup", [offer.notice]);
+  addContext(ctx, "offer-catchup", offer.context);
 };
 
 const updateCounts: Handler = async (ctx) => {
@@ -346,6 +371,7 @@ export const HANDLERS: Record<string, Handler> = {
   "announce-recording": announceRecording,
   "check-hook-compat": checkHookCompat,
   "inject-recall-policy": injectRecallPolicy,
+  "offer-catchup": offerCatchup,
   "update-counts": updateCounts,
   "write-event-marker": writeEventMarker,
   "flush-transcript-chunk": flushTranscriptChunk,

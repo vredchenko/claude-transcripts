@@ -4,7 +4,7 @@
  *
  * These assert against the real `BINDINGS`, not a copy, so adding an output-producing
  * action to an event that is currently async fails here rather than silently dropping
- * the banner, the recall primer, or a transcript upload in the field.
+ * the banner, the recall primer, the catch-up offer, or a transcript upload in the field.
  */
 import { describe, expect, test } from "bun:test";
 import { BINDINGS } from "@claude-transcripts/shared";
@@ -15,6 +15,7 @@ const EMITS_INTO_SESSION = new Set([
   "announce-recording",
   "check-hook-compat",
   "inject-recall-policy",
+  "offer-catchup",
 ]);
 /** Actions that must finish before the process can go away. */
 const MUST_COMPLETE = new Set(["write-summary", "upload-blobs"]);

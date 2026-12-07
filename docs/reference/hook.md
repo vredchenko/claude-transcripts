@@ -57,7 +57,7 @@ Three stay synchronous:
 
 | Event | Why |
 |---|---|
-| `SessionStart` | Its actions print the banner and the recall primer, and Claude Code discards an async hook's output. |
+| `SessionStart` | Its actions print the banner, the recall primer and the catch-up offer, and Claude Code discards an async hook's output. |
 | `SessionEnd` | Its summary and final chunk must land before the process goes away, and a fire-and-forget write at teardown could be killed half way. |
 | `UserPromptSubmit` | Claude Code ignores `async` on it. |
 

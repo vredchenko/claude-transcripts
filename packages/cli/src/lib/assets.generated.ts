@@ -463,6 +463,17 @@ exec fossil server "$@"
     },
     "excludeCwdGlobs": [],
     "primer": { "onSessionStart": true, "maxTokens": 200 }
+  },
+  "catchup": {
+    "mode": "ask",
+    "scope": "repo",
+    "window": "last-session",
+    "fallbackWindow": "7d",
+    "minGap": "2h",
+    "sources": { "transcripts": true, "git": true, "forge": true },
+    "related": { "sameOwnerSiblings": true, "dirs": [] },
+    "limits": { "sessions": 10, "prompts": 3, "commits": 30, "items": 10 },
+    "excludeCwdGlobs": []
   }
 }
 `,

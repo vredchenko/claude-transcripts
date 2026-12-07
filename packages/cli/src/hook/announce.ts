@@ -60,28 +60,40 @@ const NOT_CONFIGURED = "no instance configured. Run `claude-transcripts install`
 /** The no-config banner, kept for callers that have no config path to ask about. */
 export const NOT_RECORDING_BANNER = notRecordingBanner();
 
-/** The Claude Code hook-output envelope for SessionStart, or null if there is nothing to say. */
-export function sessionStartEnvelope(out: SessionStartOutput): object | null {
+/** A keyed part's entries in `order` (the actions' binding order), then any others. */
+function inOrder<T>(parts: Record<string, T> | undefined, order: string[]): T[] {
+  if (!parts) return [];
+  const keys = [
+    ...order.filter((k) => k in parts),
+    ...Object.keys(parts).filter((k) => !order.includes(k)),
+  ];
+  return keys.map((k) => parts[k] as T);
+}
+
+/**
+ * The Claude Code hook-output envelope for SessionStart, or null if there is nothing to
+ * say. `order` is the event's action keys as bound, so concurrent actions' notices and
+ * context come out in the same order on every start.
+ */
+export function sessionStartEnvelope(out: SessionStartOutput, order: string[] = []): object | null {
   // One banner: the recording line first, then any notices under it.
-  const systemMessage = [out.systemMessage, ...(out.notices ?? [])].filter(Boolean).join("\n");
-  if (!systemMessage && !out.additionalContext) return null;
+  const systemMessage = [out.systemMessage, ...inOrder(out.notices, order).flat()]
+    .filter(Boolean)
+    .join("\n");
+  const additionalContext = inOrder(out.context, order).filter(Boolean).join("\n\n");
+  if (!systemMessage && !additionalContext) return null;
   return {
     ...(systemMessage ? { systemMessage } : {}),
-    ...(out.additionalContext
-      ? {
-          hookSpecificOutput: {
-            hookEventName: "SessionStart",
-            additionalContext: out.additionalContext,
-          },
-        }
+    ...(additionalContext
+      ? { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext } }
       : {}),
   };
 }
 
 /** Print the hook-output JSON, once. Never throws — a failed banner must not fail the hook. */
-export function emitSessionStart(out: SessionStartOutput): void {
+export function emitSessionStart(out: SessionStartOutput, order: string[] = []): void {
   try {
-    const envelope = sessionStartEnvelope(out);
+    const envelope = sessionStartEnvelope(out, order);
     if (envelope) process.stdout.write(`${JSON.stringify(envelope)}\n`);
   } catch {
     // non-fatal

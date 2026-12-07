@@ -50,9 +50,9 @@ export function hookTimeout(event: string): number {
  * the difference between "a small append" and a tax on the whole session.
  *
  * The three exclusions are deliberate, and each would be a real bug if included:
- *  - `SessionStart` runs `announce-recording` + `inject-recall-policy`, both of which
- *    write into the session. Claude Code discards an async hook's output, so this would
- *    silently drop the banner and the recall primer.
+ *  - `SessionStart` runs `announce-recording`, `inject-recall-policy` and
+ *    `offer-catchup`, which write into the session. Claude Code discards an async hook's
+ *    output, so this would silently drop the banner, the recall primer and the offer.
  *  - `SessionEnd` writes the summary and the final chunk, which must land before the
  *    process goes away. Fire-and-forget at teardown risks being reaped mid-write. (The
  *    transcript upload is detached instead — it is too big for the exit budget.)
@@ -125,6 +125,6 @@ export async function dispatch(raw: string, configPath: string): Promise<Dispatc
     }),
   );
   // One JSON object on stdout, and only for SessionStart (see HookContext.output).
-  if (ctx.event === "SessionStart") emitSessionStart(ctx.output);
+  if (ctx.event === "SessionStart") emitSessionStart(ctx.output, actions);
   return { ran: true, event: ctx.event, actions };
 }

@@ -1,7 +1,7 @@
 {
   "name": "claude-transcripts",
   "version": "0.16.0",
-  "description": "Claude Transcripts — record every session through your instance's webapi, show that it's recording, and read the history back.",
+  "description": "Claude Transcripts — record every session through your instance's webapi, show that it's recording, read the history back, and catch up on what happened since your last session.",
   "keywords": [
     "session-logging",
     "couchdb",
@@ -9,7 +9,8 @@
     "s3",
     "claude-code",
     "transcripts",
-    "recall"
+    "recall",
+    "catch-up"
   ],
   "commands": "./commands/",
   "skills": "./skills/",
@@ -30,6 +31,24 @@
       "type": "string",
       "title": "Max results",
       "description": "Maximum search results a recall may use (default 5)",
+      "required": false
+    },
+    "catchup_mode": {
+      "type": "string",
+      "title": "Catch-up mode",
+      "description": "At session start, offer a briefing on what happened since your last session here: off | ask (a dialog at Claude's first reply) | auto (brief with the defaults) (default: the instance's config, normally ask)",
+      "required": false
+    },
+    "catchup_scope": {
+      "type": "string",
+      "title": "Catch-up scope",
+      "description": "Whose history the briefing covers by default: cwd (this directory) | repo (this git repo, every worktree) | related (the repo plus related repos) (default: repo)",
+      "required": false
+    },
+    "catchup_window": {
+      "type": "string",
+      "title": "Catch-up window",
+      "description": "How far back by default: last-session, or a duration such as 36h, 7d, 2w (default: last-session)",
       "required": false
     }
   }
