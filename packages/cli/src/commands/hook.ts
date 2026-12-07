@@ -403,9 +403,10 @@ async function gitSnapshotCmd(argv: string[]): Promise<number> {
       limits,
     );
     if (!snapshot) return 0;
-    const targets = makeTargets(sessionId);
-    const writer = makeWriter(config, (outcome, i) => {
-      targets.markWrite(outcome, i);
+    // Not recorded in the session's targets: a failed snapshot is not a recording write
+    // `backfill` can recover, so it must not raise the statusline's backfill hint, and a
+    // good one must not clear a real failure (ADR 0038).
+    const writer = makeWriter(config, (outcome) => {
       if (!outcome.ok)
         console.error(`[hook] git snapshot of ${sessionId} failed (${outcome.reason})`);
     });

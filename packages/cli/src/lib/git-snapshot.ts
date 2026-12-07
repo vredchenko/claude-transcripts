@@ -9,10 +9,16 @@
  * repository never slows a session start.
  *
  * Read-only and local: nothing fetches, nothing takes a lock (`GIT_OPTIONAL_LOCKS=0`),
- * and remote URLs lose any credentials before they are recorded.
+ * and every URL recorded — remotes, submodules, and any inside a reflog action, stash or
+ * commit subject — loses its credentials first.
  */
 import { GIT_SNAPSHOT_SCHEMA } from "@claude-transcripts/shared";
-import { git } from "./git-facts";
+import type {
+  GitChanges,
+  GitRemote as GitRemoteDoc,
+  GitSummary as GitSummaryDoc,
+} from "@claude-transcripts/shared/docs";
+import { git, historyRefs, redactUrlsIn } from "./git-facts";
 
 const SEP = "\x1f";
 
@@ -25,11 +31,8 @@ export function redactRemoteUrl(url: string): string {
   return u;
 }
 
-export interface GitRemote {
-  name: string;
-  fetch?: string;
-  push?: string;
-}
+/** A remote, URLs redacted; the shape is the event doc's (`@claude-transcripts/shared/docs`). */
+export type GitRemote = GitRemoteDoc;
 
 /** `git remote -v` → one entry per remote, URLs redacted. */
 export function parseRemotes(out: string): GitRemote[] {
@@ -101,12 +104,7 @@ export function parseStatusV2(out: string): ParsedStatus {
   return s;
 }
 
-export interface ChangeCounts {
-  staged: number;
-  unstaged: number;
-  untracked: number;
-  conflicted: number;
-}
+export type ChangeCounts = GitChanges;
 
 export function countChanges(entries: StatusEntry[]): ChangeCounts {
   const c: ChangeCounts = { staged: 0, unstaged: 0, untracked: 0, conflicted: 0 };
@@ -121,28 +119,11 @@ export function countChanges(entries: StatusEntry[]): ChangeCounts {
   return c;
 }
 
-/** What the SessionStart event doc records about the repository the session is in. */
-export interface GitSummary {
-  /** The work tree root. */
-  root: string;
-  /** The checked-out branch; absent on a detached HEAD or when git can't say. */
-  branch?: string;
-  /** The commit HEAD points at; absent in a repository with no commits. */
-  head?: string;
-  detached: boolean;
-  upstream?: string;
-  ahead?: number;
-  behind?: number;
-  /** Absent when `git status` didn't answer in time (a very large work tree). */
-  changes?: ChangeCounts;
-  stashes: number;
-  remotes: GitRemote[];
-  /** Every worktree of the repository, `root` first. */
-  worktrees: string[];
-  lastCommit?: { hash: string; date: string; subject: string };
-  /** S3 key of the full snapshot, when one is being taken (ADR 0038). */
-  snapshot?: string;
-}
+/**
+ * What the SessionStart event doc records about the repository the session is in. The
+ * shape is defined once, as the zod schema the webapi validates the doc with.
+ */
+export type GitSummary = GitSummaryDoc;
 
 /**
  * The summary, or null when `dir` isn't inside a git work tree. Six git calls in
@@ -177,7 +158,7 @@ export async function gitSummary(dir: string, timeoutMs = 1500): Promise<GitSumm
     stashes: (stash ?? "").split("\n").filter(Boolean).length,
     remotes: parseRemotes(remotes ?? ""),
     worktrees: [root, ...trees],
-    ...(hash && date ? { lastCommit: { hash, date, subject: subject ?? "" } } : {}),
+    ...(hash && date ? { lastCommit: { hash, date, subject: redactUrlsIn(subject ?? "") } } : {}),
   };
 }
 
@@ -281,10 +262,8 @@ export async function gitSnapshot(
   // long log is cut by `maxCommits`, never lost whole to a buffer overflow.
   const g = (args: string[]) => git(root, args, timeoutMs, 128 * 1024 * 1024);
   const errors: Record<string, string> = {};
-  // History is every branch, tag and remote-tracking ref, plus a detached HEAD. Not
-  // `--all`: that takes in refs/stash, whose bookkeeping commits ("index on main: …")
-  // are not history anyone made. Stashes are recorded on their own below.
-  const refs = ["--branches", "--tags", "--remotes", ...(summary.head ? ["HEAD"] : [])];
+  // History per `historyRefs` (no stash bookkeeping); stashes are recorded on their own.
+  const refs = historyRefs(summary.detached && Boolean(summary.head));
   const need = (name: string, out: string | null): string | null => {
     if (out === null) errors[name] = "git did not answer";
     return out;
@@ -362,7 +341,7 @@ export async function gitSnapshot(
       hash,
       date,
       author,
-      subject,
+      subject: redactUrlsIn(subject),
       ...(up ? { upstream: up } : {}),
       ...(track ? { track } : {}),
     };
@@ -378,7 +357,7 @@ export async function gitSnapshot(
       annotated,
       date,
       ...(annotated && tagger ? { tagger } : {}),
-      ...(annotated && subject ? { subject } : {}),
+      ...(annotated && subject ? { subject: redactUrlsIn(subject) } : {}),
     };
   });
 
@@ -437,7 +416,7 @@ export async function gitSnapshot(
             .replace(/^tag: /, ""),
         )
         .filter((r) => r && r !== "HEAD"),
-      subject,
+      subject: redactUrlsIn(subject),
     };
   });
   const total = Number((commitCount ?? "").trim());
@@ -477,13 +456,13 @@ export async function gitSnapshot(
     worktrees,
     stashes: lines(stashList).map((l) => {
       const [ref = "", hash = "", date = "", subject = ""] = l.split(SEP);
-      return { ref, hash, date, subject };
+      return { ref, hash, date, subject: redactUrlsIn(subject) };
     }),
     submodules: [...submodules.values()].filter((s) => s.path),
     reflog: lines(reflogOut).map((l) => {
       const [hash = "", selector = "", action = ""] = l.split(SEP);
       const date = /@\{(.+)\}$/.exec(selector)?.[1] ?? "";
-      return { hash, date, action };
+      return { hash, date, action: redactUrlsIn(action) };
     }),
     commits: {
       items: commits,

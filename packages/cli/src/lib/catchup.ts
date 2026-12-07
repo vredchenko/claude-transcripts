@@ -260,7 +260,9 @@ export async function gatherCatchup(api: SessionsApi, o: CatchupOptions): Promis
         try {
           const cap = o.limits.sessions;
           const pages = await Promise.all(
-            scopeFilters.map((f) => api.list(f, { from: window.since, limit: cap + 2 })),
+            // cap + 3: this session and the previous one may both be on a page and are
+            // dropped, and one more beyond the cap is what says there are more.
+            scopeFilters.map((f) => api.list(f, { from: window.since, limit: cap + 3 })),
           );
           const seen = new Set([o.exclude, previous?.sessionId]);
           const since: SessionSummary[] = [];
@@ -323,7 +325,11 @@ export async function gatherCatchup(api: SessionsApi, o: CatchupOptions): Promis
             relatedRepos.map((r) => gitBriefing(r, window.since, Math.min(5, o.limits.commits))),
           ),
         ]);
-        report.git = { available: true, ...mine, related: others.filter((g) => g.commitCount > 0) };
+        report.git = {
+          available: true,
+          ...mine,
+          related: others.filter((g) => g.commitCount !== 0),
+        };
       })(),
     );
   }

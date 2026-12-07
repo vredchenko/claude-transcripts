@@ -100,9 +100,17 @@ describe("buildCatchupOffer", () => {
     expect(await buildCatchupOffer(ctx(), probes({ failList: true }).p)).toBeNull();
   });
 
-  test("not offered right after the previous session ended", async () => {
-    const recent = probes({ sessions: [summary("s-before", ROOT, "2026-12-07T11:30:00Z")] });
+  test("not offered right after the previous session ended, and history isn't counted", async () => {
+    let counted = 0;
+    const recent = probes({
+      sessions: [summary("s-before", ROOT, "2026-12-07T11:30:00Z")],
+      commitsSince: async () => {
+        counted++;
+        return 14;
+      },
+    });
     expect(await buildCatchupOffer(ctx(), recent.p)).toBeNull();
+    expect(counted).toBe(0);
   });
 
   test("outside a repository: directory scope, exact cwd filter", async () => {

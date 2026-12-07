@@ -12,6 +12,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { GIT_SNAPSHOT_SCHEMA } from "@claude-transcripts/shared";
+import { commitCountSince, gitBriefing, redactUrlsIn } from "./git-facts";
 import {
   countChanges,
   DEFAULT_GIT_SNAPSHOT_LIMITS,
@@ -235,5 +236,63 @@ describe("gitSnapshot", () => {
     expect(snap.branches).toMatchObject({ total: 2, truncated: true });
     expect(snap.tags.items).toHaveLength(1);
     expect(snap.reflog).toHaveLength(1);
+  });
+});
+
+describe("redactUrlsIn", () => {
+  test("strips userinfo from every URL in free text, and nothing else", () => {
+    expect(
+      redactUrlsIn("pull https://oauth2:glpat-x@git.example.invalid/o/r.git main: Fast-forward"),
+    ).toBe("pull https://git.example.invalid/o/r.git main: Fast-forward");
+    expect(redactUrlsIn("a https://t@h/x and ssh://u:p@h:22/y")).toBe(
+      "a https://h/x and ssh://h:22/y",
+    );
+    expect(redactUrlsIn("mail ada@example.invalid about https://h/x?u=a@b")).toBe(
+      "mail ada@example.invalid about https://h/x?u=a@b",
+    );
+    expect(redactUrlsIn("no urls")).toBe("no urls");
+  });
+
+  test("is linear on hostile input", () => {
+    const hostile = "a://".repeat(200_000);
+    const t = performance.now();
+    expect(redactUrlsIn(hostile)).toBe(hostile);
+    expect(performance.now() - t).toBeLessThan(1_000);
+  });
+});
+
+describe("history excludes the stash's bookkeeping", () => {
+  test("a stash adds no commits to the count or the briefing", async () => {
+    // Four commits on main and feat/x, plus one stash (two bookkeeping commits).
+    expect(await commitCountSince({ root: ROOT }, "2026-10-01T00:00:00Z")).toBe(4);
+    const b = await gitBriefing({ root: ROOT, worktrees: [ROOT] }, "2026-10-01T00:00:00Z", 50);
+    expect(b.commitCount).toBe(4);
+    expect(b.commits.some((c) => /^(WIP|index) on /.test(c.subject))).toBe(false);
+    expect(b.stashes).toBe(1);
+  });
+});
+
+describe("credentials git wrote into free text", () => {
+  test("a reflog action naming a credentialed URL is stored without it", async () => {
+    const dir = join(base, "reflog");
+    mkdirSync(dir, { recursive: true });
+    gitIn(dir, ["init", "-q", "-b", "main"]);
+    writeFileSync(join(dir, "f.txt"), "x");
+    gitIn(dir, ["add", "."]);
+    gitIn(dir, ["commit", "-q", "-m", "only"], "2026-11-01T10:00:00Z");
+    const head = execFileSync("git", ["-C", dir, "rev-parse", "HEAD"]).toString().trim();
+    // What `git pull <url>` writes: its whole argv, token included.
+    gitIn(dir, [
+      "update-ref",
+      "-m",
+      "pull https://oauth2:glpat-s3cret@git.example.invalid/o/r.git main: Fast-forward",
+      "HEAD",
+      head,
+    ]);
+    const snap = await gitSnapshot(dir, { sessionId: "s", capturedAt: "2026-12-07T12:00:00Z" });
+    expect(snap?.reflog[0]?.action).toBe(
+      "pull https://git.example.invalid/o/r.git main: Fast-forward",
+    );
+    expect(JSON.stringify(snap)).not.toContain("s3cret");
   });
 });
