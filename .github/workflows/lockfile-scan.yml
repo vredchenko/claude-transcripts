@@ -58,16 +58,21 @@ jobs:
       # osv-scanner exits 1 when it finds something; that's the report's job here, so
       # only other codes (a real error) fail the step. The checkout is mounted at its own
       # path so the SARIF's file URIs resolve against the repo.
+      #
+      # The code is taken with `|| code=$?` on the command itself because Actions runs
+      # a step under `bash -e`: a `code=$?` on the following line is never reached. The
+      # step then fails on the very finding it exists to report and the upload below is
+      # skipped, which nobody sees until the first advisory arrives.
       - name: Scan bun.lock (report)
         if: github.event_name != 'pull_request'
         env:
           IMAGE: ${{ steps.pin.outputs.image }}
         run: |
           set -uo pipefail
+          code=0
           docker run --rm -v "$PWD:$PWD:ro" -w "$PWD" "$IMAGE" \
-            scan source -L bun.lock --format sarif > osv.sarif
-          code=$?
-          [ "$code" -eq 0 ] || [ "$code" -eq 1 ] || exit "$code"
+            scan source -L bun.lock --format sarif > osv.sarif || code=$?
+          [ "$code" -le 1 ] || exit "$code"
 
       - name: Upload to code scanning
         if: github.event_name != 'pull_request'
