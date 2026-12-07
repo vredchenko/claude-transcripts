@@ -88,7 +88,9 @@ the session started in ([ADR 0038](../design/decisions/0038-git-state-recorded-a
 }
 ```
 
-A field git didn't answer in time is left out. Remote URLs never carry credentials.
+A field git didn't answer in time is left out. No URL carries credentials, in `remotes`
+or anywhere in the snapshot. The webapi checks the field's shape (`GitSummarySchema` in
+`@claude-transcripts/shared/docs`).
 `snapshot` is named when the event is written and the blob lands a moment later, from a
 detached process; a missing blob means it wasn't collected. Read it at
 `/api/s3/sessions/<snapshot>`: status entries, every branch and tag, worktrees, stashes,

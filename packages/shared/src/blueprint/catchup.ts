@@ -93,6 +93,7 @@ const UNIT_MS: Record<string, number> = {
   d: 86_400_000,
   w: 604_800_000,
 };
+const UNIT_WORD: Record<string, string> = { m: "minute", h: "hour", d: "day", w: "week" };
 
 /** `90m`, `36h`, `7d`, `2w` → milliseconds; null for anything else, zero included. */
 export function parseDuration(spec: string): number | null {
@@ -107,7 +108,6 @@ export function isWindowSpec(spec: string): boolean {
   return spec === LAST_SESSION || parseDuration(spec) !== null;
 }
 
-/** The largest whole unit: "3 days", "1 hour", "12 minutes", "under a minute". */
 /**
  * A window label without its trailing parenthetical: "the last 7 days (no earlier
  * session)" → "the last 7 days". Sliced rather than matched with `/ \(.*\)$/`, which
@@ -118,6 +118,7 @@ export function withoutAside(label: string): string {
   return open >= 0 && label.endsWith(")") ? label.slice(0, open) : label;
 }
 
+/** The largest whole unit: "3 days", "1 hour", "12 minutes", "under a minute". */
 export function humanDuration(ms: number): string {
   const units: [number, string][] = [
     [86_400_000, "day"],
@@ -129,6 +130,20 @@ export function humanDuration(ms: number): string {
     if (n >= 1) return `${n} ${word}${n === 1 ? "" : "s"}`;
   }
   return "under a minute";
+}
+
+/**
+ * A duration spec in words, in the unit it was written in: `36h` → "36 hours", `7d` →
+ * "7 days", `90m` → "90 minutes"; null for anything {@link parseDuration} refuses. Not
+ * {@link humanDuration}, which rounds down: "the last 1 day" for 36h would misstate the
+ * window the commits were counted over.
+ */
+export function durationWords(spec: string): string | null {
+  if (parseDuration(spec) === null) return null;
+  const m = /^(\d{1,6})\s*([mhdw])$/i.exec(spec.trim());
+  const n = Number(m?.[1]);
+  const word = UNIT_WORD[(m?.[2] ?? "").toLowerCase()] ?? "";
+  return `${n} ${word}${n === 1 ? "" : "s"}`;
 }
 
 /** "3 days ago"; "just now" under a minute; "" when the instant can't be read. */
@@ -176,7 +191,7 @@ export function resolveWindow(
     return {
       since: new Date(now - ms).toISOString(),
       basis: "duration",
-      label: `the last ${humanDuration(ms)}`,
+      label: `the last ${durationWords(spec) ?? humanDuration(ms)}`,
     };
   }
   const t = /^\d{4}-\d{2}-\d{2}/.test(spec) ? Date.parse(spec) : Number.NaN;
@@ -200,6 +215,11 @@ export function resolveCatchup(
   const isDuration = (v: string) => typeof v === "string" && parseDuration(v) !== null;
   const isWindow = (v: string) => typeof v === "string" && isWindowSpec(v);
   const isCount = (v: number) => Number.isInteger(v) && v > 0;
+  // A hand-written config can hold any JSON where a list or a flag belongs; this runs in
+  // every hook dispatch and at webapi start, so a wrong type falls back, never throws.
+  const flag = (v: unknown, dflt: boolean) => (typeof v === "boolean" ? v : dflt);
+  const strings = (v: unknown, dflt: string[]) =>
+    (Array.isArray(v) ? v : dflt).filter((x): x is string => typeof x === "string");
 
   const merged: CatchupConfig = {
     mode: pick(c.mode, isMode, d.mode),
@@ -208,13 +228,13 @@ export function resolveCatchup(
     fallbackWindow: pick(c.fallbackWindow, isDuration, d.fallbackWindow),
     minGap: pick(c.minGap, isDuration, d.minGap),
     sources: {
-      transcripts: c.sources?.transcripts ?? d.sources.transcripts,
-      git: c.sources?.git ?? d.sources.git,
-      forge: c.sources?.forge ?? d.sources.forge,
+      transcripts: flag(c.sources?.transcripts, d.sources.transcripts),
+      git: flag(c.sources?.git, d.sources.git),
+      forge: flag(c.sources?.forge, d.sources.forge),
     },
     related: {
-      sameOwnerSiblings: c.related?.sameOwnerSiblings ?? d.related.sameOwnerSiblings,
-      dirs: (c.related?.dirs ?? d.related.dirs).filter((x): x is string => typeof x === "string"),
+      sameOwnerSiblings: flag(c.related?.sameOwnerSiblings, d.related.sameOwnerSiblings),
+      dirs: strings(c.related?.dirs, d.related.dirs),
     },
     limits: {
       sessions: pick(c.limits?.sessions, isCount, d.limits.sessions),
@@ -222,9 +242,7 @@ export function resolveCatchup(
       commits: pick(c.limits?.commits, isCount, d.limits.commits),
       items: pick(c.limits?.items, isCount, d.limits.items),
     },
-    excludeCwdGlobs: (c.excludeCwdGlobs ?? d.excludeCwdGlobs).filter(
-      (x): x is string => typeof x === "string",
-    ),
+    excludeCwdGlobs: strings(c.excludeCwdGlobs, d.excludeCwdGlobs),
   };
 
   const mode = env[CATCHUP_ENV.mode]?.trim();
@@ -435,7 +453,9 @@ export function catchupOffer(
       head,
       "At your first reply, before acting on the user's message, offer a catch-up with one AskUserQuestion call (skip this if you can't ask, as in a non-interactive run), each default first and marked (Recommended):",
       ...questions,
-      `Unless they skip, run \`${catchupCommand(facts, { scope: "<scope>", window: "<window>", sources: "<sources>" })}\` with the answers.`,
+      // Outside a repository there is no sources question: recorded sessions are all
+      // there is, so the command carries them rather than a placeholder nothing fills.
+      `Unless they skip, run \`${catchupCommand(facts, { scope: "<scope>", window: "<window>", sources: inRepo ? "<sources>" : defaults.sources })}\` with the answers.`,
       tail,
     ].join("\n"),
     notice: `↺ Catch-up: ${known} — Claude will offer a briefing at your first message`,

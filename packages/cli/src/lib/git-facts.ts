@@ -42,6 +42,8 @@ export interface RepoInfo {
   root: string;
   /** Checked-out branch; absent on a detached HEAD. */
   branch?: string;
+  /** HEAD points at a commit, not a branch (false before the first commit). */
+  detached?: boolean;
   /** Every worktree of the repository, `root` first. */
   worktrees: string[];
 }
@@ -66,17 +68,54 @@ export async function repoInfo(dir: string, timeoutMs = 3000): Promise<RepoInfo 
   return {
     root,
     ...(ref && ref !== "HEAD" ? { branch: ref } : {}),
+    ...(ref === "HEAD" ? { detached: true } : {}),
     worktrees: [root, ...others],
   };
 }
 
-/** Commits reachable from any ref, committed at or after `since`; null if git can't say. */
+/**
+ * The refs whose history is "the history": every branch, tag and remote-tracking ref,
+ * and HEAD when it is detached (on a branch it adds nothing). Not `--all`, which takes
+ * in refs/stash and refs/notes: a stash's "WIP on" and "index on" commits are git's
+ * bookkeeping, not commits anyone made.
+ */
+export function historyRefs(detached: boolean | undefined): string[] {
+  return ["--branches", "--tags", "--remotes", ...(detached ? ["HEAD"] : [])];
+}
+
+/**
+ * Every URL in `text` without its userinfo: `https://user:token@host/…` → `https://host/…`.
+ * For free text git records verbatim — a reflog action is `git pull`'s whole argv, a
+ * merge subject can name the URL pulled from. A scan, not a regex: each "://" is looked
+ * at once, up to the next delimiter, so the cost stays linear in the text.
+ */
+export function redactUrlsIn(text: string): string {
+  let out = "";
+  let from = 0;
+  for (;;) {
+    const at = text.indexOf("://", from);
+    if (at < 0) break;
+    const start = at + 3;
+    let end = start;
+    while (end < text.length && !/[\s/@?#]/.test(text[end] as string)) end++;
+    out += text.slice(from, start);
+    // Up to an "@" before any delimiter is userinfo: dropped with its "@".
+    from = text[end] === "@" ? end + 1 : start;
+  }
+  return out + text.slice(from);
+}
+
+/** Commits on the history refs, committed at or after `since`; null if git can't say. */
 export async function commitCountSince(
-  root: string,
+  repo: Pick<RepoInfo, "root" | "detached">,
   since: string,
   timeoutMs = 3000,
 ): Promise<number | null> {
-  const out = await git(root, ["rev-list", "--all", "--count", `--since=${since}`], timeoutMs);
+  const out = await git(
+    repo.root,
+    ["rev-list", "--count", `--since=${since}`, ...historyRefs(repo.detached)],
+    timeoutMs,
+  );
   const n = out === null ? Number.NaN : Number(out.trim());
   return Number.isInteger(n) ? n : null;
 }
@@ -105,12 +144,12 @@ export interface GitBriefing {
   upstream?: string;
   ahead?: number;
   behind?: number;
-  /** Changed or untracked paths in the work tree. */
-  dirty: number;
+  /** Changed or untracked paths in the work tree; absent when `git status` didn't answer. */
+  dirty?: number;
   stashes: number;
   worktrees: string[];
-  /** Commits on any ref since the window started, counted; `commits` is capped. */
-  commitCount: number;
+  /** Commits since the window started, counted; `commits` is capped. Absent when git didn't answer. */
+  commitCount?: number;
   commits: Commit[];
   /** Branches whose tip moved since the window started, newest first. */
   branches: BranchTip[];
@@ -130,10 +169,10 @@ export async function gitBriefing(
     git(dir, ["rev-list", "--left-right", "--count", "@{u}...HEAD"]),
     git(dir, ["status", "--porcelain=v1"]),
     git(dir, ["stash", "list"]),
-    commitCountSince(dir, since),
+    commitCountSince(repo, since),
     git(dir, [
       "log",
-      "--all",
+      ...historyRefs(repo.detached),
       `--since=${since}`,
       `--max-count=${limit}`,
       "--date=iso-strict",
@@ -155,10 +194,11 @@ export async function gitBriefing(
     ...(repo.branch ? { branch: repo.branch } : {}),
     ...(upstream?.trim() ? { upstream: upstream.trim() } : {}),
     ...(Number.isInteger(ahead) && Number.isInteger(behind) ? { ahead, behind } : {}),
-    dirty: lines(status).length,
+    // A status or count git didn't answer is unknown, not zero: "clean" would be a claim.
+    ...(status === null ? {} : { dirty: lines(status).length }),
     stashes: lines(stash).length,
     worktrees: repo.worktrees,
-    commitCount: count ?? 0,
+    ...(count === null ? {} : { commitCount: count }),
     commits: lines(log).map((l) => {
       const [hash = "", author = "", date = "", subject = "", deco = ""] = l.split(SEP);
       const names = deco
@@ -170,12 +210,17 @@ export async function gitBriefing(
             .replace(/^tag: /, ""),
         )
         .filter((r) => r && r !== "HEAD" && !r.endsWith("/HEAD"));
-      return { hash, author, date, subject, refs: names };
+      return { hash, author, date, subject: redactUrlsIn(subject), refs: names };
     }),
     branches: lines(refs)
       .map((l) => {
         const [full = "", name = "", date = "", subject = ""] = l.split(SEP);
-        return { name, date, subject, remote: full.startsWith("refs/remotes/") };
+        return {
+          name,
+          date,
+          subject: redactUrlsIn(subject),
+          remote: full.startsWith("refs/remotes/"),
+        };
       })
       .filter((b) => !b.name.endsWith("/HEAD") && Date.parse(b.date) >= sinceMs),
   };

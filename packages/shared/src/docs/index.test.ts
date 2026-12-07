@@ -153,4 +153,28 @@ describe("EventDocSchema", () => {
       expect(EventDocSchema.safeParse({ ...base, event, [field]: { x: 1 } }).success).toBe(false);
     }
   });
+  test("checks a SessionStart's git summary, and keeps it whole", () => {
+    const git = {
+      root: "/p",
+      branch: "main",
+      detached: false,
+      stashes: 0,
+      remotes: [{ name: "origin", fetch: "https://git.example.invalid/o/r.git" }],
+      worktrees: ["/p"],
+      changes: { staged: 0, unstaged: 1, untracked: 0, conflicted: 0 },
+      snapshot: "s-1/git/2026-12-07T120000.000Z.json",
+    };
+    const doc = {
+      type: "event" as const,
+      event: "SessionStart",
+      session_id: "s-1",
+      timestamp: "t",
+      hostname: "h",
+      cwd: "/p",
+      git,
+    };
+    expect(EventDocSchema.parse(doc)).toEqual(doc);
+    expect(EventDocSchema.safeParse({ ...doc, git: { ...git, branch: 7 } }).success).toBe(false);
+    expect(EventDocSchema.safeParse({ ...doc, git: "main" }).success).toBe(false);
+  });
 });

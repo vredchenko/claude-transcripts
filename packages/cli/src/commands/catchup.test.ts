@@ -18,6 +18,8 @@ import type { GhRunner } from "../lib/forge";
 import { renderCatchup, runCatchup } from "./catchup";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
+// The built-in policy, whatever this machine's hook config or plugin options say.
+const ISOLATED = { configured: () => undefined, env: {} };
 const base = mkdtempSync(join(tmpdir(), "ct-catchup-"));
 const ROOT = join(base, "acme-api");
 const SIBLING = join(base, "acme-web");
@@ -188,6 +190,7 @@ async function run(
   console.error = (...a: unknown[]) => err.push(a.join(" "));
   try {
     const code = await runCatchup(["--webapi", WEBAPI, "--json", ...args], {
+      ...ISOLATED,
       gh: fakeGh,
       now: NOW,
     });
@@ -318,7 +321,7 @@ describe("catchup", () => {
     try {
       const code = await runCatchup(
         ["--webapi", "http://127.0.0.1:9", "--json", "--cwd", ROOT, "--sources", "transcripts,git"],
-        { gh: fakeGh, now: NOW },
+        { ...ISOLATED, gh: fakeGh, now: NOW },
       );
       expect(code).toBe(0);
       const report = JSON.parse(out.join("\n")) as CatchupReport;
@@ -338,6 +341,28 @@ describe("catchup", () => {
     const window = await run("--cwd", ROOT, "--since", "a while");
     expect(window.code).toBe(2);
     expect(window.err).toContain("can't read the window");
+    for (const limit of ["0", "-3", "1.5"]) {
+      const l = await run("--cwd", ROOT, "--limit", limit);
+      expect(l.code).toBe(2);
+      expect(l.err).toContain("--limit takes a whole number above zero");
+    }
+  });
+
+  test("directory scope names the directory, not the repository it sits in", async () => {
+    const pkg = join(ROOT, "pkg");
+    mkdirSync(pkg, { recursive: true });
+    const { report } = await run("--cwd", pkg, "--scope", "cwd", "--exclude", "current");
+    expect(renderCatchup(report)[0]).toStartWith(`Catch-up — this directory (${pkg}),`);
+  });
+
+  test("what git didn't answer reads as unknown, never as clean or zero", async () => {
+    const { report } = await run("--cwd", ROOT, "--exclude", "current", "--sources", "git");
+    if (!report.git?.available) throw new Error("expected a git section");
+    const { dirty: _d, commitCount: _c, ...rest } = report.git;
+    const text = renderCatchup({ ...report, git: rest }).join("\n");
+    expect(text).toContain("work tree state unknown");
+    expect(text).toContain("commits in the window: unknown");
+    expect(text).not.toContain("clean");
   });
 
   test("the terminal briefing reads top to bottom: left off, since, git, PRs", async () => {

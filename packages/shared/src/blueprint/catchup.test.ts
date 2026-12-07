@@ -11,6 +11,7 @@ import {
   catchupDecision,
   catchupOffer,
   DEFAULT_CATCHUP,
+  durationWords,
   humanDuration,
   isWindowSpec,
   parseDuration,
@@ -29,6 +30,30 @@ const inRepo: CatchupFacts = {
   lastSession: { sessionId: "s-before", endedAt: "2026-12-04T12:00:00Z", cwd: "/home/me/acme" },
   commitsSince: 14,
 };
+
+describe("resolveCatchup with wrong types", () => {
+  test("a string where a list or a flag belongs falls back instead of throwing", () => {
+    const p = resolveCatchup({
+      excludeCwdGlobs: "/tmp/**",
+      related: { dirs: "~/src/other", sameOwnerSiblings: "no" },
+      sources: { forge: "false" },
+    } as never);
+    expect(p.excludeCwdGlobs).toEqual(DEFAULT_CATCHUP.excludeCwdGlobs);
+    expect(p.related).toEqual(DEFAULT_CATCHUP.related);
+    expect(p.sources.forge).toBe(DEFAULT_CATCHUP.sources.forge);
+  });
+});
+
+describe("durationWords", () => {
+  test("labels a window in the unit it was written in, never rounded down", () => {
+    expect(durationWords("36h")).toBe("36 hours");
+    expect(durationWords("90m")).toBe("90 minutes");
+    expect(durationWords("7d")).toBe("7 days");
+    expect(durationWords("1w")).toBe("1 week");
+    expect(durationWords("0d")).toBeNull();
+    expect(resolveWindow("36h", undefined, "7d", NOW)?.label).toBe("the last 36 hours");
+  });
+});
 
 describe("withoutAside", () => {
   test("drops a trailing parenthetical and nothing else", () => {
@@ -184,6 +209,9 @@ describe("catchupOffer", () => {
     const offer = catchupOffer(DEFAULT_CATCHUP, { ...inRepo, repo: undefined }, NOW);
     expect(offer?.context).toContain("1. Scope: This directory (cwd) / Skip catch-up.");
     expect(offer?.context).not.toContain("3. Sources");
+    // No question fills <sources>, so the command carries the answer itself.
+    expect(offer?.context).not.toContain("<sources>");
+    expect(offer?.context).toContain("--sources transcripts");
     expect(offer?.notice).toContain("previous session in this directory");
   });
 

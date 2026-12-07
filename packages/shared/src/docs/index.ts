@@ -54,6 +54,49 @@ export const SummaryDocSchema = z
   })
   .passthrough();
 
+/** A remote as `git remote -v` names it; URLs never carry credentials. */
+export const GitRemoteSchema = z.object({
+  name: z.string(),
+  fetch: z.string().optional(),
+  push: z.string().optional(),
+});
+
+/** Work tree paths by state, as `git status` counts them. */
+export const GitChangesSchema = z.object({
+  staged: z.number(),
+  unstaged: z.number(),
+  untracked: z.number(),
+  conflicted: z.number(),
+});
+
+/**
+ * The repository a session started in: a `SessionStart` event's `git` field (ADR 0038).
+ * A field git didn't answer in time is absent; the full snapshot is in S3 at `snapshot`.
+ */
+export const GitSummarySchema = z
+  .object({
+    /** The work tree root. */
+    root: z.string(),
+    /** The checked-out branch; absent on a detached HEAD or when git can't say. */
+    branch: z.string().optional(),
+    /** The commit HEAD points at; absent in a repository with no commits. */
+    head: z.string().optional(),
+    detached: z.boolean(),
+    upstream: z.string().optional(),
+    ahead: z.number().optional(),
+    behind: z.number().optional(),
+    /** Absent when `git status` didn't answer in time (a very large work tree). */
+    changes: GitChangesSchema.optional(),
+    stashes: z.number(),
+    remotes: z.array(GitRemoteSchema),
+    /** Every worktree of the repository, `root` first. */
+    worktrees: z.array(z.string()),
+    lastCommit: z.object({ hash: z.string(), date: z.string(), subject: z.string() }).optional(),
+    /** S3 key of the full snapshot, when one is being taken. */
+    snapshot: z.string().optional(),
+  })
+  .passthrough();
+
 /** A per-event marker doc — one per hook event. */
 export const EventDocSchema = z
   .object({
@@ -70,6 +113,8 @@ export const EventDocSchema = z
     to_model: z.string().optional(),
     new_cwd: z.string().optional(),
     directory: z.string().optional(),
+    // SessionStart in a git repository: checked here, as readers query it.
+    git: GitSummarySchema.optional(),
   })
   .passthrough();
 
@@ -109,6 +154,9 @@ export const ChunkDocSchema = z
 
 export type SummaryDoc = z.infer<typeof SummaryDocSchema>;
 export type EventDoc = z.infer<typeof EventDocSchema>;
+export type GitSummary = z.infer<typeof GitSummarySchema>;
+export type GitRemote = z.infer<typeof GitRemoteSchema>;
+export type GitChanges = z.infer<typeof GitChangesSchema>;
 export type ChunkDoc = z.infer<typeof ChunkDocSchema>;
 /** A chunk entry as the validator sees it; the projector's own type is `ChunkEntry`. */
 export type ChunkEntryDoc = z.infer<typeof ChunkEntrySchema>;

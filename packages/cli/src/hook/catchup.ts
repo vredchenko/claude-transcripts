@@ -11,6 +11,7 @@
 import {
   type CatchupFacts,
   type CatchupOffer,
+  catchupDecision,
   catchupOffer,
   effectiveScope,
   resolveCatchup,
@@ -49,7 +50,7 @@ export function timedSessionsApi(
 export interface CatchupProbes {
   repo(cwd: string): Promise<RepoInfo | null>;
   sessions(): Pick<SessionsApi, "list"> | null;
-  commitsSince(root: string, since: string): Promise<number | null>;
+  commitsSince(repo: RepoInfo, since: string): Promise<number | null>;
   now(): number;
 }
 
@@ -62,7 +63,12 @@ const realProbes = (ctx: HookContext): CatchupProbes => ({
     if (cwd !== ctx.cwd) return repoInfo(cwd, GIT_TIMEOUT_MS);
     const g = await ctx.git();
     return g
-      ? { root: g.root, ...(g.branch ? { branch: g.branch } : {}), worktrees: g.worktrees }
+      ? {
+          root: g.root,
+          ...(g.branch ? { branch: g.branch } : {}),
+          ...(g.detached ? { detached: true } : {}),
+          worktrees: g.worktrees,
+        }
       : null;
   },
   sessions: () => {
@@ -72,7 +78,7 @@ const realProbes = (ctx: HookContext): CatchupProbes => ({
       return null;
     }
   },
-  commitsSince: (root, since) => commitCountSince(root, since, GIT_TIMEOUT_MS),
+  commitsSince: (repo, since) => commitCountSince(repo, since, GIT_TIMEOUT_MS),
   now: () => Date.now(),
 });
 
@@ -108,7 +114,6 @@ export async function buildCatchupOffer(
     policy.fallbackWindow,
     now,
   );
-  const commits = repo && window ? await probes.commitsSince(repo.root, window.since) : null;
   const facts: CatchupFacts = {
     sessionId: ctx.sessionId,
     cwd: ctx.cwd,
@@ -122,7 +127,14 @@ export async function buildCatchupOffer(
           },
         }
       : {}),
-    ...(commits !== null && commits !== undefined ? { commitsSince: commits } : {}),
   };
-  return catchupOffer(policy, facts, now);
+  // Decide what can be decided before counting: a restart inside `minGap` makes no
+  // offer, and shouldn't first walk the repository's history to find that out.
+  if (!catchupDecision(policy, facts, now).offer) return null;
+  const commits = repo && window ? await probes.commitsSince(repo, window.since) : null;
+  return catchupOffer(
+    policy,
+    { ...facts, ...(commits !== null && commits !== undefined ? { commitsSince: commits } : {}) },
+    now,
+  );
 }

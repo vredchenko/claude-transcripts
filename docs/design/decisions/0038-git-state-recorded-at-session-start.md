@@ -60,8 +60,13 @@ Option 3.
 - **Bounded.** Commits, status paths, refs and reflog entries are capped
   (`system.gitSnapshot`); a cut list says `truncated` and keeps the true `total`.
 - **Read-only and local.** Nothing fetches; `GIT_OPTIONAL_LOCKS=0` so a status never
-  takes the index lock under the user. Remote and submodule URLs lose any userinfo
-  (`https://user:token@host/…` → `https://host/…`) before they are recorded.
+  takes the index lock under the user. Every URL recorded loses any userinfo
+  (`https://user:token@host/…` → `https://host/…`): remote and submodule URLs, and any
+  inside free text git kept verbatim — a reflog action is `git pull`'s whole argv, a
+  stash or commit subject can name the URL it came from.
+- **Checked like any doc.** The summary's shape is a zod schema in
+  `@claude-transcripts/shared/docs`; the webapi validates `git` on the event doc, and
+  the CLI's type is inferred from it.
 - **Not on a compaction.** The repository is the one recorded at the start; a compaction
   is the same session carrying on. Recorded on `startup`, `resume` and `clear`.
 - **Switches.** `features.gitSnapshot: false` records neither. With `features.s3Blobs`
@@ -77,8 +82,11 @@ Option 3.
 - A snapshot that fails (git timed out, the webapi was down) leaves a key with nothing
   behind it. A reader treats a missing blob as "not collected", which is what it is.
   Unlike the transcript, there is no `backfill` for it: the state it recorded is gone.
-- The stash's bookkeeping commits are not history (`--all` would include them); stashes
-  are listed on their own.
+  So its outcome is not a recording write: it never raises the statusline's "run
+  `backfill`" hint, and a snapshot that lands never clears a real write failure.
+- History is every branch, tag and remote-tracking ref, plus a detached HEAD; not
+  `--all`, which takes in the stash's bookkeeping commits ("WIP on …", "index on …").
+  Stashes are listed on their own. The catch-up's commit counts use the same refs.
 - Export bundles ([bundles.md](../bundles.md)) copy each session's transcript and summary
   by name; snapshots are not yet in them. Adding them needs the bundle to list a
   session's S3 objects rather than name them.

@@ -75,12 +75,18 @@ function parseSources(spec: string): CatchupSource[] | string {
 
 export async function runCatchup(
   argv: string[],
-  deps: { gh?: GhRunner; now?: number } = {},
+  deps: {
+    gh?: GhRunner;
+    now?: number;
+    /** The instance's `catchup` section; tests pass their own rather than this machine's. */
+    configured?: () => CatchupConfigFile | undefined;
+    env?: Record<string, string | undefined>;
+  } = {},
 ): Promise<number> {
   const { options } = parseFlags(argv);
   const webapiOverride = strOpt(options, "webapi");
   if (webapiOverride) setWebapiUrl(webapiOverride);
-  const policy = resolveCatchup(configuredPolicy(), process.env);
+  const policy = resolveCatchup((deps.configured ?? configuredPolicy)(), deps.env ?? process.env);
 
   const sourcesOpt = strOpt(options, "sources");
   const sources = sourcesOpt ? parseSources(sourcesOpt) : enabledSources(policy);
@@ -89,6 +95,11 @@ export async function runCatchup(
     return 2;
   }
   const limitOpt = strOpt(options, "limit");
+  const limit = limitOpt === undefined ? undefined : Number(limitOpt);
+  if (limit !== undefined && !(Number.isInteger(limit) && limit > 0)) {
+    console.error(`catchup: --limit takes a whole number above zero, not "${limitOpt}"`);
+    return 2;
+  }
   const relatedOpt = strOpt(options, "related");
 
   let report: CatchupReport;
@@ -107,7 +118,7 @@ export async function runCatchup(
           ...(relatedOpt ? relatedOpt.split(",").filter(Boolean) : []),
         ],
       },
-      limits: { ...policy.limits, ...(limitOpt ? { sessions: Number(limitOpt) } : {}) },
+      limits: { ...policy.limits, ...(limit ? { sessions: limit } : {}) },
       webapiUrl: webapiUrl(),
       ...(deps.now ? { now: deps.now } : {}),
       ...(deps.gh ? { gh: deps.gh } : {}),
@@ -141,7 +152,8 @@ const day = (iso?: string) => (iso ? iso.slice(0, 10) : "—");
 /** The briefing as terminal lines. Pure, so the tests read the wording directly. */
 export function renderCatchup(r: CatchupReport): string[] {
   const out: string[] = [];
-  const where = r.repo ? r.repo.root : r.cwd;
+  // `cwd` scope reads this directory only; naming the repository would overstate it.
+  const where = r.repo && r.scope !== "cwd" ? r.repo.root : r.cwd;
   out.push(`Catch-up — ${SCOPE_WORDS[r.scope]} (${where}), ${r.window.label}`);
   if (r.related.length) out.push(`  related: ${r.related.join(", ")}`);
 
@@ -183,13 +195,19 @@ export function renderCatchup(r: CatchupReport): string[] {
           ? ` (${g.upstream}: ${g.ahead} ahead, ${g.behind} behind)`
           : "";
       const state = [
-        g.dirty ? `${g.dirty} changed path${g.dirty === 1 ? "" : "s"}` : "clean",
+        g.dirty === undefined
+          ? "work tree state unknown (git status didn't answer)"
+          : g.dirty
+            ? `${g.dirty} changed path${g.dirty === 1 ? "" : "s"}`
+            : "clean",
         ...(g.stashes ? [`${g.stashes} stash${g.stashes === 1 ? "" : "es"}`] : []),
         ...(g.worktrees.length > 1 ? [`${g.worktrees.length} worktrees`] : []),
       ];
       out.push(`Git — ${g.branch ?? "detached HEAD"}${tracking} · ${state.join(" · ")}`);
       out.push(
-        `  ${g.commitCount} commit${g.commitCount === 1 ? "" : "s"} in the window${g.commits.length < g.commitCount ? `, newest ${g.commits.length}` : ""}`,
+        g.commitCount === undefined
+          ? `  commits in the window: unknown (git didn't answer); newest ${g.commits.length} shown`
+          : `  ${g.commitCount} commit${g.commitCount === 1 ? "" : "s"} in the window${g.commits.length < g.commitCount ? `, newest ${g.commits.length}` : ""}`,
       );
       for (const c of g.commits) {
         const refs = c.refs.length ? `  [${c.refs.join(", ")}]` : "";
@@ -201,7 +219,7 @@ export function renderCatchup(r: CatchupReport): string[] {
         );
       for (const o of g.related)
         out.push(
-          `  ${o.root}: ${o.commitCount} commit${o.commitCount === 1 ? "" : "s"} on ${o.branch ?? "detached HEAD"}`,
+          `  ${o.root}: ${o.commitCount === undefined ? "unknown number of" : o.commitCount} commit${o.commitCount === 1 ? "" : "s"} on ${o.branch ?? "detached HEAD"}`,
         );
     }
   }
