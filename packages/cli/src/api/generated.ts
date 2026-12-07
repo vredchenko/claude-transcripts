@@ -416,6 +416,42 @@ export const IngestEventsBodyDocsItemType = {
   event: "event",
 } as const;
 
+export type IngestEventsBodyDocsItemGitChanges = {
+  staged: number;
+  unstaged: number;
+  untracked: number;
+  conflicted: number;
+};
+
+export type IngestEventsBodyDocsItemGitRemotesItem = {
+  name: string;
+  fetch?: string;
+  push?: string;
+};
+
+export type IngestEventsBodyDocsItemGitLastCommit = {
+  hash: string;
+  date: string;
+  subject: string;
+};
+
+export type IngestEventsBodyDocsItemGit = {
+  root: string;
+  branch?: string;
+  head?: string;
+  detached: boolean;
+  upstream?: string;
+  ahead?: number;
+  behind?: number;
+  changes?: IngestEventsBodyDocsItemGitChanges;
+  stashes: number;
+  remotes: IngestEventsBodyDocsItemGitRemotesItem[];
+  worktrees: string[];
+  lastCommit?: IngestEventsBodyDocsItemGitLastCommit;
+  snapshot?: string;
+  [key: string]: unknown;
+};
+
 export type IngestEventsBodyDocsItem = {
   type: IngestEventsBodyDocsItemType;
   event: string;
@@ -427,6 +463,7 @@ export type IngestEventsBodyDocsItem = {
   to_model?: string;
   new_cwd?: string;
   directory?: string;
+  git?: IngestEventsBodyDocsItemGit;
   [key: string]: unknown;
 };
 
