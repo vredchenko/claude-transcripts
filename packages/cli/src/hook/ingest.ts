@@ -88,6 +88,8 @@ export interface IngestClient {
   summary(doc: Record<string, unknown>, timeoutMs?: number): Promise<void>;
   /** The byte-faithful transcript, stored by the webapi in S3 (ADR 0014). */
   transcript(sessionId: string, data: string): Promise<void>;
+  /** The git state the session started in, stored by the webapi in S3 (ADR 0038). */
+  gitSnapshot(sessionId: string, snapshot: object): Promise<void>;
 }
 
 const DEFAULT_TIMEOUT_MS = 2_000;
@@ -158,6 +160,14 @@ export function makeIngestClient(
         { "Content-Type": "application/x-ndjson", ...authHeaders(target) },
         target.blobTimeoutMs ?? DEFAULT_BLOB_TIMEOUT_MS,
       ),
+    gitSnapshot: (sessionId, snapshot) =>
+      send(
+        "PUT",
+        `/api/ingest/${encodeURIComponent(sessionId)}/git-snapshot`,
+        JSON.stringify(snapshot),
+        json,
+        target.blobTimeoutMs ?? DEFAULT_BLOB_TIMEOUT_MS,
+      ),
   };
 }
 
@@ -180,6 +190,7 @@ export function fanOut(clients: IngestClient[]): IngestClient {
     chunk: (doc, t) => all((c) => c.chunk(doc, t)),
     summary: (doc, t) => all((c) => c.summary(doc, t)),
     transcript: (id, data) => all((c) => c.transcript(id, data)),
+    gitSnapshot: (id, snapshot) => all((c) => c.gitSnapshot(id, snapshot)),
   };
 }
 

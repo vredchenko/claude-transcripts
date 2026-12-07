@@ -349,6 +349,31 @@
         },
         "required": ["sessionId", "cwd", "role", "timestamp", "text"]
       },
+      "GitSnapshot": {
+        "type": "object",
+        "properties": {
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true
+          },
+          "sessionId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "capturedAt": {
+            "type": "string"
+          },
+          "root": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": ["schema", "sessionId", "capturedAt", "root"],
+        "additionalProperties": {
+          "nullable": true
+        }
+      },
       "ChunkHighWater": {
         "type": "object",
         "properties": {
@@ -1703,6 +1728,94 @@
           },
           "400": {
             "description": "Empty body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ingest/{id}/git-snapshot": {
+      "put": {
+        "operationId": "ingestGitSnapshot",
+        "summary": "Store the git state a session started in (JSON) in S3, at <id>/git/<capturedAt>.json",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "required": true,
+            "name": "id",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GitSnapshot"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "updated": {
+                      "type": "boolean"
+                    },
+                    "inserted": {
+                      "type": "number"
+                    },
+                    "bytes": {
+                      "type": "number"
+                    }
+                  },
+                  "required": ["ok"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid snapshot",
             "content": {
               "application/json": {
                 "schema": {

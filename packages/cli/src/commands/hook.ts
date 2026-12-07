@@ -27,6 +27,7 @@ import {
   redundantMirrorsIn,
 } from "../hook/runtime";
 import { parseFlags, strOpt } from "../lib/args";
+import { DEFAULT_GIT_SNAPSHOT_LIMITS, gitSnapshot } from "../lib/git-snapshot";
 import { installPaths } from "../lib/paths";
 import { type PluginRegistration, pluginRegistration } from "../lib/plugin";
 
@@ -376,6 +377,45 @@ async function upload(argv: string[]): Promise<number> {
   return 0;
 }
 
+/**
+ * Snapshot the git repository a session started in and send it through the webapi to
+ * S3 (ADR 0038). Started detached by SessionStart's `snapshot-git`; nothing waits on
+ * it, so like `upload` it swallows everything and exits 0.
+ */
+async function gitSnapshotCmd(argv: string[]): Promise<number> {
+  setTimeout(() => process.exit(0), UPLOAD_DEADLINE_MS).unref();
+  const { options } = parseFlags(argv);
+  const sessionId = strOpt(options, "session");
+  const cwd = strOpt(options, "cwd");
+  const capturedAt = strOpt(options, "at");
+  if (!sessionId || !cwd || !capturedAt) {
+    console.error("hook: git-snapshot needs --session <id> --cwd <dir> --at <iso>");
+    return 0;
+  }
+  try {
+    const config = loadHookConfig(installPaths().hookConfig);
+    if (!config) return 0;
+    const limits = { ...DEFAULT_GIT_SNAPSHOT_LIMITS, ...config.system.gitSnapshot };
+    const source = strOpt(options, "source");
+    const snapshot = await gitSnapshot(
+      cwd,
+      { sessionId, capturedAt, ...(source ? { source } : {}) },
+      limits,
+    );
+    if (!snapshot) return 0;
+    const targets = makeTargets(sessionId);
+    const writer = makeWriter(config, (outcome, i) => {
+      targets.markWrite(outcome, i);
+      if (!outcome.ok)
+        console.error(`[hook] git snapshot of ${sessionId} failed (${outcome.reason})`);
+    });
+    await writer.gitSnapshot(sessionId, snapshot);
+  } catch (err) {
+    console.error("[hook] git snapshot failed (ignored):", err);
+  }
+  return 0;
+}
+
 export async function runHook(argv: string[]): Promise<number> {
   const [sub = "status", ...rest] = argv;
   switch (sub) {
@@ -383,6 +423,8 @@ export async function runHook(argv: string[]): Promise<number> {
       return run();
     case "upload":
       return upload(rest);
+    case "git-snapshot":
+      return gitSnapshotCmd(rest);
     case "install":
       return install(rest);
     case "uninstall":
@@ -391,7 +433,7 @@ export async function runHook(argv: string[]): Promise<number> {
       return status();
     default:
       console.error(
-        `hook: unknown subcommand "${sub}" (run | upload | install | uninstall | status)`,
+        `hook: unknown subcommand "${sub}" (run | upload | git-snapshot | install | uninstall | status)`,
       );
       return 2;
   }

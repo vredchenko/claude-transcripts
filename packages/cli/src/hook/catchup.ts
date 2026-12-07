@@ -53,8 +53,18 @@ export interface CatchupProbes {
   now(): number;
 }
 
-const realProbes: CatchupProbes = {
-  repo: (cwd) => repoInfo(cwd, GIT_TIMEOUT_MS),
+/**
+ * The real probes. The repository comes from the hook's shared git summary, so the
+ * offer costs no git calls the event marker hasn't already made.
+ */
+const realProbes = (ctx: HookContext): CatchupProbes => ({
+  repo: async (cwd) => {
+    if (cwd !== ctx.cwd) return repoInfo(cwd, GIT_TIMEOUT_MS);
+    const g = await ctx.git();
+    return g
+      ? { root: g.root, ...(g.branch ? { branch: g.branch } : {}), worktrees: g.worktrees }
+      : null;
+  },
   sessions: () => {
     try {
       return timedSessionsApi(resolveWebapiUrl());
@@ -64,12 +74,12 @@ const realProbes: CatchupProbes = {
   },
   commitsSince: (root, since) => commitCountSince(root, since, GIT_TIMEOUT_MS),
   now: () => Date.now(),
-};
+});
 
 /** The offer for this session start, or null when none should be made. */
 export async function buildCatchupOffer(
   ctx: HookContext,
-  probes: CatchupProbes = realProbes,
+  probes: CatchupProbes = realProbes(ctx),
 ): Promise<CatchupOffer | null> {
   // A resume, a /clear, a compaction: the user never left, so there is nothing to catch up on.
   const source = ctx.payload?.source;

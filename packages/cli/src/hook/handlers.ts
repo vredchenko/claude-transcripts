@@ -15,6 +15,7 @@ import {
   chunkDocId,
   countSliceTokens,
   EMPTY_TOKEN_CARRY,
+  gitSnapshotKey,
   scanTranscript,
   sliceIntoChunks,
 } from "@claude-transcripts/shared";
@@ -82,6 +83,50 @@ const announceRecording: Handler = async (ctx) => {
     : unreachableBanner(targets, reachable.reason);
 };
 
+/**
+ * Is the git state recorded at this SessionStart (ADR 0038)? On by default
+ * (`features.gitSnapshot`), on every start but a compaction — a compaction is the same
+ * process carrying on, not a start. The full snapshot also needs S3 (`s3Blobs`).
+ */
+function recordsGit(ctx: HookContext): { summary: boolean; snapshot: boolean } {
+  const on = ctx.event === "SessionStart" && ctx.config.features?.gitSnapshot !== false;
+  const summary = on && ctx.payload?.source !== "compact";
+  return { summary, snapshot: summary && ctx.config.features?.s3Blobs !== false };
+}
+
+/**
+ * The git summary for the SessionStart event doc, with the key the full snapshot is
+ * stored under. The key is named before the detached snapshot lands, because the doc is
+ * append-only and written now; a snapshot that fails leaves a key with nothing behind it.
+ */
+async function startingGit(ctx: HookContext): Promise<Record<string, unknown> | null> {
+  const want = recordsGit(ctx);
+  if (!want.summary) return null;
+  const git = await ctx.git();
+  if (!git) return null;
+  return want.snapshot
+    ? { ...git, snapshot: gitSnapshotKey(ctx.sessionId, ctx.timestamp) }
+    : { ...git };
+}
+
+/**
+ * Snapshot the repository the session starts in — status, branches, tags, remotes,
+ * worktrees, stashes, reflog, history — in a detached process that uploads it through
+ * the webapi to S3 (ADR 0038). Detached because a large repository takes seconds, and a
+ * session start must not.
+ */
+const snapshotGit: Handler = async (ctx) => {
+  if (!recordsGit(ctx).snapshot) return;
+  if (!(await ctx.git())) return;
+  const started = ctx.detachGitSnapshot({
+    sessionId: ctx.sessionId,
+    cwd: ctx.cwd,
+    capturedAt: ctx.timestamp,
+    ...(ctx.payload?.source ? { source: String(ctx.payload.source) } : {}),
+  });
+  if (!started) console.error("[hook] git snapshot could not start (skipped)");
+};
+
 /** Banner lines for the user, under the action that wrote them (see `SessionStartOutput`). */
 function addNotice(ctx: HookContext, action: string, lines: string[]): void {
   ctx.output.notices = { ...ctx.output.notices, [action]: lines };
@@ -143,11 +188,14 @@ const writeEventMarker: Handler = async (ctx) => {
   const doc: Record<string, unknown> = { type: "event", ...commonFields(ctx) };
 
   switch (ctx.event) {
-    case "SessionStart":
+    case "SessionStart": {
       doc.source = p.source;
       doc.model = p.model;
       doc.permission_mode = p.permission_mode;
+      const git = await startingGit(ctx);
+      if (git) doc.git = git;
       break;
+    }
     case "UserPromptSubmit": {
       const prompt = String(p.prompt ?? "");
       doc.prompt_length = prompt.length;
@@ -372,6 +420,7 @@ export const HANDLERS: Record<string, Handler> = {
   "check-hook-compat": checkHookCompat,
   "inject-recall-policy": injectRecallPolicy,
   "offer-catchup": offerCatchup,
+  "snapshot-git": snapshotGit,
   "update-counts": updateCounts,
   "write-event-marker": writeEventMarker,
   "flush-transcript-chunk": flushTranscriptChunk,

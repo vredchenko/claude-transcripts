@@ -1,5 +1,6 @@
 /**
- * Work that must outlive the hook: the end-of-session transcript upload (#217).
+ * Work that must outlive the hook: the end-of-session transcript upload (#217), and the
+ * session-start git snapshot (ADR 0038), which can take seconds on a large repository.
  *
  * `SessionEnd` is synchronous so the upload is not reaped mid-flight — but Claude Code
  * caps its exit budget regardless of the registered timeout (60s at most, 1.5s at
@@ -44,4 +45,25 @@ export function spawnDetached(argv: string[]): boolean {
 /** The command that uploads one session's transcript — see `hook upload`. */
 export function uploadArgv(sessionId: string, transcriptPath: string): string[] {
   return [...cliArgv(), "hook", "upload", "--session", sessionId, "--transcript", transcriptPath];
+}
+
+/** The command that snapshots one session's starting git state — see `hook git-snapshot`. */
+export function gitSnapshotArgv(at: {
+  sessionId: string;
+  cwd: string;
+  capturedAt: string;
+  source?: string;
+}): string[] {
+  return [
+    ...cliArgv(),
+    "hook",
+    "git-snapshot",
+    "--session",
+    at.sessionId,
+    "--cwd",
+    at.cwd,
+    "--at",
+    at.capturedAt,
+    ...(at.source ? ["--source", at.source] : []),
+  ];
 }

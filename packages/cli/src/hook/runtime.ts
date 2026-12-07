@@ -23,8 +23,9 @@ import {
 } from "node:fs";
 import { hostname } from "node:os";
 import type { CatchupConfigFile, RecallConfigFile, TokenCarry } from "@claude-transcripts/shared";
+import { type GitSnapshotLimits, type GitSummary, gitSummary } from "../lib/git-snapshot";
 import { hookCompatLines } from "./compat";
-import { spawnDetached, uploadArgv } from "./detach";
+import { gitSnapshotArgv, spawnDetached, uploadArgv } from "./detach";
 import {
   fanOut,
   fetchChunkHighWater,
@@ -66,7 +67,11 @@ export interface HookConfig {
   couch?: unknown;
   blob?: unknown;
   features: Record<string, boolean>;
-  system: { logging: { chunk: { maxEntriesPerChunk: number; flushIntervalMs: number } } };
+  system: {
+    logging: { chunk: { maxEntriesPerChunk: number; flushIntervalMs: number } };
+    /** Caps on the session-start git snapshot (ADR 0038); defaulted where absent. */
+    gitSnapshot?: Partial<GitSnapshotLimits>;
+  };
   /** The deployment's recall section, if the config was written after it existed. */
   recall?: Partial<RecallConfigFile>;
   /** The deployment's catch-up section, likewise (ADR 0037). */
@@ -549,6 +554,22 @@ export interface HookContext {
    */
   detachUpload(sessionId: string, transcriptPath: string): boolean;
   /**
+   * Start the full git snapshot of `cwd` in a detached process (ADR 0038); false if it
+   * could not start. A seam like {@link detachUpload}.
+   */
+  detachGitSnapshot(at: {
+    sessionId: string;
+    cwd: string;
+    capturedAt: string;
+    source?: string;
+  }): boolean;
+  /**
+   * The git summary of this session's cwd, or null outside a repository. Asked once per
+   * hook run and shared — the event marker records it, the snapshot and the catch-up
+   * offer reuse it — so a session start pays for the git calls once.
+   */
+  git(): Promise<GitSummary | null>;
+  /**
    * The hook-spec compatibility lines for this session's Claude Code. A seam so tests
    * neither run `claude --version` nor spawn a fetch — the real one is `hookCompatLines`.
    */
@@ -560,6 +581,12 @@ export function buildContext(payload: any, config: HookConfig): HookContext | nu
   const sessionId: string | undefined = payload?.session_id;
   if (!event || !sessionId) return null;
   const targets = makeTargets(sessionId);
+  const cwd: string = payload?.cwd ?? "";
+  let gitOnce: Promise<GitSummary | null> | undefined;
+  const git = (): Promise<GitSummary | null> => {
+    if (!gitOnce) gitOnce = cwd ? gitSummary(cwd).catch(() => null) : Promise.resolve(null);
+    return gitOnce;
+  };
   return {
     output: {},
     hookCompat: () => hookCompatLines(),
@@ -577,6 +604,8 @@ export function buildContext(payload: any, config: HookConfig): HookContext | nu
     counts: makeCounts(sessionId),
     targets,
     detachUpload: (sid, path) => spawnDetached(uploadArgv(sid, path)),
+    detachGitSnapshot: (at) => spawnDetached(gitSnapshotArgv(at)),
+    git,
   };
 }
 

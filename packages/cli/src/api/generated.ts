@@ -140,6 +140,17 @@ export interface CrossSessionTurnsResponse {
   role: SpeakerRole & unknown;
 }
 
+export interface GitSnapshot {
+  /** @exclusiveMinimum 0 */
+  schema: number;
+  /** @minLength 1 */
+  sessionId: string;
+  capturedAt: string;
+  /** @minLength 1 */
+  root: string;
+  [key: string]: unknown;
+}
+
 export interface ChunkHighWater {
   id: string;
   bytes: number;
@@ -534,6 +545,22 @@ export type IngestTranscript500 = {
   error: string;
 };
 
+export type IngestGitSnapshot200 = {
+  ok: boolean;
+  id?: string;
+  updated?: boolean;
+  inserted?: number;
+  bytes?: number;
+};
+
+export type IngestGitSnapshot400 = {
+  error: string;
+};
+
+export type IngestGitSnapshot500 = {
+  error: string;
+};
+
 export type ChunkHighWater500 = {
   error: string;
 };
@@ -805,6 +832,26 @@ export const ingestTranscript = async (
   return customFetch<IngestTranscript200>(getIngestTranscriptUrl(id), {
     ...options,
     method: "PUT",
+  });
+};
+
+export const getIngestGitSnapshotUrl = (id: string) => {
+  return `/api/ingest/${id}/git-snapshot`;
+};
+
+/**
+ * @summary Store the git state a session started in (JSON) in S3, at <id>/git/<capturedAt>.json
+ */
+export const ingestGitSnapshot = async (
+  id: string,
+  gitSnapshot: GitSnapshot,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<IngestGitSnapshot200> => {
+  return customFetch<IngestGitSnapshot200>(getIngestGitSnapshotUrl(id), {
+    ...options,
+    method: "PUT",
+    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
+    body: JSON.stringify(gitSnapshot),
   });
 };
 

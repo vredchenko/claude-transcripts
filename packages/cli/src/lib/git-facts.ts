@@ -13,7 +13,12 @@ import { readdirSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 
 /** Run git in `dir`; stdout, or null on any failure or past `timeoutMs`. */
-export function git(dir: string, args: string[], timeoutMs = 3000): Promise<string | null> {
+export function git(
+  dir: string,
+  args: string[],
+  timeoutMs = 3000,
+  maxBuffer = 4 * 1024 * 1024,
+): Promise<string | null> {
   return new Promise((resolve) => {
     try {
       execFile(
@@ -21,7 +26,7 @@ export function git(dir: string, args: string[], timeoutMs = 3000): Promise<stri
         ["-C", dir, ...args],
         {
           timeout: timeoutMs,
-          maxBuffer: 4 * 1024 * 1024,
+          maxBuffer,
           env: { ...process.env, GIT_OPTIONAL_LOCKS: "0" },
         },
         (err, stdout) => resolve(err ? null : stdout),

@@ -61,6 +61,12 @@ export const ACTIONS: ActionDef[] = [
       "Offer a catch-up on what happened since the previous session here: a banner line, and a dialog for Claude to open at its first reply",
     implemented: true,
   },
+  {
+    key: "snapshot-git",
+    summary:
+      "Snapshot the git repository the session starts in (status, refs, remotes, history) to S3 (PUT /api/ingest/{id}/git-snapshot), detached",
+    implemented: true,
+  },
   { key: "enrich-metadata", summary: "Post additional session metadata", implemented: false },
   {
     key: "extract-feature",
@@ -94,6 +100,7 @@ export const BINDINGS: HookActionBinding[] = [
       "check-hook-compat",
       "inject-recall-policy",
       "offer-catchup",
+      "snapshot-git",
     ],
   },
   {

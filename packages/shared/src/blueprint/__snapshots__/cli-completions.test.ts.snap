@@ -8,7 +8,7 @@ exports[`toCompletions bash script matches its snapshot 1`] = `
 # Does flag \`cmd:--flag\` ($1) take a value?
 _claude_transcripts_valued() {
   case "$1" in
-    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -21,7 +21,7 @@ _claude_transcripts_choices() {
     catchup:--scope) printf '%s' "cwd repo related" ;;
     migrate:1) printf '%s' "up down status" ;;
     compat:1) printf '%s' "check fetch" ;;
-    hook:1) printf '%s' "run upload install uninstall status" ;;
+    hook:1) printf '%s' "run upload git-snapshot install uninstall status" ;;
     statusline:1) printf '%s' "render install uninstall status" ;;
     completions:1) printf '%s' "bash zsh fish" ;;
   esac
@@ -47,7 +47,7 @@ _claude_transcripts_flags() {
     reconcile) printf '%s' "--dry-run --force --json --webapi --help --version" ;;
     doctor) printf '%s' "--keep --webapi --help --version" ;;
     compat) printf '%s' "--cc-version --webapi --help --version" ;;
-    hook) printf '%s' "--dry-run --force --session --transcript --webapi --help --version" ;;
+    hook) printf '%s' "--dry-run --force --session --transcript --cwd --at --source --webapi --help --version" ;;
     statusline) printf '%s' "--dry-run --glyph --webapi --help --version" ;;
     completions) printf '%s' "--webapi --help --version" ;;
   esac
@@ -117,7 +117,7 @@ exports[`toCompletions zsh script matches its snapshot 1`] = `
 
 _claude_transcripts_valued() {
   case $1 in
-    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -130,7 +130,7 @@ _claude_transcripts_choices() {
     (catchup:--scope) reply=(cwd repo related) ;;
     (migrate:1) reply=(up down status) ;;
     (compat:1) reply=(check fetch) ;;
-    (hook:1) reply=(run upload install uninstall status) ;;
+    (hook:1) reply=(run upload git-snapshot install uninstall status) ;;
     (statusline:1) reply=(render install uninstall status) ;;
     (completions:1) reply=(bash zsh fish) ;;
   esac
@@ -156,7 +156,7 @@ _claude_transcripts_flags() {
     (reconcile) reply=('--dry-run:say what would be written, write nothing' '--force:also finalise a named session that still reads as \`running\`' '--json:print the outcomes as JSON (what the follower reads)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (doctor) reply=('--keep:leave the synthetic session behind for inspection' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (compat) reply=('--cc-version:the Claude Code version to check (default: the installed one)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
-    (hook) reply=('--dry-run:with \`install\`: show the change without writing' '--force:with \`install\`: register even if the plugin already does' '--session:with \`upload\`: the session id' '--transcript:with \`upload\`: the transcript file to ship' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
+    (hook) reply=('--dry-run:with \`install\`: show the change without writing' '--force:with \`install\`: register even if the plugin already does' '--session:with \`upload\` / \`git-snapshot\`: the session id' '--transcript:with \`upload\`: the transcript file to ship' '--cwd:with \`git-snapshot\`: the directory the session started in' '--at:with \`git-snapshot\`: the SessionStart'\\''s timestamp (names the snapshot)' '--source:with \`git-snapshot\`: the SessionStart source (startup, resume, clear)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (statusline) reply=('--dry-run:with \`install\`: show the change without writing' '--glyph:lead with the project mark (U+E010) — needs brand/font/claude-transcripts-glyph.ttf installed' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (completions) reply=('--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
   esac
@@ -446,11 +446,14 @@ complete -c claude-transcripts -n '_claude_transcripts_in compat' -l webapi -x -
 complete -c claude-transcripts -n '_claude_transcripts_in compat' -l help -d 'show help for a command (alias: -h)'
 complete -c claude-transcripts -n '_claude_transcripts_in compat' -l version -d 'print the CLI version (alias: -V)'
 
-complete -c claude-transcripts -n '_claude_transcripts_at_positional hook 1' -a 'run upload install uninstall status'
+complete -c claude-transcripts -n '_claude_transcripts_at_positional hook 1' -a 'run upload git-snapshot install uninstall status'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l dry-run -d 'with \`install\`: show the change without writing'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l force -d 'with \`install\`: register even if the plugin already does'
-complete -c claude-transcripts -n '_claude_transcripts_in hook' -l session -x -d 'with \`upload\`: the session id'
+complete -c claude-transcripts -n '_claude_transcripts_in hook' -l session -x -d 'with \`upload\` / \`git-snapshot\`: the session id'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l transcript -x -d 'with \`upload\`: the transcript file to ship'
+complete -c claude-transcripts -n '_claude_transcripts_in hook' -l cwd -x -d 'with \`git-snapshot\`: the directory the session started in'
+complete -c claude-transcripts -n '_claude_transcripts_in hook' -l at -x -d 'with \`git-snapshot\`: the SessionStart\\'s timestamp (names the snapshot)'
+complete -c claude-transcripts -n '_claude_transcripts_in hook' -l source -x -d 'with \`git-snapshot\`: the SessionStart source (startup, resume, clear)'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l webapi -x -d 'webapi base URL (default: $CT_WEBAPI_URL)'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l help -d 'show help for a command (alias: -h)'
 complete -c claude-transcripts -n '_claude_transcripts_in hook' -l version -d 'print the CLI version (alias: -V)'

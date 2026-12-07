@@ -56,3 +56,51 @@ describe("GET /ingest/{id}/high-water", () => {
     expect(res.status).toBeGreaterThanOrEqual(500);
   });
 });
+
+describe("PUT /ingest/{id}/git-snapshot", () => {
+  function snapApp() {
+    const puts: { bucket: string; key: string; body: string; type: string }[] = [];
+    const ctx = {
+      couch: { db: () => ({}) },
+      config: { s3: { buckets: { sessions: "sessions-bucket" } } },
+      blob: {
+        async put(bucket: string, key: string, body: Uint8Array, type: string) {
+          puts.push({ bucket, key, body: new TextDecoder().decode(body), type });
+        },
+      },
+    } as unknown as AppContext;
+    return { routes: ingestRoutes(ctx), puts };
+  }
+  const snapshot = {
+    schema: 1,
+    sessionId: "s1",
+    capturedAt: "2026-12-07T12:00:00.000Z",
+    root: "/src/acme",
+    commits: { items: [], total: 0, truncated: false },
+  };
+  const put = (routes: ReturnType<typeof snapApp>["routes"], id: string, body: unknown) =>
+    routes.request(`/ingest/${id}/git-snapshot`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  test("stores the snapshot whole, beside the transcript, keyed by its SessionStart", async () => {
+    const { routes, puts } = snapApp();
+    const res = await put(routes, "s1", snapshot);
+    expect(res.status).toBe(200);
+    expect(puts).toHaveLength(1);
+    expect(puts[0]?.bucket).toBe("sessions-bucket");
+    expect(puts[0]?.key).toBe("s1/git/2026-12-07T120000.000Z.json");
+    expect(puts[0]?.type).toBe("application/json");
+    expect(JSON.parse(puts[0]?.body ?? "{}")).toEqual(snapshot);
+  });
+
+  test("refuses a snapshot filed under another session, or from a newer writer", async () => {
+    const { routes, puts } = snapApp();
+    expect((await put(routes, "s2", snapshot)).status).toBe(400);
+    expect((await put(routes, "s1", { ...snapshot, schema: 99 })).status).toBe(400);
+    expect((await put(routes, "s1", { ...snapshot, capturedAt: "soon" })).status).toBe(400);
+    expect(puts).toHaveLength(0);
+  });
+});

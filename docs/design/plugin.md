@@ -223,5 +223,10 @@ read, and `related` is never the default. With
 `features.secretsMasking` still unimplemented, masking is a prerequisite for scopes
 wider than `project`.
 
+A session started in a git repository also records that repository's state
+([ADR 0038](decisions/0038-git-state-recorded-at-session-start.md)): its remotes, with any
+credentials stripped from their URLs, and the history of every ref, which names commit
+authors and their emails. `features.gitSnapshot: false` turns it off.
+
 Not done: the optional MCP server, a vector index for better retrieval, and renaming
 `hooks/` to `plugin/`.

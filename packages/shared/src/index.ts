@@ -7,6 +7,8 @@ export * from "./blueprint";
 // Claude Code's hook surface as data, and the drift check against our catalogue.
 export * from "./claude-code-spec";
 export * from "./couch-url";
+// Where a session's git snapshot lives in S3, so the hook and the ingest route agree.
+export * from "./git-snapshot";
 // The search-highlight marks + their readers. Shared because the webapi writes the
 // marks and the webui reads them: the two must agree on the delimiters, and a
 // constant in one package that the other retypes is a contract waiting to drift.
