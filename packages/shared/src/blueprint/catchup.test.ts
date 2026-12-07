@@ -16,6 +16,7 @@ import {
   parseDuration,
   resolveCatchup,
   resolveWindow,
+  withoutAside,
 } from "./catchup";
 
 const NOW = Date.parse("2026-12-07T12:00:00Z");
@@ -28,6 +29,21 @@ const inRepo: CatchupFacts = {
   lastSession: { sessionId: "s-before", endedAt: "2026-12-04T12:00:00Z", cwd: "/home/me/acme" },
   commitsSince: 14,
 };
+
+describe("withoutAside", () => {
+  test("drops a trailing parenthetical and nothing else", () => {
+    expect(withoutAside("the last 7 days (no earlier session)")).toBe("the last 7 days");
+    expect(withoutAside("the last 24 hours")).toBe("the last 24 hours");
+    expect(withoutAside("since 2026-12-01 (x) y")).toBe("since 2026-12-01 (x) y");
+  });
+
+  test("is linear on a label full of openers", () => {
+    const hostile = " (".repeat(500_000);
+    const t = performance.now();
+    expect(withoutAside(hostile)).toBe(hostile);
+    expect(performance.now() - t).toBeLessThan(1_000);
+  });
+});
 
 describe("durations and windows", () => {
   test("parseDuration reads m/h/d/w and rejects the rest", () => {

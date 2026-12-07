@@ -108,6 +108,16 @@ export function isWindowSpec(spec: string): boolean {
 }
 
 /** The largest whole unit: "3 days", "1 hour", "12 minutes", "under a minute". */
+/**
+ * A window label without its trailing parenthetical: "the last 7 days (no earlier
+ * session)" → "the last 7 days". Sliced rather than matched with `/ \(.*\)$/`, which
+ * retries from every " (" and is quadratic on a label full of them.
+ */
+export function withoutAside(label: string): string {
+  const open = label.indexOf(" (");
+  return open >= 0 && label.endsWith(")") ? label.slice(0, open) : label;
+}
+
 export function humanDuration(ms: number): string {
   const units: [number, string][] = [
     [86_400_000, "day"],
@@ -335,7 +345,7 @@ function factsLine(facts: CatchupFacts, decision: CatchupDecision & { offer: tru
         ? "since"
         : w.basis === "instant"
           ? w.label
-          : `in ${w.label.replace(/ \(.*\)$/, "")}`;
+          : `in ${withoutAside(w.label)}`;
     parts.push(`${n} commit${n === 1 ? "" : "s"} ${span}`);
   }
   return parts.join(" · ");
@@ -396,7 +406,7 @@ export function catchupOffer(
   const windowDefault =
     decision.window.basis === "last-session"
       ? `Since the last session, ${ago(facts.lastSession?.endedAt, now)} (${LAST_SESSION})`
-      : `${capitalise(decision.window.label.replace(/ \(.*\)$/, ""))} (${defaults.window})`;
+      : `${capitalise(withoutAside(decision.window.label))} (${defaults.window})`;
   const stock = [
     ["24h", "Last 24 hours"],
     ["7d", "Last 7 days"],
