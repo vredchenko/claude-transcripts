@@ -1,7 +1,11 @@
-# Plugin usage: when a session used its own history
+# Claude Transcripts activity: when a session used Claude Transcripts
 
 **Date:** 2026-12-07
-**Status:** Proposed
+**Status:** Accepted → [ADR 0040](../docs/design/decisions/0040-claude-transcripts-activity.md).
+The name is settled: **Claude Transcripts activity** (*CT activity* for short), not "plugin
+usage" or "recall activity". Recall is the plugin's first use, not the only one we plan.
+Searching CT activity, links between sessions and markers in the list and calendar are
+phase 2: [`2026-12-07-ct-activity-search-and-surfacing.md`](2026-12-07-ct-activity-search-and-surfacing.md).
 
 ## The problem
 
@@ -16,18 +20,27 @@ visible as such in the recorded history. Nothing can answer:
 - Which skills and CLI commands get used, and which never do?
 - In this session, when did Claude look something up, and what did it ask?
 
-These are the questions that tell us whether recall (ADR 0029) is worth its context cost.
-They belong in the product, not in someone's ad-hoc `jq` pipeline.
+These questions tell us whether recall (ADR 0029) is worth its context cost, and whatever
+the plugin does next will raise the same ones. They belong in the product, not in someone's
+ad-hoc `jq` pipeline.
 
 Claude Code has no hook event for "a plugin was used", so we can't subscribe to one.
 Two shapes were considered:
 
 1. **Derive it** from the event docs we already store, with a view, a read-only endpoint
    and a webui surface. Nothing changes on the write path.
-2. **Write it explicitly.** The CLI or plugin posts a usage record to the webapi whenever a
-   Claude Transcripts operation runs inside a session, into a new doc type or database.
+2. **Write it explicitly.** The CLI or plugin posts an activity record to the webapi
+   whenever a Claude Transcripts operation runs inside a session, into a new doc type or
+   database.
 
 This RFC proposes (1), plus a small additive change to the existing SessionStart marker.
+
+### Naming
+
+In prose it is *Claude Transcripts activity*, or *CT activity* once introduced. In code,
+routes and fields it is always `ctActivity` / `ct-activity` / `ct_activity`, never bare
+"activity". Bare "activity" already means "events were arriving" (`activeMs`, activity
+spans, ADR 0034), and the two must not be confused.
 
 ## What we already have
 
@@ -50,7 +63,7 @@ from disk carry it too.
 The existing `events/by_session` view
 ([`migrations/designs.ts`](../packages/shared/src/migrations/designs.ts)) already emits
 `[session_id, timestamp] → {event, tool_name, input_preview}` for every event. So a
-session's plugin usage can be read today, with no new view.
+session's CT activity can be read today, with no new view.
 
 ### What is not recorded
 
@@ -66,8 +79,8 @@ session's plugin usage can be read today, with no new view.
 
 ## Why not write it explicitly (option 2)
 
-- **The CLI doesn't reliably know which session it is running in.** Joining a usage record
-  to its session needs the session id. Claude Code doesn't guarantee it is in the
+- **The CLI doesn't reliably know which session it is running in.** Joining an activity
+  record to its session needs the session id. Claude Code doesn't guarantee it is in the
   environment of a `Bash` tool call (the status command treats `$CLAUDE_SESSION_ID` as "if
   set"). Without it the record floats free.
 - **A read command gains a write path.** `search` would need a new ingest route, a doc
@@ -88,12 +101,12 @@ operational telemetry and a separate decision.
 
 ### 1. Classify in shared TypeScript, on read
 
-Add `classifyPluginUsage(event)` to `@claude-transcripts/shared`. It takes an event row
+Add `classifyCtActivity(event)` to `@claude-transcripts/shared`. It takes an event row
 (`event`, `tool_name`, `input_preview`, and `command_name` where present) and returns
 `null` or:
 
 ```ts
-interface PluginUsage {
+interface CtActivity {
   kind: "skill" | "cli" | "skill-shell" | "command" | "primer";
   name: string;          // "recall", "search", "sessions", "status", …
   query?: string;        // the search terms, when they survived the preview
@@ -112,7 +125,8 @@ Matching rules:
 
 The rules live in TypeScript rather than in a JavaScript string in a design doc, so they
 are unit-tested and apply the same way to old and new docs. This is the derive-on-read
-pattern of [ADR 0034](../docs/design/decisions/0034-activity-spans.md).
+pattern of [ADR 0034](../docs/design/decisions/0034-activity-spans.md). New plugin
+features add a `name`, or at most a `kind`, without touching stored data.
 
 ### 2. Per session: no new view
 
@@ -123,7 +137,7 @@ timestamp), the same as active spans.
 ### 3. Across sessions: one view, one migration
 
 Totals across the corpus can't afford to classify every event of every session on read.
-A new `plugin_usage` design doc, added by migration v12 (ADR 0021), holds one cheap
+A new `ct_activity` design doc, added by migration v12 (ADR 0021), holds one cheap
 pre-filter view that emits only candidate rows:
 
 ```
@@ -162,31 +176,30 @@ left out of the first cut.
 
 All read-only and declared in OpenAPI, followed by `gen:clients`:
 
-- `GET /api/sessions/{id}/plugin-usage`: the session's `PluginUsage` items, with
+- `GET /api/sessions/{id}/ct-activity`: the session's `CtActivity` items, with
   timestamps and whether the session was primed.
-- `GET /api/stats/plugin-usage?from&to&cwd`: counts by kind and name per day, plus
+- `GET /api/stats/ct-activity?from&to&cwd`: counts by kind and name per day, plus
   primed sessions, primed sessions that searched, and unprimed sessions that searched.
-- `SessionSummary.pluginUsageCount`, so lists and `sessions --json` show it without an
+- `SessionSummary.ctActivityCount`, so lists and `sessions --json` show it without an
   extra call.
 
 ### 6. Webui and CLI
 
 - **Session view:** a marker on the timeline at each use ("searched history: *…*",
   "loaded recall", "primed: 28 sessions in scope").
-- **Stats:** a plugin-usage panel, with uses over time by kind and the primed → searched
+- **Stats:** a CT activity panel, with uses over time by kind and the primed → searched
   conversion. That number tells us whether ADR 0029's policy pays for itself.
-- **CLI:** `pluginUsageCount` in `sessions --json`. A dedicated command waits until
+- **CLI:** `ctActivityCount` in `sessions --json`. A dedicated command waits until
   someone needs it.
 
 ## Backfill, import, export
 
 - **Backfill:** nothing to change. It already writes `input_preview`, so a
-  `backfill --force` gives older sessions their plugin usage. Only `primer` can't be
+  `backfill --force` gives older sessions their CT activity. Only `primer` can't be
   backfilled (see 4).
 - **Import and export:** nothing to change. Bundles carry the event docs. The view and
   classification are derived from them, and the migration runs on the importing instance.
-- **Reindex:** Meilisearch is unaffected. Plugin usage isn't a search field in this
-  proposal.
+- **Reindex:** Meilisearch is unaffected in this phase. Searching CT activity is phase 2.
 
 ## Docs to update when this lands
 
@@ -195,19 +208,17 @@ All read-only and declared in OpenAPI, followed by `gen:clients`:
 - The generated hook-events reference, if field descriptions are part of it.
 - `docs/reference/` API pages (regenerated from OpenAPI) and the CLI reference, if
   `sessions --json` changes.
-- `docs/use/` page on recall: where to see whether history was used, and that CLI
+- `docs/use/` page on recall: where to see a session's CT activity, and that CLI
   detection is a heuristic.
 
 ## Open questions
 
-- **Name.** "Plugin usage" or "recall activity"? The second describes what users care
-  about. The first is accurate for `transcripts-admin` and `status`, which aren't recall.
+- ~~**Name.**~~ Settled: *Claude Transcripts activity* (see Naming).
 - **Detection when the binary isn't on `PATH` under its name** (an alias or an absolute
   path). Should the classifier also accept the configured binary path from the hook's
   config? That makes the rule instance-specific, which on-read classification can do and a
-  view could not.
+  view could not. To settle during implementation.
 - **Is the primer worth recording per session**, or is a daily count of primers enough?
-  Per session is what makes the conversion ratio possible, so the proposal records it per
+  Per session is what makes the conversion ratio possible, so the decision records it per
   session.
-- **Outcomes** (hit counts) from chunk entries: worth a later step, or only through the
-  ADR 0018 request log?
+- **Outcomes** (hit counts) from chunk entries: taken up in the phase 2 RFC.
