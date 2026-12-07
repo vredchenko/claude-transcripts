@@ -77,8 +77,29 @@ describe("not recording, said out loud", () => {
 
 test("the envelope carries the primer as SessionStart additionalContext, and is null when empty", () => {
   expect(sessionStartEnvelope({})).toBeNull();
-  expect(sessionStartEnvelope({ systemMessage: "hi", additionalContext: "ctx" })).toEqual({
+  expect(
+    sessionStartEnvelope({ systemMessage: "hi", context: { "inject-recall-policy": "ctx" } }),
+  ).toEqual({
     systemMessage: "hi",
     hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "ctx" },
+  });
+});
+
+test("notices and context from concurrent actions come out in binding order, whatever finished first", () => {
+  const order = [
+    "announce-recording",
+    "check-hook-compat",
+    "inject-recall-policy",
+    "offer-catchup",
+  ];
+  // Written in the "wrong" order, as a slow compat check and a fast offer would.
+  const out = {
+    systemMessage: "● recording",
+    notices: { "offer-catchup": ["↺ Catch-up: …"], "check-hook-compat": ["✓ Hook spec matches"] },
+    context: { "offer-catchup": "offer", "inject-recall-policy": "primer" },
+  };
+  expect(sessionStartEnvelope(out, order)).toEqual({
+    systemMessage: "● recording\n✓ Hook spec matches\n↺ Catch-up: …",
+    hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "primer\n\noffer" },
   });
 });

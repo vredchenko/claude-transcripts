@@ -1,5 +1,6 @@
 import { APP_VERSION } from "../version";
 import { ACTIONS, BINDINGS } from "./actions";
+import { resolveCatchup } from "./catchup";
 import { CLI_SPEC } from "./cli";
 import { ENV_VARS } from "./env";
 import { HOOK_TYPES } from "./hooks";
@@ -113,6 +114,7 @@ export function buildAppBlueprint(config: AppConfigFile, env: EnvLike = {}): App
     servicesMenu: buildServicesMenu(services, config.servicesMenu),
     system: config.system,
     recall: resolveRecall(config.recall, env),
+    catchup: resolveCatchup(config.catchup, env),
     userSettings: resolveUserSettings(config.userSettings),
     cliSpec: CLI_SPEC,
   };

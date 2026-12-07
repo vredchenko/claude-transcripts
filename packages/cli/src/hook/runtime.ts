@@ -22,7 +22,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { hostname } from "node:os";
-import type { RecallConfigFile, TokenCarry } from "@claude-transcripts/shared";
+import type { CatchupConfigFile, RecallConfigFile, TokenCarry } from "@claude-transcripts/shared";
 import { hookCompatLines } from "./compat";
 import { spawnDetached, uploadArgv } from "./detach";
 import {
@@ -69,6 +69,8 @@ export interface HookConfig {
   system: { logging: { chunk: { maxEntriesPerChunk: number; flushIntervalMs: number } } };
   /** The deployment's recall section, if the config was written after it existed. */
   recall?: Partial<RecallConfigFile>;
+  /** The deployment's catch-up section, likewise (ADR 0037). */
+  catchup?: CatchupConfigFile;
 }
 
 /** Chunk tunables to fall back on; the same values the generated config template writes. */
@@ -502,9 +504,15 @@ export function makeChunkState(sessionId: string): ChunkStateStore {
 
 export interface SessionStartOutput {
   systemMessage?: string;
-  /** Extra lines shown under `systemMessage` (the hook-spec check), in one banner. */
-  notices?: string[];
-  additionalContext?: string;
+  /**
+   * Extra lines shown under `systemMessage`, in one banner, keyed by the action that
+   * wrote them (the hook-spec check, the catch-up offer). Keyed rather than appended
+   * because the actions run concurrently: the envelope puts them in binding order, so
+   * the banner reads the same every time.
+   */
+  notices?: Record<string, string[]>;
+  /** Text for Claude (`additionalContext`), keyed by action and ordered the same way. */
+  context?: Record<string, string>;
 }
 
 export interface HookContext {
@@ -523,7 +531,7 @@ export interface HookContext {
   /**
    * What SessionStart will print. Claude Code parses hook stdout as ONE JSON object,
    * so the actions that have something to say (`announce-recording`,
-   * `inject-recall-policy`) fill this in and the dispatcher emits it once, after all
+   * `inject-recall-policy`, `offer-catchup`) fill this in and the dispatcher emits it once, after all
    * of them have settled.
    */
   output: SessionStartOutput;

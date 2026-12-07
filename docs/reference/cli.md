@@ -61,6 +61,7 @@ Not built: `couch` / `s3` passthroughs and `meta post` enrichment.
 | `sessions [id] [options]` | List / inspect sessions (via the webapi) |
 | `search <query> [options]` | Search the corpus |
 | `turns [session] [options]` | Speaker-split turns: one session, or one speaker across all sessions |
+| `catchup [options]` | What happened here since you were last here: sessions, git, PRs and issues (ADR 0037) |
 | `backfill [options]` | Adopt on-disk ~/.claude transcripts as first-class history |
 
 **Portability**
@@ -235,6 +236,27 @@ Speaker-split turns: one session, or one speaker across all sessions
 claude-transcripts turns --role user --limit 200
 claude-transcripts turns --role user --from 2026-08-01 --json
 claude-transcripts turns 3f9a2c1e --role assistant
+```
+
+### `catchup [options]`
+
+What happened here since you were last here: sessions, git, PRs and issues (ADR 0037)
+
+| Option | |
+|---|---|
+| `--cwd <value>` | the directory to catch up on (default: the current one) |
+| `--scope <value>` | which sessions count: this directory, this git repo (every worktree), or the repo plus related repos (default: the catchup policy's, normally repo) (cwd \| repo \| related) |
+| `--since <value>` | last-session (since the previous session here ended), a duration (36h, 7d, 2w) or an ISO date (default: the policy's window) |
+| `--sources <value>` | comma-separated: transcripts, git, forge (default: the policy's) |
+| `--related <value>` | with --scope related: more directories to count, comma-separated |
+| `--exclude <value>` | a session id never to report as the previous one (the session asking) |
+| `--limit <n>` | sessions to list (default 10) |
+| `--json` | print the webapi response as JSON instead of a table |
+
+```bash
+claude-transcripts catchup
+claude-transcripts catchup --scope related --since 7d
+claude-transcripts catchup --sources transcripts,git --json
 ```
 
 ### `backfill [options]`

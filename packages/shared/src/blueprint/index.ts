@@ -1,5 +1,6 @@
 export * from "./actions";
 export * from "./build";
+export * from "./catchup";
 export * from "./cli";
 export * from "./cli-project";
 export * from "./cli-targets";

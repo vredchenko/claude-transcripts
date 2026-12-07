@@ -726,6 +726,16 @@
           {
             "schema": {
               "type": "string",
+              "description": "Directory tree: sessions that worked in this directory or any below it (every cwd the session used, not only the first). A trailing slash is ignored."
+            },
+            "required": false,
+            "description": "Directory tree: sessions that worked in this directory or any below it (every cwd the session used, not only the first). A trailing slash is ignored.",
+            "name": "under",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
               "description": "Exact hostname."
             },
             "required": false,

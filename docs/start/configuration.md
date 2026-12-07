@@ -4,7 +4,7 @@ Two layers:
 
 | Layer | File | Holds |
 |-------|------|-------|
-| Settings | `config/config.json` in a checkout (falls back to the committed `config/config.template.json`); `~/.config/claude-transcripts/app.json` on an installed instance | Non-secret: store names, feature flags, tunables, service-menu URLs, recall policy |
+| Settings | `config/config.json` in a checkout (falls back to the committed `config/config.template.json`); `~/.config/claude-transcripts/app.json` on an installed instance | Non-secret: store names, feature flags, tunables, service-menu URLs, recall and catch-up policies |
 | Secrets and endpoints | `.env` in a checkout ([`.env.template`](../../.env.template)); `~/.config/claude-transcripts/instance.env` on an installed instance | Hosts, ports, credentials, S3 keys, image tags |
 
 Both live files are gitignored. New knobs go into `config/`, not a third source.
@@ -65,6 +65,17 @@ The committed template:
     "triggers": { "priorWorkQuestion": true, "repeatedError": true, "beforeRederiving": true },
     "excludeCwdGlobs": [],
     "primer": { "onSessionStart": true, "maxTokens": 200 }
+  },
+  "catchup": {
+    "mode": "ask",
+    "scope": "repo",
+    "window": "last-session",
+    "fallbackWindow": "7d",
+    "minGap": "2h",
+    "sources": { "transcripts": true, "git": true, "forge": true },
+    "related": { "sameOwnerSiblings": true, "dirs": [] },
+    "limits": { "sessions": 10, "prompts": 3, "commits": 30, "items": 10 },
+    "excludeCwdGlobs": []
   }
 }
 ```
@@ -88,6 +99,7 @@ The committed template:
 | `servicesMenu` | Admin-UI links in the webui (keys `couchdbFauxton`, `garageWebui`, `meilisearch`, `meilisearchUi`, `fossil`; any other key is an extra link). Unset keys are derived as `http://127.0.0.1:<host port>`; set one when the dashboards live elsewhere, e.g. `{ "couchdbFauxton": "https://couch.example.org/_utils/" }`. |
 | `userSettings` | How much the webui fetches: page sizes per request, and how many transcript entries load before the viewer offers a "load the rest" button (the list isn't virtualised). Values above a per-key ceiling are capped; missing, non-numeric or below-1 values use the default. `location` (`{ "latitude": 51.5, "longitude": -0.12 }`, decimal degrees, north and east positive) is where the calendar works out sunrise and sunset; `null` uses the reference city of the browser's time zone, and an out-of-range value is ignored. |
 | `recall` | When a live session consults its own history ([ADR 0029](../design/decisions/0029-recall-policy-config-driven-session-start.md)). `mode`: `off`/`suggest`/`auto`; `scope`: `project`/`host`/`all`. Keep `scope: project` while `secretsMasking` is off. The plugin's `recall_mode`, `recall_scope` and `max_results` options override it per user. |
+| `catchup` | The session-start offer to catch up on what happened since the last session here ([ADR 0037](../design/decisions/0037-session-catch-up-offered-as-a-dialog.md), [in Claude Code](../use/in-claude-code.md#catch-up-where-did-we-leave-off)). `mode`: `off`, `ask` (a dialog at Claude's first reply) or `auto` (brief with the defaults). `scope`: `cwd`, `repo` (every worktree) or `related`. `window`: `last-session` or a duration (`36h`, `7d`, `2w`); `fallbackWindow` when there is no earlier session. `minGap`: no offer when the previous session ended less than this long ago. `sources`: `transcripts`, `git`, `forge` (PRs and issues through `gh`). `related`: same-owner sibling repositories, plus `dirs`. `limits` cap what one briefing reads. Invalid values fall back to the default. The plugin's `catchup_mode`, `catchup_scope` and `catchup_window` options override it per user. |
 
 Omit a section to get its defaults.
 

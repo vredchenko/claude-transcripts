@@ -8,6 +8,7 @@
  * register them here.
  */
 import { runBackfill } from "./backfill";
+import { runCatchup } from "./catchup";
 import { runCompat } from "./compat";
 import { runCompletions } from "./completions";
 import { runDoctor } from "./doctor";
@@ -48,5 +49,6 @@ export const COMMANDS: Record<string, CommandRunner> = {
   sessions: runSessions,
   search: runSearch,
   turns: runTurns,
+  catchup: runCatchup,
   completions: runCompletions,
 };

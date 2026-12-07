@@ -2,6 +2,7 @@ import {
   baseModelId,
   buildChunkEntries,
   chunkTokenUsage,
+  isUnderDir,
   type SessionAggregate,
   type SessionStatus,
   type SessionSummary,
@@ -423,6 +424,11 @@ function sameDir(a: string, b: string): boolean {
   return stripTrailingSlashes(a) === stripTrailingSlashes(b);
 }
 
+/** Did the session work anywhere in `root`'s tree — its first cwd, or any it moved to? */
+function workedUnder(session: SessionSummary, root: string): boolean {
+  return [session.cwd, ...(session.cwds ?? [])].some((d) => isUnderDir(d, root));
+}
+
 function overlapsRange(
   session: SessionSummary,
   from: string | undefined,
@@ -487,6 +493,16 @@ const listRoute = createRoute({
        */
       cwd: z.string().optional().openapi({
         description: "Exact project directory; a trailing slash is ignored.",
+      }),
+      /**
+       * Narrow to one directory tree — a repository, or a worktree of one — which an
+       * exact `cwd` can't express: a session started in `src/` is still this repo's.
+       * Matched against every directory the session worked in, not only the first, so a
+       * session that `cd`-ed into the tree counts. What `catchup` asks for "this repo".
+       */
+      under: z.string().optional().openapi({
+        description:
+          "Directory tree: sessions that worked in this directory or any below it (every cwd the session used, not only the first). A trailing slash is ignored.",
       }),
       hostname: z.string().optional().openapi({ description: "Exact hostname." }),
       model: z.string().optional().openapi({
@@ -697,7 +713,8 @@ export function sessionRoutes(ctx: AppContext) {
   };
 
   route.openapi(listRoute, async (c: any) => {
-    const { limit, skip, from, to, cwd, hostname, model, source, status } = c.req.valid("query");
+    const { limit, skip, from, to, cwd, under, hostname, model, source, status } =
+      c.req.valid("query");
     const db = ctx.couch.db("sessions");
     // One aggregate row per session (ended + running + incomplete), grouped by
     // session_id, then sorted + paginated in memory.
@@ -720,6 +737,7 @@ export function sessionRoutes(ctx: AppContext) {
       (s) =>
         overlapsRange(s, from, to) &&
         (!cwd || sameDir(s.cwd, cwd)) &&
+        (!under || workedUnder(s, under)) &&
         (!hostname || s.hostname === hostname) &&
         (!model || usedModel(s, model)) &&
         (!source || s.source === source) &&

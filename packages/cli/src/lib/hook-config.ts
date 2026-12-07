@@ -33,6 +33,8 @@ export function buildHookConfig(app: AppConfigFile, env: EnvLike) {
     // The recall policy travels with the hook so the session-start primer needs no
     // repo and no app.json — resolved against the plugin's userConfig env at run time.
     ...(app.recall ? { recall: app.recall } : {}),
+    // Likewise the catch-up policy, for the session-start offer (ADR 0037).
+    ...(app.catchup ? { catchup: app.catchup } : {}),
   };
 }
 
