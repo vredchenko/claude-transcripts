@@ -1394,6 +1394,99 @@
                         },
                         "directory": {
                           "type": "string"
+                        },
+                        "git": {
+                          "type": "object",
+                          "properties": {
+                            "root": {
+                              "type": "string"
+                            },
+                            "branch": {
+                              "type": "string"
+                            },
+                            "head": {
+                              "type": "string"
+                            },
+                            "detached": {
+                              "type": "boolean"
+                            },
+                            "upstream": {
+                              "type": "string"
+                            },
+                            "ahead": {
+                              "type": "number"
+                            },
+                            "behind": {
+                              "type": "number"
+                            },
+                            "changes": {
+                              "type": "object",
+                              "properties": {
+                                "staged": {
+                                  "type": "number"
+                                },
+                                "unstaged": {
+                                  "type": "number"
+                                },
+                                "untracked": {
+                                  "type": "number"
+                                },
+                                "conflicted": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": ["staged", "unstaged", "untracked", "conflicted"]
+                            },
+                            "stashes": {
+                              "type": "number"
+                            },
+                            "remotes": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "name": {
+                                    "type": "string"
+                                  },
+                                  "fetch": {
+                                    "type": "string"
+                                  },
+                                  "push": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": ["name"]
+                              }
+                            },
+                            "worktrees": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "lastCommit": {
+                              "type": "object",
+                              "properties": {
+                                "hash": {
+                                  "type": "string"
+                                },
+                                "date": {
+                                  "type": "string"
+                                },
+                                "subject": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": ["hash", "date", "subject"]
+                            },
+                            "snapshot": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["root", "detached", "stashes", "remotes", "worktrees"],
+                          "additionalProperties": {
+                            "nullable": true
+                          }
                         }
                       },
                       "required": ["type", "event", "session_id", "timestamp", "hostname", "cwd"],
