@@ -8,7 +8,10 @@
  */
 
 import {
+  BELOW_HEADER_STICKY,
+  browserTimeZone,
   dayKey,
+  daylightPlace,
   EmptyState,
   ErrorState,
   formatCount,
@@ -17,15 +20,15 @@ import {
   monthWeeks,
   parseDay,
   parseMonth,
+  SessionsCalendar,
   SessionsList,
   SessionsListHeader,
 } from "@claude-transcripts/ui";
 import { Box, Chip, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useNavigate, useSearch as useRouterSearch } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
+import { useUserSettings } from "../api/blueprint";
 import { getListSessionsQueryKey, useListSessions } from "../api/generated";
-import { BELOW_HEADER_STICKY } from "../components/Header";
-import { SessionsCalendar } from "../components/sessions/SessionsCalendar";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useInfiniteSessionList } from "../hooks/useInfiniteSessionList";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
@@ -80,6 +83,10 @@ export function SessionsListPage() {
    * different answer to each component in the same frame.
    */
   const now = useMemo(() => Date.now(), []);
+  // Where the calendar's lanes are shaded for daylight: the configured location, else the
+  // browser's time zone's reference point.
+  const { location } = useUserSettings();
+  const place = useMemo(() => daylightPlace(location, browserTimeZone()), [location]);
 
   /** The calendar's month, or undefined for the whole history. */
   const monthStart = routeSearch.month ? parseMonth(routeSearch.month, now) : undefined;
@@ -269,6 +276,7 @@ export function SessionsListPage() {
             monthStart={monthStart}
             daySelected={daySelected}
             now={now}
+            place={place}
             onMonth={(next) =>
               setSearch({ month: next === undefined ? undefined : monthKey(next), day: undefined })
             }

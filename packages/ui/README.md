@@ -44,12 +44,13 @@ extra code.
 | Path (`src/`) | Holds |
 |---------------|-------|
 | `theme.ts` | The one MUI theme and its fonts. |
+| `layout.ts` | The app shell's measurements components lay out around: the app bar's height, where a sticky header sticks. |
 | `types.ts` | The data shapes components take. |
 | `bridge.tsx` | `UiBridgeProvider`/`useUiBridge`: the app's link component, `navigate`, session data links. |
 | `format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts` | Pure display helpers: times, durations, counts, active spans, daylight, day and week placement. |
 | `transcript-entry.ts`, `transcript-timeline.ts` | A transcript line's label and preview; folding a transcript into dialogue turns and runs of tool calls. |
-| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row, `components/transcript/` the transcript readers (timeline, raw lines, tool rows, one speaker's turns). |
-| `stories/` | Story-only material: made-up sessions (`fixtures.ts`) and transcripts (`transcript-fixtures.ts`), and the brand sheet. |
+| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row, and the calendar with its hover card and detail panel; `components/transcript/` the transcript readers (timeline, raw lines, tool rows, one speaker's turns). |
+| `stories/` | Story-only material: made-up sessions and the calendar's week (`fixtures.ts`), transcripts (`transcript-fixtures.ts`), and the brand sheet. |
 | `Introduction.mdx` | The Storybook landing page. |
 | `index.ts` | The package's exports. |
 

@@ -5,30 +5,28 @@
  * click through a day's sessions without losing your place in a long scroll.
  */
 
+import { Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import { activeDaylightShare, sessionSpans } from "../../activity";
+import { type DaylightPlace, daylightShare } from "../../daylight";
 import {
-  activeDaylightShare,
   clockTime,
-  type DaylightPlace,
-  daylightShare,
   formatCompact,
   formatCount,
   formatDuration,
-  type Interval,
-  MONO,
   modelsLabel,
   projectName,
   resumeCommand,
-  SessionIdCopy,
-  SessionLinksButton,
-  SessionRowDetails,
-  StatusChip,
-  sessionSpans,
   statusTime,
   totalTools,
-} from "@claude-transcripts/ui";
-import { Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import type { SessionSummary } from "../../api/generated";
+} from "../../format";
+import { APP_BAR_HEIGHT } from "../../layout";
+import type { Interval } from "../../sessions-view";
+import { MONO } from "../../theme";
+import type { ListSession } from "../../types";
+import { StatusChip } from "../StatusChip";
+import { SessionIdCopy, SessionLinksButton } from "./SessionIdentity";
+import { SessionRowDetails } from "./SessionRowDetails";
 
 /** The panel's width from `sm` up; below that it takes the whole screen. */
 export const PANEL_WIDTH = 440;
@@ -53,7 +51,7 @@ export function SessionHoverCard({
   interval,
   place,
 }: {
-  session: SessionSummary;
+  session: ListSession;
   interval: Interval;
   place: DaylightPlace | undefined;
 }) {
@@ -118,7 +116,7 @@ export function SessionHoverCard({
   );
 }
 
-function CopyResumeButton({ session }: { session: SessionSummary }) {
+function CopyResumeButton({ session }: { session: ListSession }) {
   const [copied, setCopied] = useState(false);
   const command = resumeCommand(session);
   return (
@@ -147,7 +145,7 @@ export function SessionDetailPanel({
   session,
   onClose,
 }: {
-  session: SessionSummary | undefined;
+  session: ListSession | undefined;
   onClose: () => void;
 }) {
   useEffect(() => {
@@ -171,8 +169,8 @@ export function SessionDetailPanel({
           // the panel takes the screen and brings its own close button.
           sx: {
             width: { xs: "100%", sm: PANEL_WIDTH },
-            top: { xs: 0, sm: 49 },
-            height: { xs: "100%", sm: "calc(100% - 49px)" },
+            top: { xs: 0, sm: APP_BAR_HEIGHT },
+            height: { xs: "100%", sm: `calc(100% - ${APP_BAR_HEIGHT}px)` },
             borderLeft: 1,
             borderColor: "divider",
           },
