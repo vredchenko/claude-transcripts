@@ -31,3 +31,42 @@ export interface ActivitySession {
   /** Active stretches as `[from, to]` second offsets from the session's start. */
   activeSpans?: number[][];
 }
+
+/** A link to somewhere outside the page: a raw document, an admin UI. */
+export interface NavLink {
+  label: string;
+  href: string;
+  /** Second line under the label: a path, a URL, a store name. */
+  subline?: string;
+  /** Tooltip text. */
+  title?: string;
+  /** Opens outside the app (a new tab). */
+  external?: boolean;
+}
+
+/** What it takes to list a session's data links. */
+export interface SessionRef {
+  sessionId: string;
+  status: string;
+  hasTranscript: boolean;
+}
+
+/** A session as the list draws it: one row of `GET /api/sessions`. */
+export interface ListSession extends ActivitySession {
+  sessionId: string;
+  cwd: string;
+  hostname: string;
+  status: SessionStatus;
+  model?: string;
+  models?: string[];
+  source?: string;
+  endReason: string;
+  lastActivity?: string;
+  eventCount: number;
+  promptCount: number;
+  errorCount: number;
+  hasTranscript: boolean;
+  transcriptSize?: number;
+  tokenUsage?: TokenUsage;
+  toolCounts: Record<string, number>;
+}

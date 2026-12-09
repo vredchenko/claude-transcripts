@@ -13,7 +13,7 @@
  * extent is testable.
  */
 
-import { startOfDay } from "@claude-transcripts/ui";
+import { startOfDay } from "./format";
 
 /** Enough of a session to place it on an axis. */
 export interface PlaceableSession {

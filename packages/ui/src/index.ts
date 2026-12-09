@@ -4,13 +4,18 @@
  * (`bun run storybook`). Nothing here fetches data or knows about routes.
  */
 export * from "./activity";
+export * from "./bridge";
 export { ActivityStrip, projectColour } from "./components/ActivityStrip";
 export { MarkedSnippet, TermHighlight } from "./components/HighlightedText";
 export { SourceChip } from "./components/SourceChip";
 export * from "./components/StatusChip";
+export * from "./components/sessions/SessionIdentity";
+export { SessionRowDetails } from "./components/sessions/SessionRowDetails";
+export { SessionsList, SessionsListHeader } from "./components/sessions/SessionsList";
 export * from "./components/states";
 export { TokenUsageChips } from "./components/TokenUsageChips";
 export * from "./daylight";
 export * from "./format";
+export * from "./sessions-view";
 export * from "./theme";
 export type * from "./types";

@@ -18,14 +18,21 @@ import {
   activeMsIn,
   browserTimeZone,
   type DaylightPlace,
+  dayKey,
   daylightPlace,
+  dayPlacements,
+  dayRollup,
   formatCompact,
   formatDuration,
+  groupByOverlap,
+  type Interval,
   type LightStop,
   lightStops,
   MONO,
   projectColour,
   projectName,
+  shiftMonth,
+  toInterval,
 } from "@claude-transcripts/ui";
 import {
   Box,
@@ -42,15 +49,6 @@ import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
 import { useUserSettings } from "../../api/blueprint";
 import type { SessionSummary } from "../../api/generated";
-import {
-  dayKey,
-  dayPlacements,
-  dayRollup,
-  groupByOverlap,
-  type Interval,
-  shiftMonth,
-  toInterval,
-} from "../../sessions-view";
 import { BELOW_HEADER_STICKY } from "../Header";
 import {
   HOVER_CARD_SX,

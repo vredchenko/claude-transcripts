@@ -7,18 +7,18 @@
  * once they arrive and nobody wonders whether they were forgotten.
  */
 
+import { Box, Button, Chip, Stack, Tooltip, Typography } from "@mui/material";
+import type { ReactNode } from "react";
+import { appHref, useUiBridge } from "../../bridge";
 import {
   durationSplitLabel,
   formatBytes,
   formatCount,
   formatTimestamp,
-  MONO,
   statusTime,
-} from "@claude-transcripts/ui";
-import { Box, Button, Chip, Stack, Tooltip, Typography } from "@mui/material";
-import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import type { SessionSummary } from "../../api/generated";
+} from "../../format";
+import { MONO } from "../../theme";
+import type { ListSession } from "../../types";
 
 /** What a not-yet-served field says, and why. */
 const NOT_SERVED = "Not recorded yet";
@@ -60,8 +60,8 @@ function Placeholder() {
  * `narrow` lays the fields out two to a row whatever the window's width, for a container
  * narrower than the window (the calendar's side panel).
  */
-export function SessionRowDetails({ s, narrow = false }: { s: SessionSummary; narrow?: boolean }) {
-  const navigate = useNavigate();
+export function SessionRowDetails({ s, narrow = false }: { s: ListSession; narrow?: boolean }) {
+  const { navigate } = useUiBridge();
   const ended = statusTime(s);
   const tools = Object.entries(s.toolCounts).sort((a, b) => b[1] - a[1]);
   const t = s.tokenUsage;
@@ -141,7 +141,7 @@ export function SessionRowDetails({ s, narrow = false }: { s: SessionSummary; na
         <Button
           size="small"
           variant="outlined"
-          onClick={() => navigate({ to: "/sessions/$id", params: { id: s.sessionId } })}
+          onClick={() => navigate(appHref.session(s.sessionId))}
         >
           Open session
         </Button>

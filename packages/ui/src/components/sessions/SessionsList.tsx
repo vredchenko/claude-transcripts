@@ -14,22 +14,6 @@
  */
 
 import {
-  ActivityStrip,
-  durationSplitLabel,
-  formatCompact,
-  formatCount,
-  formatDuration,
-  formatTimestamp,
-  MONO,
-  modelsLabel,
-  projectName,
-  rowTime,
-  StatusChip,
-  statusTime,
-  totalTools,
-  wallClockMs,
-} from "@claude-transcripts/ui";
-import {
   alpha,
   Box,
   Collapse,
@@ -41,11 +25,27 @@ import {
   Typography,
   useTheme,
 } from "@mui/material";
-import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import type { SessionSummary } from "../../api/generated";
+import { appHref, useUiBridge } from "../../bridge";
+import {
+  durationSplitLabel,
+  formatCompact,
+  formatCount,
+  formatDuration,
+  formatTimestamp,
+  modelsLabel,
+  projectName,
+  rowTime,
+  statusTime,
+  totalTools,
+  wallClockMs,
+} from "../../format";
 import { toInterval } from "../../sessions-view";
-import { SessionIdCopy, SessionLinksButton } from "../SessionIdentity";
+import { MONO } from "../../theme";
+import type { ListSession } from "../../types";
+import { ActivityStrip } from "../ActivityStrip";
+import { StatusChip } from "../StatusChip";
+import { SessionIdCopy, SessionLinksButton } from "./SessionIdentity";
 import { SessionRowDetails } from "./SessionRowDetails";
 
 /**
@@ -77,13 +77,13 @@ const WIDE = "@media (min-width: 1100px)";
  * handler) so it can be opened in a new tab and is reachable by keyboard.
  */
 function ErrorCount({ sessionId, count }: { sessionId: string; count: number }) {
+  const { Link } = useUiBridge();
   return (
     <Tooltip
       title={`${formatCount(count)} failed tool call${count === 1 ? "" : "s"}: open the session`}
     >
       <Link
-        to="/sessions/$id"
-        params={{ id: sessionId }}
+        href={appHref.session(sessionId)}
         onClick={(e) => e.stopPropagation()}
         style={{ textDecoration: "none" }}
       >
@@ -110,7 +110,7 @@ function HostLabel({ hostname, sx }: { hostname: string; sx?: SxProps<Theme> }) 
  * When: start → end on the top line; status, total (wall-clock) and active time on the
  * line below; the activity strip under both, drawn the way the calendar draws its bars.
  */
-function WhenCell({ s, now }: { s: SessionSummary; now: number }) {
+function WhenCell({ s, now }: { s: ListSession; now: number }) {
   const wallMs = wallClockMs(s, now);
   const interval = toInterval(s, now);
   const end = statusTime(s);
@@ -150,7 +150,7 @@ function WhenCell({ s, now }: { s: SessionSummary; now: number }) {
 }
 
 /** Activity: the model on top, then turns, tool calls, tokens and failed calls. */
-function ActivityCell({ s }: { s: SessionSummary }) {
+function ActivityCell({ s }: { s: ListSession }) {
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography variant="caption" color="textSecondary" noWrap sx={{ display: "block" }}>
@@ -254,7 +254,7 @@ function CompactRow({
   expanded,
   onToggle,
 }: {
-  s: SessionSummary;
+  s: ListSession;
   now: number;
   expanded: boolean;
   onToggle: () => void;
@@ -303,9 +303,9 @@ function CompactRow({
   );
 }
 
-function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
+function SessionRow({ s, now }: { s: ListSession; now: number }) {
   const theme = useTheme();
-  const navigate = useNavigate();
+  const { navigate } = useUiBridge();
   const [expanded, setExpanded] = useState(false);
   const toggle = () => setExpanded((x) => !x);
   const live = s.status === "running";
@@ -316,7 +316,7 @@ function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
         data-testid="session-row"
         data-status={s.status}
         aria-expanded={expanded}
-        onClick={() => navigate({ to: "/sessions/$id", params: { id: s.sessionId } })}
+        onClick={() => navigate(appHref.session(s.sessionId))}
         sx={{
           px: 1.5,
           py: 1,
@@ -493,7 +493,7 @@ export function SessionsList({
   now,
 }: {
   /** Newest start first. */
-  sessions: SessionSummary[];
+  sessions: ListSession[];
   now: number;
 }) {
   return (

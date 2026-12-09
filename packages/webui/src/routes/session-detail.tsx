@@ -8,6 +8,7 @@
  */
 
 import {
+  DeleteSessionButton,
   durationSplit,
   EmptyState,
   ErrorState,
@@ -19,6 +20,7 @@ import {
   MONO,
   modelsLabel,
   projectName,
+  SessionIdCopy,
   StatusChip,
   statusTime,
   totalTools,
@@ -41,7 +43,6 @@ import { useAppBlueprint } from "../api/blueprint";
 import { useGetSession } from "../api/generated";
 import { ApiRequestError } from "../api/http";
 import { ExportMenu } from "../components/ExportMenu";
-import { DeleteSessionButton, SessionIdCopy } from "../components/SessionIdentity";
 import { SpeakerTurnsView } from "../components/SpeakerTurnsView";
 import { type TranscriptMode, TranscriptView } from "../components/TranscriptView";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
