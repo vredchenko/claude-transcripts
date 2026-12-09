@@ -15,7 +15,7 @@ import {
   sessionToHtml,
   sessionToMarkdown,
 } from "@claude-transcripts/shared";
-import { statusTime } from "@claude-transcripts/ui";
+import { type ExportFormat, statusTime } from "@claude-transcripts/ui";
 import { getSessionTranscript, type SessionSummary, type TranscriptEntry } from "./api/generated";
 
 /** Entries per request. Large, since the whole transcript is wanted anyway. */
@@ -93,4 +93,19 @@ export function printSession(
     win.print();
   };
   document.body.appendChild(frame);
+}
+
+/**
+ * Export a session from the detail page's Export menu (`ExportMenu` in the UI library):
+ * read every entry, then download it as Markdown or print it.
+ */
+export async function exportSession(
+  session: SessionSummary,
+  format: ExportFormat,
+  options: SessionExportOptions,
+): Promise<void> {
+  const entries = await fetchFullTranscript(session.sessionId);
+  const meta = exportMeta(session);
+  if (format === "markdown") downloadMarkdown(meta, entries, options);
+  else printSession(meta, entries, options);
 }

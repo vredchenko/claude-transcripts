@@ -1,26 +1,34 @@
-import { displayVersion, MONO } from "@claude-transcripts/ui";
 import { AppBar, Box, Toolbar, Typography } from "@mui/material";
-import { Link } from "@tanstack/react-router";
+import type { ReactNode } from "react";
 // The app is dark-only (theme.ts), so the fixed dark variant, not the adaptive one —
 // that would follow the OS scheme and draw dark ink on a dark header.
-import logoMark from "../../../../brand/mark/mark-dark.svg";
-import { useAppBlueprint } from "../api/blueprint";
-import { DataFreshness } from "./DataFreshness";
-import { AboutMenu, DevMenu, ServicesMenu } from "./nav/HeaderMenus";
-import { Omnibox } from "./Omnibox";
-import { SettingsMenu } from "./SettingsMenu";
+import logoMark from "../../../../../brand/mark/mark-dark.svg";
+import { useUiBridge } from "../../bridge";
+import { displayVersion } from "../../format";
+import { MONO } from "../../theme";
 
 /**
- * The thin top header: app title + build version (left), a search box (center,
- * placeholder), and how fresh the data is + refresh, the Services / Dev / About menus
- * and settings (right). Title/version come from
- * `GET /api/blueprint`, falling back to sensible defaults while it loads.
+ * What the header draws. The webui fills it from the blueprint (`AppHeader`).
  */
-export function Header() {
-  const { data } = useAppBlueprint();
-  const title = data?.identity?.title ?? "Claude Transcripts";
-  const version = data?.identity?.version;
+export interface HeaderProps {
+  /** The app's title, linked to the home page. */
+  title?: string;
+  /** The build version, shown beside the title when known. */
+  version?: string;
+  /** The search box, centred (a full-width second row on a phone). */
+  search?: ReactNode;
+  /** The controls on the right: data freshness, the menus, settings. */
+  children?: ReactNode;
+}
 
+/**
+ * The thin top header: app title + build version (left), a search box (centre), and
+ * the controls passed as children (right): in the app, how fresh the data is + refresh,
+ * the Services / Dev / About menus and settings. The webui fills it from
+ * `GET /api/blueprint` and its own search box.
+ */
+export function Header({ title = "Claude Transcripts", version, search, children }: HeaderProps) {
+  const { Link } = useUiBridge();
   return (
     <AppBar
       position="sticky"
@@ -43,7 +51,7 @@ export function Header() {
         }}
       >
         <Box sx={{ order: 1, flexShrink: 0, flexGrow: { xs: 1, sm: 0 }, minWidth: 0 }}>
-          <Link to="/" style={{ textDecoration: "none", color: "inherit" }}>
+          <Link href="/" style={{ textDecoration: "none", color: "inherit" }}>
             <Box sx={{ display: "flex", alignItems: "baseline", gap: 1 }}>
               <Box
                 component="img"
@@ -77,7 +85,7 @@ export function Header() {
             px: { xs: 0, sm: 2 },
           }}
         >
-          <Omnibox />
+          {search}
         </Box>
 
         <Box
@@ -89,11 +97,7 @@ export function Header() {
             flexShrink: 0,
           }}
         >
-          <DataFreshness />
-          <ServicesMenu />
-          <DevMenu />
-          <AboutMenu />
-          <SettingsMenu />
+          {children}
         </Box>
       </Toolbar>
     </AppBar>

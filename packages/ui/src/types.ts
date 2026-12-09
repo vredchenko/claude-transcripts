@@ -6,6 +6,7 @@
  * structural, so the API's own types pass straight in. The webui's typecheck is what
  * notices if the two ever drift apart.
  */
+import type { IconKey, StoreModel } from "@claude-transcripts/shared";
 
 /** Whether a session is still being written to, ended, or stopped without a summary. */
 export type SessionStatus = "ended" | "running" | "incomplete";
@@ -32,7 +33,7 @@ export interface ActivitySession {
   activeSpans?: number[][];
 }
 
-/** A link to somewhere outside the page: a raw document, an admin UI. */
+/** A link in a menu: a raw document, an admin UI, a gateway route, a project page. */
 export interface NavLink {
   label: string;
   href: string;
@@ -105,3 +106,42 @@ export interface SpeakerTurn {
   text?: string;
   isError?: boolean;
 }
+
+/**
+ * One store (database, bucket, index or repository) inside a service, with where to
+ * look at it. The header menus take these as the webui projects them from the
+ * blueprint (`packages/webui/src/nav-menus.ts`).
+ */
+export interface StoreEntry {
+  kind: keyof StoreModel;
+  /** Logical key in the blueprint, e.g. "sessions". */
+  key: string;
+  /** The real name behind the key. */
+  name: string;
+  /** Through the read-only proxy, or the service's own endpoint. */
+  href?: string;
+  /** The same store in the service's admin UI, when one is linked. */
+  adminHref?: string;
+  /** What that admin UI is called on the link, e.g. "fauxton". */
+  adminLabel?: string;
+}
+
+/** One backing service in the Services menu: its admin UIs and the stores it holds. */
+export interface ServiceGroup {
+  /** The service key, or "other" for operator links no service claims. */
+  key: string;
+  label: string;
+  caption?: string;
+  icon?: IconKey;
+  links: NavLink[];
+  stores: StoreEntry[];
+}
+
+/** A headed list of links, as the Dev menu draws them. */
+export interface NavSection {
+  heading: string;
+  links: NavLink[];
+}
+
+/** What the export menu produces: a Markdown download, or a print (and so a PDF). */
+export type ExportFormat = "markdown" | "print";

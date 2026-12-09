@@ -12,6 +12,7 @@ import {
   durationSplit,
   EmptyState,
   ErrorState,
+  ExportMenu,
   formatBytes,
   formatCount,
   formatDuration,
@@ -19,6 +20,7 @@ import {
   Loading,
   MONO,
   modelsLabel,
+  type NavLink,
   projectName,
   SessionIdCopy,
   StatusChip,
@@ -43,11 +45,11 @@ import { type ReactNode, useState } from "react";
 import { useAppBlueprint } from "../api/blueprint";
 import { useGetSession } from "../api/generated";
 import { ApiRequestError } from "../api/http";
-import { ExportMenu } from "../components/ExportMenu";
 import { SessionSpeakerTurns } from "../components/SessionSpeakerTurns";
 import { TranscriptView } from "../components/TranscriptView";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
-import { type NavLink, sessionLinks } from "../nav-menus";
+import { sessionLinks } from "../nav-menus";
+import { exportSession } from "../session-export";
 
 type SpeakerFilter = "all" | "user" | "assistant";
 
@@ -182,7 +184,10 @@ export function SessionDetailPage() {
             <StatusChip status={session.status} />
             <Box sx={{ flex: 1 }} />
             <OpenInMenu links={links} />
-            <ExportMenu session={session} />
+            <ExportMenu
+              disabled={!session.hasTranscript}
+              onExport={(format, options) => exportSession(session, format, options)}
+            />
             <DeleteSessionButton />
           </>
         )}
