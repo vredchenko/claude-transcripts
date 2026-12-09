@@ -2,6 +2,7 @@
  * Made-up sessions for the stories. Fixed dates, so a story looks the same every day;
  * `NOW` is "now" for the stories that need one.
  */
+import type { DaylightPlace } from "../daylight";
 import type { ListSession } from "../types";
 
 export const NOW = Date.parse("2026-12-07T23:58:00Z");
@@ -106,3 +107,94 @@ export const BARE = session({
 });
 
 export const SESSIONS: ListSession[] = [RUNNING, ENDED, LONG_PATH, INCOMPLETE, BARE];
+
+/*
+ * The calendar's week. Built in *local* time, as the calendar draws it, so a bar sits at
+ * the same clock position on the same day row whatever the viewer's time zone.
+ */
+
+/** A local time in December 2026. */
+const dec = (day: number, hour: number, minute = 0) =>
+  new Date(2026, 11, day, hour, minute).getTime();
+
+/** "Now" for the calendar stories: Monday 7 December 2026, 22:00 local. */
+export const CALENDAR_NOW = dec(7, 22);
+
+/** The calendar's month: December 2026, local. */
+export const CALENDAR_MONTH = dec(1, 0);
+
+/** Daylight at a configured location: Edinburgh, long nights in December. */
+export const PLACE_CONFIG: DaylightPlace = {
+  location: { latitude: 55.95, longitude: -3.19 },
+  source: "config",
+};
+
+/** Daylight at the browser's time zone's reference point, nearer the equator. */
+export const PLACE_TIME_ZONE: DaylightPlace = {
+  location: { latitude: 19.43, longitude: -99.13 },
+  source: { timeZone: "America/Mexico_City" },
+};
+
+/** An ended session from `start` (epoch ms) for `hours`, active through its middle half. */
+function ranFor(id: string, cwd: string, start: number, hours: number): ListSession {
+  const seconds = hours * 3_600;
+  return session({
+    sessionId: id,
+    cwd,
+    startTimestamp: iso(start),
+    timestamp: iso(start + hours * HOUR),
+    durationMs: hours * HOUR,
+    activeMs: (hours / 2) * HOUR,
+    activeSpans: [[seconds / 4, (seconds * 3) / 4]],
+  });
+}
+
+/** Three sessions on Monday that overlap: the lane splits into three. */
+export const OVERLAPPING: ListSession[] = [
+  ranFor("a1c0ffee-overlap-0000-000000000011", "/home/dev/projects/api", dec(7, 9), 3),
+  ranFor("a2c0ffee-overlap-0000-000000000012", "/home/dev/projects/web", dec(7, 10, 30), 1),
+  ranFor("a3c0ffee-overlap-0000-000000000013", "/home/dev/projects/infra", dec(7, 11), 3),
+];
+
+/**
+ * Friday evening to Sunday morning in one session, worked in three bursts: drawn on
+ * three day rows, and Saturday has nothing but its continuation.
+ */
+export const MULTI_DAY: ListSession = {
+  ...ranFor("b4d4a5e5-multiday-0000-000000000014", "/home/dev/projects/api", dec(4, 21), 37),
+  activeMs: 9 * HOUR,
+  activeSpans: [
+    [0, 3 * 3_600],
+    [14 * 3_600, 18 * 3_600],
+    [34 * 3_600, 36 * 3_600],
+  ],
+};
+
+/** Running since 20:00 on Monday: its bar reaches to now. */
+export const LIVE_BAR: ListSession = session({
+  sessionId: "c5f1a9e3-livebar-0000-000000000015",
+  status: "running",
+  cwd: "/home/dev/projects/web",
+  endReason: "",
+  startTimestamp: iso(dec(7, 20)),
+  timestamp: iso(dec(7, 20)),
+  lastActivity: iso(dec(7, 21, 58)),
+  durationMs: undefined,
+  activeMs: 70 * MIN,
+  activeSpans: [
+    [0, 1_800],
+    [4_200, 6_600],
+  ],
+  tokenUsage: undefined,
+});
+
+/** No start time at all: listed, but it has no place on a calendar. */
+export const UNDATED: ListSession = session({
+  sessionId: "d6000000-undated-0000-000000000016",
+  timestamp: "",
+  startTimestamp: undefined,
+  durationMs: undefined,
+});
+
+/** The week: overlaps on Monday, a live bar, a weekend-long session. */
+export const CALENDAR_SESSIONS: ListSession[] = [LIVE_BAR, ...OVERLAPPING, MULTI_DAY];

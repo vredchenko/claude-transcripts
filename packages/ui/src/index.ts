@@ -9,8 +9,15 @@ export { ActivityStrip, projectColour } from "./components/ActivityStrip";
 export { MarkedSnippet, TermHighlight } from "./components/HighlightedText";
 export { SourceChip } from "./components/SourceChip";
 export * from "./components/StatusChip";
+export {
+  HOVER_CARD_SX,
+  PANEL_WIDTH,
+  SessionDetailPanel,
+  SessionHoverCard,
+} from "./components/sessions/CalendarSessionDetail";
 export * from "./components/sessions/SessionIdentity";
 export { SessionRowDetails } from "./components/sessions/SessionRowDetails";
+export { SessionsCalendar } from "./components/sessions/SessionsCalendar";
 export { SessionsList, SessionsListHeader } from "./components/sessions/SessionsList";
 export * from "./components/states";
 export { TokenUsageChips } from "./components/TokenUsageChips";
@@ -21,6 +28,7 @@ export * from "./components/transcript/TranscriptReader";
 export { TranscriptTimeline } from "./components/transcript/TranscriptTimeline";
 export * from "./daylight";
 export * from "./format";
+export * from "./layout";
 export * from "./sessions-view";
 export * from "./theme";
 export * from "./transcript-entry";

@@ -31,7 +31,7 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | `api/http.ts` | The orval mutator: same-origin requests, unwraps the body, throws `ApiRequestError` on non-2xx. |
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
-| `components/` | Components tied to the app's data and routes; `components/sessions/` holds the list and calendar. The theme and drawing-only components are in [`packages/ui`](../ui/README.md). |
+| `components/` | Components tied to the app's data and routes. The theme and drawing-only components, the sessions list and calendar among them, are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Input parsing, `>` commands, recent searches, saved filters. |
 | `hooks/` | Infinite paging for the list and transcript, and the scroll sentinel. |
 

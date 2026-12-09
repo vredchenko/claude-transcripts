@@ -14,27 +14,6 @@
  */
 
 import {
-  ActivityStrip,
-  activeMsIn,
-  browserTimeZone,
-  type DaylightPlace,
-  dayKey,
-  daylightPlace,
-  dayPlacements,
-  dayRollup,
-  formatCompact,
-  formatDuration,
-  groupByOverlap,
-  type Interval,
-  type LightStop,
-  lightStops,
-  MONO,
-  projectColour,
-  projectName,
-  shiftMonth,
-  toInterval,
-} from "@claude-transcripts/ui";
-import {
   Box,
   Button,
   IconButton,
@@ -45,11 +24,24 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-import { Link } from "@tanstack/react-router";
-import { useCallback, useMemo, useState } from "react";
-import { useUserSettings } from "../../api/blueprint";
-import type { SessionSummary } from "../../api/generated";
-import { BELOW_HEADER_STICKY } from "../Header";
+import { useCallback, useState } from "react";
+import { activeMsIn } from "../../activity";
+import { appHref, useUiBridge } from "../../bridge";
+import { type DaylightPlace, type LightStop, lightStops } from "../../daylight";
+import { formatCompact, formatDuration, projectName } from "../../format";
+import { BELOW_HEADER_STICKY } from "../../layout";
+import {
+  dayKey,
+  dayPlacements,
+  dayRollup,
+  groupByOverlap,
+  type Interval,
+  shiftMonth,
+  toInterval,
+} from "../../sessions-view";
+import { MONO } from "../../theme";
+import type { ListSession } from "../../types";
+import { ActivityStrip, projectColour } from "../ActivityStrip";
 import {
   HOVER_CARD_SX,
   PANEL_WIDTH,
@@ -84,7 +76,7 @@ function ProjectLegend({
   sessions,
   place,
 }: {
-  sessions: SessionSummary[];
+  sessions: ListSession[];
   place: DaylightPlace | undefined;
 }) {
   const counts = new Map<string, number>();
@@ -162,7 +154,7 @@ function DaylightKey({ place }: { place: DaylightPlace | undefined }) {
 }
 
 interface Placed {
-  session: SessionSummary;
+  session: ListSession;
   interval: Interval;
 }
 
@@ -182,6 +174,7 @@ function DayLane({
   selectedId: string | undefined;
   onSelect: (sessionId: string) => void;
 }) {
+  const { Link } = useUiBridge();
   const todayKey = dayKey(now);
   const thisKey = dayKey(dayStart);
   const isToday = thisKey === todayKey;
@@ -318,8 +311,7 @@ function DayLane({
               disableInteractive
             >
               <Link
-                to="/sessions/$id"
-                params={{ id: session.sessionId }}
+                href={appHref.session(session.sessionId)}
                 data-testid="calendar-session-bar"
                 aria-current={session.sessionId === selectedId ? "true" : undefined}
                 onClick={(e) => {
@@ -376,19 +368,23 @@ export function SessionsCalendar({
   monthStart,
   daySelected: _daySelected,
   now,
+  place,
   onMonth,
   onDay: _onDay,
 }: {
-  sessions: SessionSummary[];
+  sessions: ListSession[];
   /** The month shown, or undefined for all of history. */
   monthStart: number | undefined;
   daySelected?: number;
   now: number;
+  /**
+   * Where the lanes' daylight shading is computed for (`daylightPlace`), or undefined for
+   * none. The app resolves it from its configured location and the browser's time zone.
+   */
+  place: DaylightPlace | undefined;
   onMonth: (monthStart: number | undefined) => void;
   onDay: (dayStart: number | undefined) => void;
 }) {
-  const { location } = useUserSettings();
-  const place = useMemo(() => daylightPlace(location, browserTimeZone()), [location]);
   const [selectedId, setSelectedId] = useState<string | undefined>();
   const close = useCallback(() => setSelectedId(undefined), []);
   // Gone when it's no longer loaded (another month), and the panel closes with it.
