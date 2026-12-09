@@ -32,14 +32,14 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
 | `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint, the query cache and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
-| `omnibox/` | Input parsing, `>` commands, recent searches, saved filters. |
+| `omnibox/` | Recent searches and saved filters (localStorage). The omnibox itself, its parser and `>` commands are in the UI library; `components/Omnibox.tsx` feeds it. |
 | `hooks/` | Infinite paging for the list and transcript, and the scroll sentinel. |
 
 `dev/` (beside `src/`) finds the webapi to proxy to.
 
-Logic worth testing lives in pure modules: `search-query.ts`, `omnibox/parse.ts` (and, in
-the UI library, `format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts`,
-`transcript-entry.ts`, `transcript-timeline.ts`).
+Logic worth testing lives in pure modules: `search-query.ts` (and, in the UI library,
+`format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts`, `transcript-entry.ts`,
+`transcript-timeline.ts`, `omnibox/parse.ts`).
 
 When passing `queryKey` explicitly, use the generated helpers
 (`getListSessionsQueryKey(params)`); a hand-made key splits the cache. orval generates

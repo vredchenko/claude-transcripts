@@ -13,6 +13,7 @@ export * from "./components/nav/Header";
 export * from "./components/nav/HeaderMenus";
 export { ServiceIcon } from "./components/nav/ServiceIcon";
 export { SettingsMenu } from "./components/nav/SettingsMenu";
+export { Omnibox, type OmniboxProps } from "./components/omnibox/Omnibox";
 export { SourceChip } from "./components/SourceChip";
 export * from "./components/StatusChip";
 export {
@@ -35,6 +36,8 @@ export { TranscriptTimeline } from "./components/transcript/TranscriptTimeline";
 export * from "./daylight";
 export * from "./format";
 export * from "./layout";
+export * from "./omnibox/commands";
+export * from "./omnibox/parse";
 export * from "./sessions-view";
 export * from "./theme";
 export * from "./transcript-entry";

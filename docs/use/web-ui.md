@@ -109,7 +109,8 @@ it recognises. **Shift+Enter** always runs a full-text [search](search.md), and
 | `>` and a command: `open fauxton`, `open meilisearch`, `open garage`, `open fossil` | open that backing service's admin page |
 
 Its dropdown previews search hits, recent searches and saved filters, and shows a hint
-when search is off.
+when search is off. **Up**/**Down** move through it and **Enter** picks the highlighted
+item. Filters show as chips; one it doesn't know is marked, and Enter leaves it out.
 
 ## Menus
 

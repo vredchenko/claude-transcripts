@@ -1,15 +1,12 @@
 /**
- * localStorage persistence for omnibox state.
+ * localStorage persistence for omnibox state: the app's side of the omnibox, which the
+ * UI library draws from props.
  */
+import type { SavedFilter } from "@claude-transcripts/ui";
 
 const RECENT_KEY = "ct.recentSearches";
 const SAVED_KEY = "ct.savedFilters";
 const MAX_RECENT = 5;
-
-export interface SavedFilter {
-  name: string;
-  query: string;
-}
 
 export function getRecentSearches(): string[] {
   try {

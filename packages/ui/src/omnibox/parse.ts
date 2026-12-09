@@ -174,3 +174,59 @@ export function parseOmniboxInput(raw: string, now = new Date()): OmniboxParse {
   // Default: text mode.
   return { mode: "text", raw, text: trimmed };
 }
+
+/** Operator keys that narrow the session list, and the list's query parameter for each. */
+const LIST_PARAM: Record<string, string> = {
+  project: "cwd",
+  cwd: "cwd",
+  host: "hostname",
+  hostname: "hostname",
+  model: "model",
+  source: "source",
+};
+
+/** Keys the operator help lists (`errors`, `tokens`, …), besides the list's own. */
+const HELP_KEYS = new Set(Object.keys(OPERATORS).map((k) => k.split(/[:><=!]/)[0]!));
+
+/** Whether `key` is an operator the omnibox knows; anything else does nothing on Enter. */
+export function isKnownOperator(key: string): boolean {
+  return key in LIST_PARAM || HELP_KEYS.has(key);
+}
+
+/** Where Enter takes an input. `query` is what to remember as a recent search. */
+export type OmniboxTarget =
+  /** The session list, filtered by these query parameters. */
+  | { kind: "filter"; query: string; params: Record<string, string> }
+  /** One session; `q` marks the search terms in its transcript. */
+  | { kind: "session"; query: string; sessionId: string; q?: string }
+  /** The full-text results page. */
+  | { kind: "search"; query: string };
+
+/**
+ * What Enter does with an input: filter the list, open a session, or search. Nothing
+ * for an empty input or a `>` command (a command runs; it doesn't navigate).
+ */
+export function omniboxTarget(raw: string, now = new Date()): OmniboxTarget | undefined {
+  const query = raw.trim();
+  if (!query) return undefined;
+  const parsed = parseOmniboxInput(query, now);
+  switch (parsed.mode) {
+    case "command":
+      return undefined;
+    case "operator": {
+      const params: Record<string, string> = {};
+      for (const op of parsed.operators ?? []) {
+        if (isKnownOperator(op.key)) params[LIST_PARAM[op.key] ?? op.key] = op.value;
+      }
+      return { kind: "filter", query, params };
+    }
+    case "date":
+      return parsed.dateRange
+        ? { kind: "filter", query, params: { ...parsed.dateRange } }
+        : { kind: "search", query };
+    case "id":
+      return { kind: "session", query, sessionId: parsed.idPrefix! };
+    default:
+      return { kind: "search", query };
+  }
+}
