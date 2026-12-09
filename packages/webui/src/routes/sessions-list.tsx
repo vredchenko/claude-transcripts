@@ -7,18 +7,28 @@
  * through all of history, or — with `month` set — fetches just that month's range. All URL state is linkable and back-button-navigable.
  */
 
-import { EmptyState, ErrorState, formatCount, Loading } from "@claude-transcripts/ui";
+import {
+  dayKey,
+  EmptyState,
+  ErrorState,
+  formatCount,
+  Loading,
+  monthKey,
+  monthWeeks,
+  parseDay,
+  parseMonth,
+  SessionsList,
+  SessionsListHeader,
+} from "@claude-transcripts/ui";
 import { Box, Chip, Stack, ToggleButton, ToggleButtonGroup, Typography } from "@mui/material";
 import { useNavigate, useSearch as useRouterSearch } from "@tanstack/react-router";
 import { useCallback, useMemo } from "react";
 import { getListSessionsQueryKey, useListSessions } from "../api/generated";
 import { BELOW_HEADER_STICKY } from "../components/Header";
 import { SessionsCalendar } from "../components/sessions/SessionsCalendar";
-import { SessionsList, SessionsListHeader } from "../components/sessions/SessionsList";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { useInfiniteSessionList } from "../hooks/useInfiniteSessionList";
 import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
-import { dayKey, monthKey, monthWeeks, parseDay, parseMonth } from "../sessions-view";
 
 /**
  * How many sessions the calendar will draw for one month. Far above any plausible

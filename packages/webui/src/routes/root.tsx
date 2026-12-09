@@ -1,6 +1,7 @@
 import { Box, Container } from "@mui/material";
 import { Outlet } from "@tanstack/react-router";
 import { Header } from "../components/Header";
+import { WebuiBridge } from "../ui-bridge";
 
 /**
  * App shell: thin header + routed content.
@@ -12,11 +13,13 @@ import { Header } from "../components/Header";
  */
 export function RootLayout() {
   return (
-    <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
-      <Header />
-      <Container maxWidth={false} sx={{ py: 3 }}>
-        <Outlet />
-      </Container>
-    </Box>
+    <WebuiBridge>
+      <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>
+        <Header />
+        <Container maxWidth={false} sx={{ py: 3 }}>
+          <Outlet />
+        </Container>
+      </Box>
+    </WebuiBridge>
   );
 }

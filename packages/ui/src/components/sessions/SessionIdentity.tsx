@@ -3,7 +3,6 @@
  * shared by the session list and the session detail page so both look the same.
  */
 
-import { MONO } from "@claude-transcripts/ui";
 import {
   Box,
   Button,
@@ -16,8 +15,9 @@ import {
   Typography,
 } from "@mui/material";
 import { type MouseEvent, useState } from "react";
-import { useAppBlueprint } from "../api/blueprint";
-import { type SessionRef, sessionLinks } from "../nav-menus";
+import { useUiBridge } from "../../bridge";
+import { MONO } from "../../theme";
+import type { SessionRef } from "../../types";
 
 /** Material's "content copy" glyph. */
 function CopyIcon() {
@@ -97,9 +97,9 @@ export function SessionIdCopy({ sessionId }: { sessionId: string }) {
 
 /** A "⋯" button opening the session's resource links (API, CouchDB, Fauxton, S3). */
 export function SessionLinksButton({ session }: { session: SessionRef }) {
-  const { data: model } = useAppBlueprint();
+  const { sessionLinks } = useUiBridge();
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-  const links = sessionLinks(model, session, window.location.origin);
+  const links = sessionLinks(session);
   return (
     <>
       <Tooltip title="Open this session's raw data">

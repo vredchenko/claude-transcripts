@@ -13,10 +13,14 @@ import {
   formatCompact,
   formatCount,
   formatDuration,
+  type Interval,
   MONO,
   modelsLabel,
   projectName,
   resumeCommand,
+  SessionIdCopy,
+  SessionLinksButton,
+  SessionRowDetails,
   StatusChip,
   sessionSpans,
   statusTime,
@@ -25,9 +29,6 @@ import {
 import { Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from "@mui/material";
 import { useEffect, useState } from "react";
 import type { SessionSummary } from "../../api/generated";
-import type { Interval } from "../../sessions-view";
-import { SessionIdCopy, SessionLinksButton } from "../SessionIdentity";
-import { SessionRowDetails } from "./SessionRowDetails";
 
 /** The panel's width from `sm` up; below that it takes the whole screen. */
 export const PANEL_WIDTH = 440;

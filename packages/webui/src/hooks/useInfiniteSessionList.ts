@@ -1,7 +1,7 @@
+import { byStartDesc } from "@claude-transcripts/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useUserSettings } from "../api/blueprint";
 import { listSessions, type SessionsResponse } from "../api/generated";
-import { byStartDesc } from "../sessions-view";
 
 /**
  * Wraps `useInfiniteQuery` over `GET /api/sessions`, accumulating pages as the
