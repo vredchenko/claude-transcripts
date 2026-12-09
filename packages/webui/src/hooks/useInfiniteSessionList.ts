@@ -1,11 +1,11 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useUserSettings } from "../api/blueprint";
 import { listSessions, type SessionsResponse } from "../api/generated";
-import { groupByDay } from "../sessions-view";
+import { byStartDesc } from "../sessions-view";
 
 /**
  * Wraps `useInfiniteQuery` over `GET /api/sessions`, accumulating pages as the
- * reader scrolls. Exposes sessions, day groups, and paging controls.
+ * reader scrolls. Exposes the loaded sessions, newest start first, and paging controls.
  *
  * The page size is deployment config (`userSettings.sessionListPageSize`), not a
  * constant: it is the one number that trades round trips against time-to-first-row,
@@ -43,14 +43,14 @@ export function useInfiniteSessionList(
     },
   });
 
-  const sessions = query.data?.pages.flatMap((p) => p.sessions) ?? [];
+  // The gateway pages by most recent activity; the list reads by start. Sorting the
+  // loaded rows can still let a long-running session from an earlier page boundary
+  // arrive late, as the day grouping before it could.
+  const sessions = byStartDesc(query.data?.pages.flatMap((p) => p.sessions) ?? []);
   const totalCount = query.data?.pages[0]?.totalCount ?? 0;
-
-  const dayGroups = groupByDay(sessions, (s) => Date.parse(s.startTimestamp ?? s.timestamp) || 0);
 
   return {
     sessions,
-    dayGroups,
     totalCount,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,

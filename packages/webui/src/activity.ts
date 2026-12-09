@@ -70,3 +70,41 @@ export function activeDaylightShare(spans: Span[], place: DaylightPlace): number
   }
   return total > 0 ? lit / total : undefined;
 }
+
+/** How long `spans` cover within `[from, to]`, in ms. A point span covers nothing. */
+export function activeMsWithin(spans: Span[], from: number, to: number): number {
+  let total = 0;
+  for (const [start, end] of spans) total += Math.max(0, Math.min(end, to) - Math.max(start, from));
+  return total;
+}
+
+/**
+ * The active time a set of sessions put into one stretch of time (a calendar day).
+ *
+ * A session with spans counts only the part of its activity inside the stretch, so a
+ * session carried over from the day before contributes the work it did today, and one
+ * running past midnight is not counted twice. A session without spans has no way to
+ * place its activity, so its whole `activeMs` goes to the stretch it started in.
+ */
+export function activeMsIn(
+  sessions: {
+    startTimestamp?: string;
+    timestamp: string;
+    activeMs?: number;
+    activeSpans?: number[][];
+  }[],
+  from: number,
+  to: number,
+): number {
+  let total = 0;
+  for (const s of sessions) {
+    const spans = sessionSpans(s);
+    if (spans) {
+      total += activeMsWithin(spans, from, to);
+      continue;
+    }
+    const start = Date.parse(s.startTimestamp ?? s.timestamp);
+    if (start >= from && start < to) total += s.activeMs ?? 0;
+  }
+  return total;
+}

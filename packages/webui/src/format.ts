@@ -237,3 +237,32 @@ export function resumeCommand(s: { sessionId: string; cwd: string }): string {
   const quoted = `'${s.cwd.replaceAll("'", `'\\''`)}'`;
   return `cd ${quoted} && claude --resume ${s.sessionId}`;
 }
+
+/**
+ * A list-row timestamp: weekday, day, month and clock time ("Mon 7 Dec 23:55"), with the
+ * year added ("Mon 7 Dec 2025 23:55") only when it isn't the year of `now`. The list is
+ * one flat table, so each row has to carry its own day.
+ */
+export function rowTime(iso: string | undefined, now: number): string {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const pad = (x: number) => String(x).padStart(2, "0");
+  const weekday = d.toLocaleDateString(undefined, { weekday: "short" });
+  const month = d.toLocaleDateString(undefined, { month: "short" });
+  const year = d.getFullYear() === new Date(now).getFullYear() ? "" : ` ${d.getFullYear()}`;
+  return `${weekday} ${d.getDate()} ${month}${year} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+/**
+ * A session's wall-clock runtime. A live session's recorded duration stops at its last
+ * summary, so it is measured to `now` instead, the same reach its activity strip has.
+ */
+export function wallClockMs(
+  s: { status: string; durationMs?: number; startTimestamp?: string; timestamp: string },
+  now: number,
+): number | undefined {
+  if (s.status !== "running") return s.durationMs;
+  const start = Date.parse(s.startTimestamp ?? s.timestamp);
+  return Number.isNaN(start) ? s.durationMs : Math.max(0, now - start);
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import {
+  byStartDesc,
   dayKey,
   dayPlacements,
   dayRollup,
@@ -309,5 +310,18 @@ describe("dayRollup", () => {
     const rollup = dayRollup(sessions);
     expect(rollup.activeMs).toBe(3500);
     expect(rollup.tokens).toBe(350);
+    expect(rollup.sessions).toBe(4);
+  });
+});
+
+describe("byStartDesc", () => {
+  it("orders by start, newest first, with an unparseable start last", () => {
+    const items = [
+      { id: "a", timestamp: "2026-12-07T10:00:00Z" },
+      { id: "b", timestamp: "bad" },
+      { id: "c", startTimestamp: "2026-12-08T10:00:00Z", timestamp: "2026-12-06T10:00:00Z" },
+      { id: "d", timestamp: "2026-12-09T10:00:00Z" },
+    ];
+    expect(byStartDesc(items).map((i) => i.id)).toEqual(["d", "c", "a", "b"]);
   });
 });

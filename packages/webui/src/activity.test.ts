@@ -1,5 +1,11 @@
 import { describe, expect, it } from "bun:test";
-import { activeDaylightShare, segmentsIn, sessionSpans } from "./activity";
+import {
+  activeDaylightShare,
+  activeMsIn,
+  activeMsWithin,
+  segmentsIn,
+  sessionSpans,
+} from "./activity";
 
 const START = "2026-06-21T10:00:00.000Z";
 const t0 = Date.parse(START);
@@ -93,5 +99,46 @@ describe("activeDaylightShare", () => {
 
   it("has nothing to weigh with only single events", () => {
     expect(activeDaylightShare([[at(12), at(12)]], LONDON)).toBeUndefined();
+  });
+});
+
+describe("activeMsWithin", () => {
+  it("sums the parts of the spans inside the range", () => {
+    expect(
+      activeMsWithin(
+        [
+          [0, 100],
+          [150, 300],
+          [400, 400],
+        ],
+        50,
+        200,
+      ),
+    ).toBe(100);
+  });
+});
+
+describe("activeMsIn", () => {
+  const day = Date.parse("2026-12-08T00:00:00.000Z");
+  const next = day + 86_400_000;
+
+  it("counts the part of a carried-over session's activity that falls on the day", () => {
+    // Started an hour before the day; active 30 min before midnight and 2 h after it.
+    const start = new Date(day - 3_600_000).toISOString();
+    const carried = {
+      timestamp: start,
+      activeMs: 9_000_000,
+      activeSpans: [
+        [1800, 3600],
+        [3600, 3600 + 7200],
+      ],
+    };
+    expect(activeMsIn([carried], day, next)).toBe(7_200_000);
+  });
+
+  it("gives a session without spans all its active time on the day it started", () => {
+    const onDay = { timestamp: new Date(day + 1000).toISOString(), activeMs: 5000 };
+    const before = { timestamp: new Date(day - 1000).toISOString(), activeMs: 7000 };
+    expect(activeMsIn([onDay, before], day, next)).toBe(5000);
   });
 });

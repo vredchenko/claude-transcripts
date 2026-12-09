@@ -74,7 +74,7 @@ test.describe("calendar", () => {
     const multi = bar(MULTI_DAY_SESSION.sessionId);
     await expect(multi.first()).toHaveAttribute("data-activity", "spans");
     const spans = page.locator(
-      `[data-testid="calendar-session-bar"][href*="${MULTI_DAY_SESSION.sessionId}"] [data-testid="calendar-active-span"]`,
+      `[data-testid="calendar-session-bar"][href*="${MULTI_DAY_SESSION.sessionId}"] [data-testid="activity-span"]`,
     );
     // Six spans across its lanes, none lost to the clipping. More where the runner's time
     // zone puts local midnight inside one, which then draws on both days.
@@ -330,29 +330,31 @@ test("a running session is drawn up to now, not to the end of time", async ({ pa
   expect(MULTI_DAY_SESSION.sessionId).toBeTruthy();
 });
 
-test.describe("selecting rows", () => {
-  test("a checkbox selects without opening the session, and the bar sums the selection", async ({
-    page,
-  }) => {
+test.describe("the list's rows", () => {
+  test("a live session's row is marked as live", async ({ page }) => {
     test.skip(LIVE, "asserts fixture sessions");
     await setupPage(page);
     const list = new SessionsListPage(page);
     await list.goto();
 
-    const first = list.rows.first();
-    await first.getByRole("checkbox").check();
-    await expect(page).not.toHaveURL(/\/sessions\//);
-    await expect(first).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByTestId("selection-bar")).toContainText("1 selected");
+    const running = SESSIONS.filter((s) => s.status === "running").length;
+    expect(running).toBeGreaterThan(0);
+    await expect(page.locator('[data-testid="session-row"][data-status="running"]')).toHaveCount(
+      running,
+    );
+  });
 
-    // The column header — and its select-all — is a wide-screen thing.
-    if (!test.info().project.name.endsWith("-mobile")) {
-      await page.getByRole("checkbox", { name: "Select every loaded session" }).check();
-      await expect(page.getByTestId("selection-bar")).toContainText(`${SESSIONS.length} selected`);
+  test("the column header names each figure of a combined column", async ({ page }) => {
+    test.skip(
+      test.info().project.name.endsWith("-mobile"),
+      "the column header is wide-screen only",
+    );
+    await setupPage(page);
+    const list = new SessionsListPage(page);
+    await list.goto();
+    for (const metric of ["start", "end", "status", "total", "active", "turns", "tokens"]) {
+      await expect(page.locator(`[data-metric="${metric}"]`)).toBeVisible();
     }
-
-    await page.getByRole("button", { name: "Clear selection" }).click();
-    await expect(page.getByTestId("selection-bar")).toHaveCount(0);
   });
 });
 
