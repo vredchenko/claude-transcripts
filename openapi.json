@@ -1528,6 +1528,37 @@
                               "nullable": true
                             }
                           }
+                        },
+                        "token_usage": {
+                          "type": "object",
+                          "properties": {
+                            "input": {
+                              "type": "number"
+                            },
+                            "output": {
+                              "type": "number"
+                            },
+                            "cacheCreation": {
+                              "type": "number"
+                            },
+                            "cacheRead": {
+                              "type": "number"
+                            },
+                            "total": {
+                              "type": "number"
+                            },
+                            "messages": {
+                              "type": "number"
+                            }
+                          },
+                          "required": [
+                            "input",
+                            "output",
+                            "cacheCreation",
+                            "cacheRead",
+                            "total",
+                            "messages"
+                          ]
                         }
                       },
                       "required": [
