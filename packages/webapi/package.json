@@ -11,7 +11,7 @@
   "dependencies": {
     "@claude-transcripts/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.3",
-    "@scalar/hono-api-reference": "^0.12.24",
+    "@scalar/hono-api-reference": "^0.12.28",
     "hono": "^4.13.23",
     "nano": "^11.0.8",
     "zod": "^4.6.7"
