@@ -13,6 +13,8 @@ import { readFileSync, statSync } from "node:fs";
 import {
   buildChunkEntries,
   chunkDocId,
+  countSliceTokens,
+  EMPTY_TOKEN_CARRY,
   scanTranscript,
   sliceIntoChunks,
 } from "@claude-transcripts/shared";
@@ -224,8 +226,10 @@ const flushTranscriptChunk: Handler = async (ctx) => {
 
     const withContent = ctx.config.features?.couchFullContentChunks === true;
     const allEntries = withContent ? buildChunkEntries(complete) : undefined;
+    const bytes = Buffer.from(complete, "utf8");
     let entryCursor = 0;
     let advance = state.offset;
+    let carry = state.tokenCarry ?? EMPTY_TOKEN_CARRY;
 
     for (let i = 0; i < emit; i++) {
       const s = slices[i];
@@ -234,6 +238,12 @@ const flushTranscriptChunk: Handler = async (ctx) => {
       const byteEnd = state.offset + s.byteEnd;
       const entries = allEntries?.slice(entryCursor, entryCursor + s.entryCount);
       entryCursor += s.entryCount;
+      // The tokens this chunk adds, so a session's total is known before SessionEnd.
+      const counted = countSliceTokens(
+        bytes.subarray(s.byteStart, s.byteEnd).toString("utf8"),
+        carry,
+      );
+      carry = counted.carry;
       await ctx.writer.chunk({
         _id: chunkDocId(ctx.sessionId, byteStart),
         type: "chunk",
@@ -246,11 +256,12 @@ const flushTranscriptChunk: Handler = async (ctx) => {
         cwd: ctx.cwd,
         schema_version: withContent ? 2 : 1,
         source: "live",
+        token_usage: counted.tokenUsage,
         ...(entries ? { entries } : {}),
       });
       advance = byteEnd;
     }
-    cs.save({ offset: advance, lastFlushMs: now });
+    cs.save({ offset: advance, lastFlushMs: now, tokenCarry: carry });
   } finally {
     // Only the lock goes, SessionEnd included: the offset is what a resume of this
     // session continues from (see seedSessionStart).

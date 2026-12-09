@@ -91,6 +91,25 @@ describe("reconcileOne", () => {
     expect(written).toEqual(["summary:s-1"]);
   });
 
+  test("without an S3 transcript, writes the token count the chunks add up to", async () => {
+    setWebapiUrl("http://webapi.test");
+    globalThis.fetch = (async () => new Response("", { status: 404 })) as unknown as typeof fetch;
+    const docs: { token_usage?: { total: number } }[] = [];
+    const { o } = opts({
+      sink: { putSummary: async (d: (typeof docs)[number]) => void docs.push(d) },
+    });
+    const tokenUsage = {
+      input: 1,
+      output: 2,
+      cacheCreation: 3,
+      cacheRead: 4,
+      total: 10,
+      messages: 2,
+    };
+    expect((await reconcileOne({ ...S, tokenUsage }, o)).tokens).toBe(true);
+    expect(docs[0]?.token_usage).toEqual(tokenUsage);
+  });
+
   test("a store that can't answer fails the session rather than dropping its tokens", async () => {
     setWebapiUrl("http://webapi.test");
     globalThis.fetch = (async () => new Response("", { status: 500 })) as unknown as typeof fetch;

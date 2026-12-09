@@ -4,7 +4,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { scanTranscript } from "../index";
-import { SESSION_INDEX_DESIGN, sessionValuesInOrder } from "./session-index";
+import { chunkTokenUsage, SESSION_INDEX_DESIGN, sessionValuesInOrder } from "./session-index";
 
 type Fn = (...args: any[]) => any;
 const view = SESSION_INDEX_DESIGN.views.aggregate as { map: string; reduce: string };
@@ -157,5 +157,51 @@ describe("session_index/aggregate models ignore the context suffix (#296 review)
     );
     expect(sessionValuesInOrder(agg.models)).toEqual([]);
     expect(agg.model).toBe("");
+  });
+});
+
+describe("aggregate: chunk token sums (v12)", () => {
+  const chunk = (tokens?: Record<string, number>) => ({
+    session_id: "s",
+    type: "chunk",
+    byte_end: 10,
+    ...(tokens ? { token_usage: tokens } : {}),
+  });
+  const t = (total: number) => ({
+    input: total,
+    output: 0,
+    cacheCreation: 0,
+    cacheRead: 0,
+    total,
+    messages: 1,
+  });
+
+  test("sums every chunk's tokens, however the reduce is grouped", () => {
+    const values = mapAll([chunk(t(5)), chunk(t(7)), chunk(t(11)), doc("2026-01-01T00:00:01Z")]);
+    const flat = reduce(null, values, false);
+    const grouped = reduce(
+      null,
+      [reduce(null, values.slice(0, 2), false), reduce(null, values.slice(2), false)],
+      true,
+    );
+    for (const row of [flat, grouped]) {
+      expect(row.chunks).toBe(3);
+      expect(row.tokenChunks).toBe(3);
+      expect(chunkTokenUsage(row)?.total).toBe(23);
+      expect(chunkTokenUsage(row)?.messages).toBe(3);
+    }
+  });
+
+  test("reports no total when any chunk predates token counts", () => {
+    const row = reduce(null, mapAll([chunk(t(5)), chunk()]), false);
+    expect(row.chunks).toBe(2);
+    expect(row.tokenChunks).toBe(1);
+    expect(chunkTokenUsage(row)).toBeUndefined();
+  });
+
+  test("reports no total for a session without chunks", () => {
+    expect(
+      chunkTokenUsage(reduce(null, mapAll([doc("2026-01-01T00:00:01Z")]), false)),
+    ).toBeUndefined();
   });
 });

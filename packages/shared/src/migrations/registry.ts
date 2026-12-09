@@ -256,6 +256,25 @@ const sessionIndexModelsAndDirs: Migration = {
   },
 };
 
+/**
+ * v12 — redeploy `_design/session_index` so `aggregate` sums the `token_usage` each
+ * chunk now carries (`chunks`, `tokenChunks`, `chunkTokens`): a running session, or one
+ * finalised without its transcript, then has a token count before (or without) a
+ * summary that holds one. View-only and additive; `down` leaves the fields in place.
+ */
+const sessionIndexChunkTokens: Migration = {
+  id: 12,
+  name: "session-index-chunk-tokens",
+  async up(ctx) {
+    ctx.log(`~ ${SESSION_INDEX_DESIGN._id} (sum chunk token usage)`);
+    const { _rev, ...body } = SESSION_INDEX_DESIGN;
+    await ctx.putDoc(SESSION_INDEX_DESIGN._id, body as Record<string, unknown>);
+  },
+  async down(ctx) {
+    ctx.log(`~ ${SESSION_INDEX_DESIGN._id} (chunk token sums left in place — additive)`);
+  },
+};
+
 /** All migrations, ascending by id. `latestVersion` is the last entry's id. */
 export const MIGRATIONS: Migration[] = [
   initialSchema,
@@ -269,6 +288,7 @@ export const MIGRATIONS: Migration[] = [
   sessionIndexEventTimes,
   sessionIndexDeterministic,
   sessionIndexModelsAndDirs,
+  sessionIndexChunkTokens,
 ];
 
 /** The highest migration id in the registry (the target for `up` with no `--to`). */

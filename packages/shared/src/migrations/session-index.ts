@@ -44,7 +44,20 @@ const AGGREGATE_MAP = `function (doc) {
       first: "", last: "", model: "", cwd: "", hostname: "",
       modelAt: "", cwdAt: "", hostnameAt: "", summary: null,
       chunkEntries: doc.entries ? doc.entries.length : 0,
-      chunkBytes: doc.byte_end || 0
+      chunkBytes: doc.byte_end || 0,
+      // The tokens this chunk adds (v12). Counted per chunk so the session's total is
+      // known before its summary; \`tokenChunks\` lets the reader tell a complete sum
+      // from one that is missing the chunks written before chunks carried tokens.
+      chunks: 1,
+      tokenChunks: doc.token_usage ? 1 : 0,
+      chunkTokens: doc.token_usage ? {
+        input: doc.token_usage.input || 0,
+        output: doc.token_usage.output || 0,
+        cacheCreation: doc.token_usage.cacheCreation || 0,
+        cacheRead: doc.token_usage.cacheRead || 0,
+        total: doc.token_usage.total || 0,
+        messages: doc.token_usage.messages || 0
+      } : null
     });
     return;
   }
@@ -116,12 +129,16 @@ const AGGREGATE_MAP = `function (doc) {
       source: doc.source || ""
     } : null,
     chunkEntries: 0,
-    chunkBytes: 0
+    chunkBytes: 0,
+    chunks: 0,
+    tokenChunks: 0,
+    chunkTokens: null
   });
 }`;
 
 const AGGREGATE_REDUCE = `function (keys, values, rereduce) {
-  var acc = { ended:0, events:0, prompts:0, errors:0, started:0, tools:{}, models:{}, cwds:{}, addedDirs:{}, first:"", last:"", model:"", cwd:"", hostname:"", modelAt:"", cwdAt:"", hostnameAt:"", summary:null, chunkEntries:0, chunkBytes:0 };
+  var acc = { ended:0, events:0, prompts:0, errors:0, started:0, tools:{}, models:{}, cwds:{}, addedDirs:{}, first:"", last:"", model:"", cwd:"", hostname:"", modelAt:"", cwdAt:"", hostnameAt:"", summary:null, chunkEntries:0, chunkBytes:0, chunks:0, tokenChunks:0, chunkTokens:null };
+  var tokenFields = ["input", "output", "cacheCreation", "cacheRead", "total", "messages"];
   // Keep the earliest-stamped value; an unstamped one sorts last, ties go to the smaller value.
   function earliest(v, f) {
     var val = v[f];
@@ -140,6 +157,12 @@ const AGGREGATE_REDUCE = `function (keys, values, rereduce) {
     if (!v) continue;
     acc.chunkEntries += v.chunkEntries || 0;
     if ((v.chunkBytes || 0) > acc.chunkBytes) acc.chunkBytes = v.chunkBytes;
+    acc.chunks += v.chunks || 0;
+    acc.tokenChunks += v.tokenChunks || 0;
+    if (v.chunkTokens) {
+      if (!acc.chunkTokens) acc.chunkTokens = { input:0, output:0, cacheCreation:0, cacheRead:0, total:0, messages:0 };
+      for (var f = 0; f < tokenFields.length; f++) acc.chunkTokens[tokenFields[f]] += v.chunkTokens[tokenFields[f]] || 0;
+    }
     acc.ended += v.ended || 0;
     acc.events += v.events || 0;
     acc.prompts += v.prompts || 0;
@@ -240,6 +263,31 @@ export interface SessionAggregate {
   chunkEntries: number;
   /** Highest `byte_end` across the session's chunks — how far chunk coverage reaches. */
   chunkBytes: number;
+  /** How many chunk docs the session has, and how many of them carry `token_usage` (v12). */
+  chunks?: number;
+  tokenChunks?: number;
+  /** The sum of the chunks' `token_usage`, or null when none carries one (v12). */
+  chunkTokens?: {
+    input: number;
+    output: number;
+    cacheCreation: number;
+    cacheRead: number;
+    total: number;
+    messages: number;
+  } | null;
+}
+
+/**
+ * The session's token usage as its chunks add it up, or undefined unless every chunk
+ * carries a count: a sum that skipped the chunks written before chunks counted tokens
+ * would read as a real, smaller total.
+ */
+export function chunkTokenUsage(
+  agg: SessionAggregate,
+): SessionAggregate["chunkTokens"] | undefined {
+  const chunks = agg.chunks ?? 0;
+  if (chunks === 0 || agg.tokenChunks !== chunks || !agg.chunkTokens) return undefined;
+  return agg.chunkTokens;
 }
 
 /** A first-seen map (`SessionAggregate.models` …) as a list, earliest first. */

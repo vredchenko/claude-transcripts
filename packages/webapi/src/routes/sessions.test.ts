@@ -195,6 +195,42 @@ describe("GET /sessions?status=", () => {
     });
   });
 
+  test("a session without summary tokens reports what its chunks add up to", async () => {
+    const tokens = { input: 1, output: 2, cacheCreation: 3, cacheRead: 4, total: 10, messages: 2 };
+    const counted = { chunks: 2, tokenChunks: 2, chunkTokens: tokens };
+    const app2 = sessionRoutes({
+      ...ctx,
+      sessionIndex: {
+        ready: true,
+        rows: () => [
+          { key: "live", value: { ...agg(ago(1)), ...counted } },
+          { key: "partial", value: { ...agg(ago(1)), ...counted, tokenChunks: 1 } },
+          { key: "reconciled", value: { ...reconciled(5, 5), ...counted } },
+          {
+            key: "summarised",
+            value: {
+              ...agg(ago(100), {
+                event_count: 3,
+                timestamp: ago(100),
+                token_usage: { ...tokens, total: 99 },
+              }),
+              ...counted,
+            },
+          },
+        ],
+      },
+    } as unknown as AppContext);
+    const res = await app2.fetch(new Request("http://localhost/sessions"));
+    const body = (await res.json()) as any;
+    const by = Object.fromEntries(body.sessions.map((s: any) => [s.sessionId, s]));
+    expect(by.live.tokenUsage).toEqual(tokens);
+    // A chunk written before chunks counted tokens: no total rather than a short one.
+    expect(by.partial.tokenUsage).toBeUndefined();
+    expect(by.reconciled.tokenUsage).toEqual(tokens);
+    // The summary's own figures win.
+    expect(by.summarised.tokenUsage.total).toBe(99);
+  });
+
   test("rejects a status that doesn't exist", async () => {
     const res = await app.fetch(new Request("http://localhost/sessions?status=crashed"));
     expect(res.status).toBe(400);

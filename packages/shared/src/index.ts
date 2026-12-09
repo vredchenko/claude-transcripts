@@ -154,6 +154,84 @@ export function sumTranscriptTokens(jsonl: string): TokenUsage {
   return scanTranscript(jsonl).tokenUsage;
 }
 
+/**
+ * What a chunked count carries from one slice of a transcript to the next: the usage
+ * already counted for the most recent message ids, so a message whose snapshots straddle
+ * a slice boundary is counted once. JSON-safe, so the hook can keep it in its chunk state.
+ */
+export interface TokenCarry {
+  /** `[message id, the heaviest usage counted for it]`, oldest first. */
+  recent: [string, [number, number, number, number]][];
+}
+
+/** How many message ids a carry remembers. Snapshots of one message are adjacent lines. */
+const TOKEN_CARRY_IDS = 32;
+
+export const EMPTY_TOKEN_CARRY: TokenCarry = { recent: [] };
+
+/**
+ * The tokens one slice of a transcript adds to the session's total, for a transcript
+ * written in slices (the hook's mid-flight chunks, or backfill's chunk docs).
+ *
+ * Counts what `scanTranscript` counts over the whole file, a slice at a time: each
+ * message's heaviest usage, once. A snapshot heavier than the one already counted for
+ * its id adds the difference; a lighter or equal one adds nothing. The sum of every
+ * slice's figures is then the whole transcript's, provided a message's snapshots fall
+ * within `TOKEN_CARRY_IDS` messages of each other, which in a Claude Code transcript
+ * they do. Deterministic in `(jsonl, carry)`, so re-writing a slice from the same
+ * starting carry writes the same figures.
+ */
+export function countSliceTokens(
+  jsonl: string,
+  carry: TokenCarry = EMPTY_TOKEN_CARRY,
+): { tokenUsage: TokenUsage; carry: TokenCarry } {
+  const recent = new Map(carry.recent.map(([id, u]) => [id, [...u] as typeof u]));
+  const acc: TokenUsage = {
+    input: 0,
+    output: 0,
+    cacheCreation: 0,
+    cacheRead: 0,
+    total: 0,
+    messages: 0,
+  };
+  for (const line of jsonl.split("\n")) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    let doc: any;
+    try {
+      doc = JSON.parse(trimmed);
+    } catch {
+      continue;
+    }
+    const usage: UsageBlock | undefined = doc?.message?.usage;
+    if (!usage) continue;
+    const next: [number, number, number, number] = [
+      usage.input_tokens || 0,
+      usage.output_tokens || 0,
+      usage.cache_creation_input_tokens || 0,
+      usage.cache_read_input_tokens || 0,
+    ];
+    const id: string | undefined = doc.message?.id;
+    const prev = id ? recent.get(id) : undefined;
+    const weight = (u: number[]) => u.reduce((a, b) => a + b, 0);
+    if (prev && weight(next) <= weight(prev)) continue;
+    const base = prev ?? [0, 0, 0, 0];
+    acc.input += next[0] - base[0];
+    acc.output += next[1] - base[1];
+    acc.cacheCreation += next[2] - base[2];
+    acc.cacheRead += next[3] - base[3];
+    if (!prev) acc.messages += 1;
+    // An id-less usage is its own message, as in `scanTranscript`; nothing to remember.
+    if (id) {
+      recent.delete(id);
+      recent.set(id, next);
+    }
+  }
+  acc.total = acc.input + acc.output + acc.cacheCreation + acc.cacheRead;
+  const kept = [...recent.entries()].slice(-TOKEN_CARRY_IDS);
+  return { tokenUsage: acc, carry: { recent: kept } };
+}
+
 /** Every main-chain model of a transcript, in order of first use (see `scanTranscript`). */
 export function transcriptModels(jsonl: string): string[] {
   return scanTranscript(jsonl).models;

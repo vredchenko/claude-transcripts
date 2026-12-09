@@ -101,6 +101,9 @@ export const ChunkDocSchema = z
     cwd: z.string(),
     schema_version: z.number(),
     entries: z.array(ChunkEntrySchema).optional(),
+    // The tokens this chunk adds to the session's total (`countSliceTokens`), so a
+    // session has a token count before its summary. Absent on chunks written before it.
+    token_usage: TokenUsageSchema.optional(),
   })
   .passthrough();
 

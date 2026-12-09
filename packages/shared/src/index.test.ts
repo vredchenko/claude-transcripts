@@ -1,7 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it, test } from "bun:test";
 import {
   baseModelId,
   chunkDocId,
+  countSliceTokens,
+  EMPTY_TOKEN_CARRY,
   scanTranscript,
   sliceIntoChunks,
   sumTranscriptTokens,
@@ -110,5 +112,63 @@ describe("scanTranscript", () => {
     expect(baseModelId(`${hostile}]`)).toBe("[".repeat(199_999));
     expect(baseModelId(hostile)).toBe(hostile);
     expect(performance.now() - t).toBeLessThan(100);
+  });
+});
+
+describe("countSliceTokens", () => {
+  const line = (id: string | undefined, input: number, output: number) =>
+    JSON.stringify({
+      type: "assistant",
+      message: { ...(id ? { id } : {}), usage: { input_tokens: input, output_tokens: output } },
+    });
+  // Snapshots of one message grow; a later message; an id-less usage; junk.
+  const lines = [
+    line("m1", 10, 1),
+    line("m1", 10, 5),
+    line("m1", 10, 9),
+    line("m2", 20, 2),
+    "not json",
+    line(undefined, 3, 3),
+    line("m2", 20, 7),
+    line("m3", 30, 3),
+  ];
+  const whole = lines.join("\n");
+
+  it("over one slice, counts what sumTranscriptTokens counts", () => {
+    const { tokenUsage } = countSliceTokens(whole);
+    expect(tokenUsage).toEqual(sumTranscriptTokens(whole));
+  });
+
+  it("split at every boundary, the slices add up to the whole", () => {
+    const expected = sumTranscriptTokens(whole);
+    for (let cut = 1; cut < lines.length; cut++) {
+      const a = countSliceTokens(lines.slice(0, cut).join("\n"), EMPTY_TOKEN_CARRY);
+      const b = countSliceTokens(lines.slice(cut).join("\n"), a.carry);
+      const sum = {
+        input: a.tokenUsage.input + b.tokenUsage.input,
+        output: a.tokenUsage.output + b.tokenUsage.output,
+        total: a.tokenUsage.total + b.tokenUsage.total,
+        messages: a.tokenUsage.messages + b.tokenUsage.messages,
+      };
+      expect(sum).toEqual({
+        input: expected.input,
+        output: expected.output,
+        total: expected.total,
+        messages: expected.messages,
+      });
+    }
+  });
+
+  it("is deterministic in its slice and carry", () => {
+    const a = countSliceTokens(lines.slice(0, 2).join("\n"));
+    const rest = lines.slice(2).join("\n");
+    expect(countSliceTokens(rest, a.carry)).toEqual(countSliceTokens(rest, a.carry));
+  });
+
+  it("survives a JSON round trip of its carry", () => {
+    const a = countSliceTokens(lines.slice(0, 3).join("\n"));
+    const carry = JSON.parse(JSON.stringify(a.carry));
+    const rest = lines.slice(3).join("\n");
+    expect(countSliceTokens(rest, carry)).toEqual(countSliceTokens(rest, a.carry));
   });
 });
