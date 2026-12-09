@@ -6,18 +6,19 @@
  * placeholders rather than left out, so the panel's shape is the one it will have
  * once they arrive and nobody wonders whether they were forgotten.
  */
-import { Box, Button, Chip, Stack, Tooltip, Typography } from "@mui/material";
-import { useNavigate } from "@tanstack/react-router";
-import type { ReactNode } from "react";
-import type { SessionSummary } from "../../api/generated";
+
 import {
   durationSplitLabel,
   formatBytes,
   formatCount,
   formatTimestamp,
+  MONO,
   statusTime,
-} from "../../format";
-import { MONO } from "../../theme";
+} from "@claude-transcripts/ui";
+import { Box, Button, Chip, Stack, Tooltip, Typography } from "@mui/material";
+import { useNavigate } from "@tanstack/react-router";
+import type { ReactNode } from "react";
+import type { SessionSummary } from "../../api/generated";
 
 /** What a not-yet-served field says, and why. */
 const NOT_SERVED = "Not recorded yet";

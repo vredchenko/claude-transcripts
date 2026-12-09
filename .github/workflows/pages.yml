@@ -1,6 +1,7 @@
 name: pages
 # Build and deploy the public project website to GitHub Pages: the static landing
-# page in `site/` plus the technical docs rendered from `docs/*.md` into `/docs`.
+# page in `site/`, the technical docs rendered from `docs/*.md` into `/docs`, and the
+# UI library's Storybook (packages/ui) into `/storybook`.
 # Uses the built-in GITHUB_TOKEN.
 on:
   push:
@@ -13,24 +14,37 @@ on:
       - "docs/**"
       - "brand/**" # build-docs.ts takes the docs header mark + favicons from brand/
       - "scripts/build-docs.ts"
+      - "packages/ui/**" # the Storybook under /storybook
+      - "packages/shared/**" # imported by packages/ui
+      - "bun.lock" # Storybook's own dependencies
+      - ".github/workflows/pages.yml"
+  # A PR that touches the site builds it (the `github-pages` artifact is the whole site,
+  # downloadable from the run) but does not deploy.
+  pull_request:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "docs/**"
+      - "brand/**" # build-docs.ts takes the docs header mark + favicons from brand/
+      - "scripts/build-docs.ts"
+      - "packages/ui/**" # the Storybook under /storybook
+      - "packages/shared/**" # imported by packages/ui
+      - "bun.lock" # Storybook's own dependencies
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
+# Only the deploy job writes to Pages; it gets its own permissions below.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
-# Allow one concurrent deployment; don't cancel an in-progress production deploy.
+# One deployment at a time, never cancelled mid-deploy. A PR's build runs in its own
+# group, so it neither waits for a deploy nor holds one up, and a new push supersedes it.
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.ref) || 'pages' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -39,20 +53,36 @@ jobs:
         with:
           bun-version: latest
 
-      - name: Assemble site (landing + rendered docs)
+      - run: bun install --frozen-lockfile
+
+      - name: Assemble site (landing + rendered docs + Storybook)
         run: |
           set -euo pipefail
           rm -rf _site
           mkdir -p _site
           cp -r site/. _site/
-          # Render docs/*.md straight into the published /docs (dependency-free; no install).
+          # Render docs/*.md straight into the published /docs.
           bun run scripts/build-docs.ts --out _site/docs
-
-      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+          # The UI library's Storybook, at /storybook/ (built with relative asset paths).
+          bun run build:storybook
+          cp -r packages/ui/storybook-static _site/storybook
 
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: _site
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
       - id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

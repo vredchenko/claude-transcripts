@@ -1,3 +1,4 @@
+import { theme } from "@claude-transcripts/ui";
 import { CssBaseline, ThemeProvider } from "@mui/material";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { RouterProvider } from "@tanstack/react-router";
@@ -5,7 +6,6 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { shouldRetry } from "./api/http";
 import { router } from "./router";
-import { theme } from "./theme";
 
 const queryClient = new QueryClient({
   defaultOptions: {

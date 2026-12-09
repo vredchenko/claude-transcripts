@@ -1,0 +1,41 @@
+# @claude-transcripts/ui
+
+Claude Transcripts' UI library: the theme, the presentational components and the pure
+helpers they draw with. The webui imports it; nothing here fetches data, routes or
+knows about the API client ([ADR 0039](../../docs/design/decisions/0039-ui-library-with-storybook.md)).
+
+```bash
+bun run storybook        # from the repo root: http://127.0.0.1:7659
+bun run build:storybook  # → packages/ui/storybook-static/
+```
+
+The published copy is under `/storybook/` on the project site, built by `pages.yml`
+from `main`. A PR that touches this package gets the built Storybook as an artifact
+(`storybook.yml`).
+
+## Rules
+
+- **Props in, pixels out.** A component takes everything it shows as props. If it
+  needs data, the webui fetches it and passes it down. `src/boundary.test.ts` fails on
+  an import from the app, TanStack Router or Query, or the generated API client.
+- **The library's own types.** Shapes a component takes are declared in `src/types.ts`,
+  structurally, so the API's objects pass straight in.
+- **A story per state.** Every component has `Component.stories.tsx` beside it. When
+  you change a component, add or update the story for the state you changed: running
+  and ended, with and without data, long text, hostile input. Stories render in the
+  app's one theme (dark Gruvbox).
+- **Colours from the theme.** Use palette tokens, not hex values, and not theme paths
+  in a `color` prop (the webui's `theme-color-props.test.ts` checks this package too).
+
+## Code
+
+| Path (`src/`) | Holds |
+|---------------|-------|
+| `theme.ts` | The one MUI theme and its fonts. |
+| `types.ts` | The data shapes components take. |
+| `format.ts`, `activity.ts`, `daylight.ts` | Pure display helpers: times, durations, counts, active spans, daylight. |
+| `components/` | Components, each with its stories. |
+| `Introduction.mdx` | The Storybook landing page. |
+| `index.ts` | The package's exports. |
+
+`.storybook/` configures Storybook: the framework, the theme decorator, dark docs pages.

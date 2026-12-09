@@ -8,9 +8,9 @@
  */
 import { Box, type SxProps, type Theme } from "@mui/material";
 import type { ReactNode } from "react";
-import { segmentsIn, sessionSpans } from "../../activity";
-import type { SessionSummary } from "../../api/generated";
-import { durationSplit } from "../../format";
+import { segmentsIn, sessionSpans } from "../activity";
+import { durationSplit } from "../format";
+import type { ActivitySession } from "../types";
 
 /** Stable colour per project via golden-angle-stepped hue hash. */
 function projectHue(cwd: string | undefined): number {
@@ -31,7 +31,7 @@ export function ActivityStrip({
   children,
   sx,
 }: {
-  session: SessionSummary;
+  session: ActivitySession;
   /** The stretch the strip covers, epoch ms: a day's slice of the session, or all of it. */
   from: number;
   to: number;

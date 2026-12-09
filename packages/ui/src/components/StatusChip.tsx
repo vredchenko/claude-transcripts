@@ -1,6 +1,6 @@
 import { Box, Stack, Tooltip, Typography } from "@mui/material";
-import type { SessionStatus } from "../api/generated";
 import { clockTime, formatTimestamp, type StatusTime } from "../format";
+import type { SessionStatus } from "../types";
 
 /**
  * Human labels for the derived lifecycle. `incomplete` reads as "abandoned" — a

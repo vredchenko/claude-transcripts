@@ -13,6 +13,10 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 ```
 
 - **Stack:** React 19, Vite 8, MUI 9, TanStack Router and TanStack Query.
+- **Components:** the ones that only draw live in the UI library,
+  [`@claude-transcripts/ui`](../ui/README.md), with their stories. Build or change one
+  there, in Storybook (`bun run storybook`), then use it here. This package keeps what
+  fetches, routes or holds app state.
 - **API client:** **generated** from the webapi OpenAPI spec into
   `src/api/generated.ts` (orval, `bun run gen:clients`), not hand-written. The lone
   exception is `src/api/blueprint.ts` (`GET /api/blueprint`, a non-OpenAPI route).
@@ -22,20 +26,20 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | Path (`src/`) | Holds |
 |---------------|-------|
 | `main.tsx`, `router.tsx` | Root: Query client (30 s `staleTime`, no refetch on focus, `retry: 1`), the theme, code-based router with basepath `/app`. Each route validates its own query-string state and falls back to defaults. |
-| `theme.ts` | The one (dark) MUI theme; components use semantic palette tokens. |
 | `nav-menus.ts` | The header menus and a session's data links, projected from `/api/blueprint`. |
 | `api/generated.ts` | orval output: types, fetchers, query-key helpers, React Query hooks. Never edit; `bun run gen:clients`. |
 | `api/http.ts` | The orval mutator: same-origin requests, unwraps the body, throws `ApiRequestError` on non-2xx. |
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
-| `components/` | UI; `components/sessions/` holds the list and calendar. |
+| `components/` | Components tied to the app's data and routes; `components/sessions/` holds the list and calendar. The theme and drawing-only components are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Input parsing, `>` commands, recent searches, saved filters. |
 | `hooks/` | Infinite paging for the list and transcript, and the scroll sentinel. |
 
 `dev/` (beside `src/`) finds the webapi to proxy to.
 
-Logic worth testing lives in pure modules: `format.ts`, `search-query.ts`,
-`sessions-view.ts`, `transcript-entry.ts`, `transcript-timeline.ts`, `omnibox/parse.ts`.
+Logic worth testing lives in pure modules: `search-query.ts`,
+`sessions-view.ts`, `transcript-entry.ts`, `transcript-timeline.ts`, `omnibox/parse.ts` (and, in the UI
+library, `format.ts`, `activity.ts`, `daylight.ts`).
 
 When passing `queryKey` explicitly, use the generated helpers
 (`getListSessionsQueryKey(params)`); a hand-made key splits the cache. orval generates

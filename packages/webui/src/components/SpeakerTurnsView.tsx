@@ -1,10 +1,16 @@
+import {
+  EmptyState,
+  ErrorState,
+  formatCount,
+  formatTimestamp,
+  Loading,
+  MONO,
+  roleLabel,
+  TermHighlight,
+} from "@claude-transcripts/ui";
 import { Box, Button, Chip, Stack, Typography, useTheme } from "@mui/material";
 import { Link } from "@tanstack/react-router";
 import { type SpeakerRole, useGetSessionTurns } from "../api/generated";
-import { formatCount, formatTimestamp, roleLabel } from "../format";
-import { MONO } from "../theme";
-import { TermHighlight } from "./HighlightedText";
-import { EmptyState, ErrorState, Loading } from "./states";
 
 /**
  * Speaker-split reader — one side of a session's conversation, from the

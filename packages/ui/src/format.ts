@@ -266,3 +266,10 @@ export function wallClockMs(
   const start = Date.parse(s.startTimestamp ?? s.timestamp);
   return Number.isNaN(start) ? s.durationMs : Math.max(0, now - start);
 }
+
+/** Local midnight starting the day that contains `ms`. */
+export function startOfDay(ms: number): number {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+}

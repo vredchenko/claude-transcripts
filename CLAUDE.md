@@ -113,6 +113,10 @@ Two kinds of components:
      **I/O gateway** (exceptions under Key invariants);
      read-only `/api/couch` + `/api/s3` proxies; serves the SPA in prod.
    - `@claude-transcripts/webui` — React + Vite + MUI SPA. Optional interface.
+   - `@claude-transcripts/ui` — the **UI library** the webui is built from: theme,
+     drawing-only components, display helpers. Developed and documented in
+     **Storybook** (`bun run storybook`, published at the project site's `/storybook/`).
+     Private, not on npm.
    - `@claude-transcripts/cli` — Bun + Ink. User-facing tool + admin utility, and
      **the writer** (`hook run`, `src/hook/`). Commands: `CLI_SPEC`.
 2. **The hook plugin** (`hooks/`) — the Claude Code plugin: a thin shim that pipes each
@@ -176,6 +180,13 @@ There is no `tools/` dir.
   Schema/view changes go through the self-built **migrations** (not ad-hoc scripts).
 - **CouchDB doc schemas are defined in code**, once, in `@claude-transcripts/shared/docs`
   (zod), and validated at the webapi on write; the CLI's doc types derive from them.
+- **UI components are built in the library, in Storybook**
+  ([ADR 0039](docs/design/decisions/0039-ui-library-with-storybook.md)). A component
+  that only draws belongs in `packages/ui` with a `*.stories.tsx` beside it, one story
+  per state. Before changing or adding webui UI, look there first: reuse or extend a
+  library component, and check the change in Storybook as well as in the app. The
+  library never imports the app, its router, its data layer or the generated client
+  (`boundary.test.ts`); it takes plain props, typed in `packages/ui/src/types.ts`.
 - **One writer.** The CLI (`packages/cli/src/hook/`) is the hook; `hooks/` is a thin
   plugin shim that pipes the payload to `claude-transcripts hook run`. There is no
   second copy of `sumTranscriptTokens` or the chunking helpers to keep in step — don't

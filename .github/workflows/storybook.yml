@@ -1,0 +1,42 @@
+name: storybook
+# Build the UI library's Storybook (packages/ui) and keep it as an artifact, so a PR
+# that changes a component can be reviewed by opening the stories it changed. The
+# published copy is built by pages.yml from main, under the project site's /storybook/,
+# so this runs on PRs only.
+on:
+  pull_request:
+    branches: [main]
+    # What the Storybook is built from. The webui is not listed: it consumes the
+    # library and cannot change what the stories render.
+    paths:
+      - "packages/ui/**"
+      - "packages/shared/**" # the library imports it (highlighting, shared types)
+      - "package.json"
+      - "bun.lock"
+      - ".github/workflows/storybook.yml"
+  workflow_dispatch:
+
+# Read-only: nothing here pushes, comments or publishes.
+permissions:
+  contents: read
+
+concurrency:
+  group: storybook-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: latest
+      - run: bun install --frozen-lockfile
+      - name: Build Storybook
+        run: bun run build:storybook
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: storybook
+          path: packages/ui/storybook-static
+          retention-days: 14

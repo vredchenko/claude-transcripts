@@ -15,8 +15,8 @@ import {
   sessionToHtml,
   sessionToMarkdown,
 } from "@claude-transcripts/shared";
+import { statusTime } from "@claude-transcripts/ui";
 import { getSessionTranscript, type SessionSummary, type TranscriptEntry } from "./api/generated";
-import { statusTime } from "./format";
 
 /** Entries per request. Large, since the whole transcript is wanted anyway. */
 const EXPORT_PAGE_SIZE = 1000;

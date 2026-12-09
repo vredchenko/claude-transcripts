@@ -6,6 +6,18 @@
  * groups. Honest counts: when `totals.sessions === 0` but turns exist, the count
  * of distinct session IDs from turns is used instead.
  */
+
+import {
+  EmptyState,
+  formatCount,
+  formatTimestamp,
+  Loading,
+  MarkedSnippet,
+  MONO,
+  modelsLabel,
+  projectName,
+  roleLabel,
+} from "@claude-transcripts/ui";
 import {
   Box,
   Chip,
@@ -23,9 +35,6 @@ import {
 import { Link, useNavigate, useSearch as useRouterSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { getSearchQueryKey, type TurnHit, useSearch } from "../api/generated";
-import { MarkedSnippet } from "../components/HighlightedText";
-import { EmptyState, Loading } from "../components/states";
-import { formatCount, formatTimestamp, modelsLabel, projectName, roleLabel } from "../format";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   type FilterKey,
@@ -35,7 +44,6 @@ import {
   type SearchRouteSearch,
   toSearchParams,
 } from "../search-query";
-import { MONO } from "../theme";
 
 export type { SearchRouteSearch };
 

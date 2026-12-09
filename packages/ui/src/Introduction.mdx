@@ -1,0 +1,18 @@
+import { Meta } from "@storybook/addon-docs/blocks";
+
+<Meta title="Introduction" />
+
+# Claude Transcripts UI
+
+The components, theme and display helpers the Claude Transcripts web UI is built from,
+in the package `@claude-transcripts/ui` (`packages/ui`).
+
+- **They draw; they never fetch.** Every component renders from its props, so each one
+  can be shown here on its own. Data loading, routing and the API client stay in the
+  web UI (`packages/webui`).
+- **One theme.** The app is dark, in the Gruvbox palette; every story renders inside it.
+- **A story per state.** Each story is one state worth seeing: live and ended, with and
+  without data, a long label, hostile input. When you change a component, add the
+  state you changed.
+
+Run it locally with `bun run storybook` (port 7659).
