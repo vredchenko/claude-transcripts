@@ -18,6 +18,8 @@ import {
   Collapse,
   IconButton,
   Stack,
+  type SxProps,
+  type Theme,
   Tooltip,
   Typography,
   useTheme,
@@ -50,15 +52,23 @@ import { SessionRowDetails } from "./SessionRowDetails";
  * as wide as their sub-columns and no wider; Project · Host takes all the slack, since
  * it is the one cell whose text gets cut off.
  */
-const GRID_TEMPLATE = "280px minmax(160px, 1fr) 232px 156px";
+const GRID_TEMPLATE = "280px minmax(110px, 1fr) 216px 156px";
 
 /** Sub-columns of the When cell: start → end on top; status, total, active below. */
 const WHEN_TOP = "128px 14px 128px";
 const WHEN_BOTTOM = "92px 68px 68px";
 /** Sub-columns of the Activity cell's figures: turns, tools, tokens, errors. */
-const ACTIVITY_FIGURES = "56px 56px 64px 56px";
+const ACTIVITY_FIGURES = "56px 56px 64px 40px";
 
 const FIGURE_SX = { fontFamily: MONO, fontSize: 12 } as const;
+
+/**
+ * Below this width the Project · Host cell drops the working directory and moves the
+ * host onto its line, where it has the cell's whole width instead of what the project
+ * name leaves. The directory is still the project name's tooltip.
+ */
+const NARROW = "@media (max-width: 1099.95px)";
+const WIDE = "@media (min-width: 1100px)";
 
 /**
  * Failed tool calls/**
@@ -80,6 +90,17 @@ function ErrorCount({ sessionId, count }: { sessionId: string; count: number }) 
           {formatCount(count)}
         </Box>
       </Link>
+    </Tooltip>
+  );
+}
+
+/** "@ host", truncated, with the full name in a tooltip. */
+function HostLabel({ hostname, sx }: { hostname: string; sx?: SxProps<Theme> }) {
+  return (
+    <Tooltip title={`Host: ${hostname}`}>
+      <Typography variant="caption" color="textSecondary" noWrap sx={sx}>
+        @ {hostname}
+      </Typography>
     </Tooltip>
   );
 }
@@ -324,27 +345,29 @@ function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
         >
           <WhenCell s={s} now={now} />
 
-          {/* Project + host + cwd */}
+          {/* Project + host + cwd; below 1100px, project over host */}
           <Box sx={{ minWidth: 0 }}>
             <Stack direction="row" spacing={1} sx={{ alignItems: "baseline", minWidth: 0 }}>
-              <Typography
-                variant="body2"
-                noWrap
-                sx={{
-                  fontWeight: 600,
-                  color: theme.palette.primary.main,
-                  flexShrink: 0,
-                  maxWidth: "70%",
-                }}
-              >
-                {projectName(s.cwd)}
-              </Typography>
+              <Tooltip title={s.cwd}>
+                <Typography
+                  variant="body2"
+                  noWrap
+                  sx={{
+                    fontWeight: 600,
+                    color: theme.palette.primary.main,
+                    flexShrink: 0,
+                    maxWidth: "70%",
+                    [NARROW]: { maxWidth: "100%", flexShrink: 1 },
+                  }}
+                >
+                  {projectName(s.cwd)}
+                </Typography>
+              </Tooltip>
               {s.hostname && (
-                <Tooltip title={`Host: ${s.hostname}`}>
-                  <Typography variant="caption" color="textSecondary" noWrap sx={{ minWidth: 0 }}>
-                    @ {s.hostname}
-                  </Typography>
-                </Tooltip>
+                <HostLabel
+                  hostname={s.hostname}
+                  sx={{ minWidth: 0, [NARROW]: { display: "none" } }}
+                />
               )}
             </Stack>
             <Tooltip title={s.cwd}>
@@ -358,11 +381,18 @@ function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
                   display: "block",
+                  [NARROW]: { display: "none" },
                 }}
               >
                 {s.cwd}
               </Typography>
             </Tooltip>
+            {s.hostname && (
+              <HostLabel
+                hostname={s.hostname}
+                sx={{ display: "block", minWidth: 0, [WIDE]: { display: "none" } }}
+              />
+            )}
           </Box>
 
           <ActivityCell s={s} />

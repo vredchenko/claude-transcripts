@@ -17,7 +17,8 @@ The start page lists every recorded session, in one of two views chosen in the U
   - **When**: start → end (for a live or abandoned session, the end is its last write,
     dimmed), then its status, total (wall-clock) and active time, and a strip of when
     it was active, drawn as in the calendar;
-  - **Project · Host**: the project, its host and the full working directory;
+  - **Project · Host**: the project, its host and the full working directory (on a
+    narrower window the directory is left out and is the project name's tooltip);
   - **Activity**: the model, then turns, tool calls, tokens and failed tool calls;
   - the short session id, with a copy button and a `⋯` menu of links to the session's
     raw data.
