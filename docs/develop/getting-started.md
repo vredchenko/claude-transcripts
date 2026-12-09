@@ -20,6 +20,7 @@ reload without rebuilding an image:
 ```bash
 bun run dev:webapi            # http://127.0.0.1:7650
 bun run dev:webui             # http://127.0.0.1:7651/app/ (proxies /api to the webapi)
+bun run storybook             # http://127.0.0.1:7659, the UI library's components
 bun run cli doctor            # end-to-end write → read check
 ```
 
@@ -58,6 +59,7 @@ running stack and webapi ([testing.md](testing.md)).
 | `packages/shared/` | The blueprint (`src/blueprint/`, including `CLI_SPEC`), the migrations engine, cross-cutting types, `sumTranscriptTokens`. |
 | `packages/webapi/` | Bun + Hono gateway. All reads of CouchDB and S3 go through it. Serves the SPA, docs and CLI binary in production. |
 | `packages/webui/` | React + Vite + MUI SPA. Optional. |
+| `packages/ui/` | The UI library the webui is built from: theme, components, display helpers. Developed in Storybook. |
 | `packages/cli/` | Bun + Ink CLI: user commands, admin commands, and the hook itself (`src/hook/`). |
 | `hooks/` | The Claude Code plugin: a shim that pipes each payload to `claude-transcripts hook run`, plus skills and a slash command. |
 | `scripts/` | Dev-only automation ([dev-automation.md](dev-automation.md)). User-useful operations go in `packages/cli/` instead; there is no `tools/` directory. |

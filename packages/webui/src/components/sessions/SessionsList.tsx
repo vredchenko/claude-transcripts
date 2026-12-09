@@ -12,6 +12,23 @@
  * The per-day figures that day headers used to show are on the calendar's day headers.
  * Below `md` the grid gives way to a compact two-line row (see `CompactRow`).
  */
+
+import {
+  ActivityStrip,
+  durationSplitLabel,
+  formatCompact,
+  formatCount,
+  formatDuration,
+  formatTimestamp,
+  MONO,
+  modelsLabel,
+  projectName,
+  rowTime,
+  StatusChip,
+  statusTime,
+  totalTools,
+  wallClockMs,
+} from "@claude-transcripts/ui";
 import {
   alpha,
   Box,
@@ -27,24 +44,8 @@ import {
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import type { SessionSummary } from "../../api/generated";
-import {
-  durationSplitLabel,
-  formatCompact,
-  formatCount,
-  formatDuration,
-  formatTimestamp,
-  modelsLabel,
-  projectName,
-  rowTime,
-  statusTime,
-  totalTools,
-  wallClockMs,
-} from "../../format";
 import { toInterval } from "../../sessions-view";
-import { MONO } from "../../theme";
 import { SessionIdCopy, SessionLinksButton } from "../SessionIdentity";
-import { StatusChip } from "../StatusChip";
-import { ActivityStrip } from "./ActivityStrip";
 import { SessionRowDetails } from "./SessionRowDetails";
 
 /**

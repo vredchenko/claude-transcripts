@@ -3,6 +3,11 @@
 node_modules
 **/node_modules
 packages/webui/dist
+# The UI library's Storybook: a local build and the stories never reach the image.
+packages/ui/storybook-static
+packages/ui/.storybook
+**/*.stories.tsx
+**/*.mdx
 dist
 .env
 .env.*

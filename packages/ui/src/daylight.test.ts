@@ -1,6 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { daylightPlace, daylightShare, lightStops, sunDay } from "./daylight";
-import { startOfDay } from "./sessions-view";
+import { startOfDay } from "./format";
 import { TZ_COORDINATES } from "./tz-coordinates";
 
 const LONDON = { latitude: 51.51, longitude: -0.13 };

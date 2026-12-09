@@ -13,6 +13,8 @@
  * extent is testable.
  */
 
+import { startOfDay } from "@claude-transcripts/ui";
+
 /** Enough of a session to place it on an axis. */
 export interface PlaceableSession {
   sessionId: string;
@@ -70,13 +72,6 @@ export function toInterval(session: PlaceableSession, now: number): Interval | u
   // activity was a while back.
   const end = session.status === "running" ? now : Math.max(safeStart, ...candidates);
   return { sessionId: session.sessionId, start: safeStart, end: Math.max(safeStart, end) };
-}
-
-/** Local midnight starting the day that contains `ms`. */
-export function startOfDay(ms: number): number {
-  const d = new Date(ms);
-  d.setHours(0, 0, 0, 0);
-  return d.getTime();
 }
 
 /**

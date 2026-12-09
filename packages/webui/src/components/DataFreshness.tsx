@@ -1,7 +1,7 @@
+import { formatAgo, formatTimestamp } from "@claude-transcripts/ui";
 import { Box, CircularProgress, IconButton, Tooltip, Typography } from "@mui/material";
 import { notifyManager, useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import { formatAgo, formatTimestamp } from "../format";
 
 /** How often the "loaded … ago" label re-reads the clock. */
 const TICK_MS = 15_000;

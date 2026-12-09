@@ -6,12 +6,12 @@
  * its result as a `tool_result` line further down naming nothing, both at full row
  * height. Pairing them is done in `foldRows`; this only draws the pair.
  */
+
+import { MONO, TermHighlight } from "@claude-transcripts/ui";
 import { Box, Collapse, Stack, Typography, useTheme } from "@mui/material";
 import { useState } from "react";
-import { MONO } from "../theme";
 import { summarizeEntry } from "../transcript-entry";
 import type { ToolRow } from "../transcript-timeline";
-import { TermHighlight } from "./HighlightedText";
 import { useScrollToMatch } from "./TranscriptEntryRow";
 
 export function ToolCallRow({

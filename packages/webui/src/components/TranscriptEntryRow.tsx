@@ -7,6 +7,8 @@
  * A reader who opens a fold and one who switched to the raw list are looking at the
  * same rows.
  */
+
+import { MONO, roleLabel, TermHighlight } from "@claude-transcripts/ui";
 import {
   Accordion,
   AccordionDetails,
@@ -19,10 +21,7 @@ import {
 } from "@mui/material";
 import { useEffect, useRef } from "react";
 import type { TranscriptEntry } from "../api/generated";
-import { roleLabel } from "../format";
-import { MONO } from "../theme";
 import { type EntryView, summarizeEntry } from "../transcript-entry";
-import { TermHighlight } from "./HighlightedText";
 
 const KIND_COLOR: Record<string, "primary" | "secondary" | "default" | "info"> = {
   user: "info",

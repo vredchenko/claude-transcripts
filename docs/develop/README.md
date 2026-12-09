@@ -16,7 +16,8 @@ that list and still link-checks everything else.
 | run or add tests | [Testing](testing.md) |
 | regenerate what is generated, and know what CI runs | [Dev automation](dev-automation.md) |
 | cut a release | [Releasing](releasing.md) |
-| find your way around one package | [`shared`](../../packages/shared/README.md), [`webapi`](../../packages/webapi/README.md), [`webui`](../../packages/webui/README.md), [`cli`](../../packages/cli/README.md), [the plugin](../../hooks/README.md) |
+| build or change a UI component | [`ui`](../../packages/ui/README.md), in Storybook (`bun run storybook`) |
+| find your way around one package | [`shared`](../../packages/shared/README.md), [`webapi`](../../packages/webapi/README.md), [`webui`](../../packages/webui/README.md), [`ui`](../../packages/ui/README.md), [`cli`](../../packages/cli/README.md), [the plugin](../../hooks/README.md) |
 
 ## Design
 

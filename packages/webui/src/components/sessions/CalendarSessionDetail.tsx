@@ -4,26 +4,29 @@
  * the list's expanded row has. The panel leaves the calendar where it was, so you can
  * click through a day's sessions without losing your place in a long scroll.
  */
-import { Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
-import { activeDaylightShare, sessionSpans } from "../../activity";
-import type { SessionSummary } from "../../api/generated";
-import { type DaylightPlace, daylightShare } from "../../daylight";
+
 import {
+  activeDaylightShare,
   clockTime,
+  type DaylightPlace,
+  daylightShare,
   formatCompact,
   formatCount,
   formatDuration,
+  MONO,
   modelsLabel,
   projectName,
   resumeCommand,
+  StatusChip,
+  sessionSpans,
   statusTime,
   totalTools,
-} from "../../format";
+} from "@claude-transcripts/ui";
+import { Box, Button, Drawer, IconButton, Stack, Tooltip, Typography } from "@mui/material";
+import { useEffect, useState } from "react";
+import type { SessionSummary } from "../../api/generated";
 import type { Interval } from "../../sessions-view";
-import { MONO } from "../../theme";
 import { SessionIdCopy, SessionLinksButton } from "../SessionIdentity";
-import { StatusChip } from "../StatusChip";
 import { SessionRowDetails } from "./SessionRowDetails";
 
 /** The panel's width from `sm` up; below that it takes the whole screen. */

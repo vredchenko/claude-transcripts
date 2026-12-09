@@ -6,6 +6,23 @@
  * Metadata strip: horizontal scroll row of fields.
  * Transcript section: speaker filter toggle (Both/User/Claude) + transcript viewer.
  */
+
+import {
+  durationSplit,
+  EmptyState,
+  ErrorState,
+  formatBytes,
+  formatCount,
+  formatDuration,
+  formatTimestamp,
+  Loading,
+  MONO,
+  modelsLabel,
+  projectName,
+  StatusChip,
+  statusTime,
+  totalTools,
+} from "@claude-transcripts/ui";
 import {
   Box,
   Button,
@@ -26,23 +43,9 @@ import { ApiRequestError } from "../api/http";
 import { ExportMenu } from "../components/ExportMenu";
 import { DeleteSessionButton, SessionIdCopy } from "../components/SessionIdentity";
 import { SpeakerTurnsView } from "../components/SpeakerTurnsView";
-import { StatusChip } from "../components/StatusChip";
-import { EmptyState, ErrorState, Loading } from "../components/states";
 import { type TranscriptMode, TranscriptView } from "../components/TranscriptView";
-import {
-  durationSplit,
-  formatBytes,
-  formatCount,
-  formatDuration,
-  formatTimestamp,
-  modelsLabel,
-  projectName,
-  statusTime,
-  totalTools,
-} from "../format";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { type NavLink, sessionLinks } from "../nav-menus";
-import { MONO } from "../theme";
 
 type SpeakerFilter = "all" | "user" | "assistant";
 

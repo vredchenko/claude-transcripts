@@ -12,7 +12,9 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
+// The webui's own components and the UI library's, which draw with the same theme.
 const SRC = import.meta.dir;
+const ROOTS = [SRC, join(SRC, "../../ui/src")];
 
 /** A JSX `color` attribute whose value is a dotted theme path. `sx` uses `color:`. */
 const THEME_PATH_COLOR_PROP = /\bcolor="[\w-]+\.[\w.-]+"/;
@@ -26,7 +28,7 @@ function components(dir: string): string[] {
 }
 
 test("no component passes a theme path as a color prop", () => {
-  const offenders = components(SRC).flatMap((file) =>
+  const offenders = ROOTS.flatMap(components).flatMap((file) =>
     readFileSync(file, "utf8")
       .split("\n")
       .flatMap((line, i) =>

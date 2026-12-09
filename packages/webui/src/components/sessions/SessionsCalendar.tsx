@@ -12,6 +12,21 @@
  * session's bar shows whether it ran in the light or the dark, and the days visibly
  * lengthen and shorten as you scroll through the year.
  */
+
+import {
+  ActivityStrip,
+  activeMsIn,
+  browserTimeZone,
+  type DaylightPlace,
+  daylightPlace,
+  formatCompact,
+  formatDuration,
+  type LightStop,
+  lightStops,
+  MONO,
+  projectColour,
+  projectName,
+} from "@claude-transcripts/ui";
 import {
   Box,
   Button,
@@ -25,17 +40,8 @@ import {
 } from "@mui/material";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
-import { activeMsIn } from "../../activity";
 import { useUserSettings } from "../../api/blueprint";
 import type { SessionSummary } from "../../api/generated";
-import {
-  browserTimeZone,
-  type DaylightPlace,
-  daylightPlace,
-  type LightStop,
-  lightStops,
-} from "../../daylight";
-import { formatCompact, formatDuration, projectName } from "../../format";
 import {
   dayKey,
   dayPlacements,
@@ -45,9 +51,7 @@ import {
   shiftMonth,
   toInterval,
 } from "../../sessions-view";
-import { MONO } from "../../theme";
 import { BELOW_HEADER_STICKY } from "../Header";
-import { ActivityStrip, projectColour } from "./ActivityStrip";
 import {
   HOVER_CARD_SX,
   PANEL_WIDTH,

@@ -1,6 +1,6 @@
 import { Box, Chip, Tooltip } from "@mui/material";
-import type { TokenUsage } from "../api/generated";
 import { formatCount } from "../format";
+import type { TokenUsage } from "../types";
 
 /** Token usage broken out as labelled chips; total is emphasised. */
 export function TokenUsageChips({ usage }: { usage: TokenUsage | undefined }) {

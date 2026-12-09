@@ -8,6 +8,8 @@
  * - Esc: close dropdown, then clear
  * - Up/Down: navigate dropdown items
  */
+
+import { MarkedSnippet, MONO, projectName, roleLabel } from "@claude-transcripts/ui";
 import {
   Box,
   Chip,
@@ -26,12 +28,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppBlueprint } from "../api/blueprint";
 import { getSearchQueryKey, useSearch } from "../api/generated";
-import { projectName, roleLabel } from "../format";
 import { COMMANDS, type CommandContext } from "../omnibox/commands";
 import { OPERATORS, parseOmniboxInput } from "../omnibox/parse";
 import { addRecentSearch, getRecentSearches, getSavedFilters } from "../omnibox/storage";
-import { MONO } from "../theme";
-import { MarkedSnippet } from "./HighlightedText";
 
 const DEBOUNCE_MS = 150;
 

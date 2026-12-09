@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@claude-transcripts/shared": "workspace:*",
+    "@claude-transcripts/ui": "workspace:*",
     "@emotion/react": "^11.13.3",
     "@emotion/styled": "^11.13.0",
     "@mui/material": "^9.5.0",

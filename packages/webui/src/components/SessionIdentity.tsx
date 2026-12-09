@@ -2,6 +2,8 @@
  * A session's id with its copy button, and the menu of links to where its data lives —
  * shared by the session list and the session detail page so both look the same.
  */
+
+import { MONO } from "@claude-transcripts/ui";
 import {
   Box,
   Button,
@@ -16,7 +18,6 @@ import {
 import { type MouseEvent, useState } from "react";
 import { useAppBlueprint } from "../api/blueprint";
 import { type SessionRef, sessionLinks } from "../nav-menus";
-import { MONO } from "../theme";
 
 /** Material's "content copy" glyph. */
 function CopyIcon() {

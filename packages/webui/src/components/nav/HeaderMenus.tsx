@@ -2,11 +2,12 @@
  * The header's Services, Dev and About menus. Everything listed is projected from the
  * app blueprint (see `nav-menus.ts`); this file only lays it out.
  */
+
+import { displayVersion, MONO } from "@claude-transcripts/ui";
 import { Box, Button, Chip, Popover, Stack, Tooltip, Typography } from "@mui/material";
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useState } from "react";
 import { couchProxyUrl, useAppBlueprint } from "../../api/blueprint";
-import { displayVersion } from "../../format";
 import {
   aboutLinks,
   devMenuSections,
@@ -15,7 +16,6 @@ import {
   type StoreEntry,
   servicesMenuGroups,
 } from "../../nav-menus";
-import { MONO } from "../../theme";
 import { ServiceIcon } from "./ServiceIcon";
 
 /** A header button that opens a popover panel; the panel closes on any link click. */
