@@ -46,7 +46,27 @@ export const OPERATORS: Record<string, string> = {
   "active:<10%": "Sessions with low activity",
 };
 
-const OPERATOR_REGEX = /^(\w+)([:><=!]+)(.+)$/;
+const OPERATOR_CHARS = ":><=!";
+
+/**
+ * Splits a `key:value` / `key>value` token into its parts, or returns null. The same as
+ * `/^(\w+)([:><=!]+)(.+)$/`, scanned by hand: the operator is the longest run of
+ * operator characters that still leaves the value at least one character. A regex whose
+ * operator and value can both match `!` backtracks polynomially on a long run of them
+ * (CodeQL js/polynomial-redos); this is linear.
+ */
+function splitOperator(token: string): { key: string; op: string; value: string } | null {
+  let i = 0;
+  while (i < token.length && /\w/.test(token[i]!)) i++;
+  if (i === 0) return null;
+  let j = i;
+  while (j < token.length && OPERATOR_CHARS.includes(token[j]!)) j++;
+  if (j === i) return null;
+  // The value needs a character; borrow the last operator character if nothing follows.
+  if (j === token.length) j--;
+  if (j === i) return null;
+  return { key: token.slice(0, i), op: token.slice(i, j), value: token.slice(j) };
+}
 const HEX_ID_REGEX = /^[0-9a-f]{4,}$/i;
 
 /** Parse a date phrase into an ISO range relative to `now`. */
@@ -162,10 +182,8 @@ export function parseOmniboxInput(raw: string, now = new Date()): OmniboxParse {
   const tokens = trimmed.split(/\s+/);
   const operators: OperatorToken[] = [];
   for (const token of tokens) {
-    const match = OPERATOR_REGEX.exec(token);
-    if (match) {
-      operators.push({ key: match[1]!, op: match[2]!, value: match[3]!, raw: token });
-    }
+    const match = splitOperator(token);
+    if (match) operators.push({ ...match, raw: token });
   }
   if (operators.length > 0) {
     return { mode: "operator", raw, operators };

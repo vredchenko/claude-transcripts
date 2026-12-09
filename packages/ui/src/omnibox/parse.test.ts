@@ -66,3 +66,46 @@ describe("omniboxTarget", () => {
     });
   });
 });
+
+describe("hostile input", () => {
+  it("parses a long run of operator characters in linear time", () => {
+    // `0!` then 50,000 `!` and a newline: quadratic under a regex whose value can't
+    // match the newline.
+    const input = `0!${"!".repeat(50_000)}\n`;
+    const started = performance.now();
+    parseOmniboxInput(input);
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
+
+describe("operator tokens split as the original regex did", () => {
+  const re = /^(\w+)([:><=!]+)(.+)$/s;
+  const cases = [
+    "cwd:api",
+    "tokens>1000",
+    "model=opus",
+    "a!=b",
+    "x::y",
+    "k!",
+    "k!!",
+    "k:",
+    ":v",
+    "k",
+    "k>=",
+    "key:>:v",
+  ];
+  for (const token of cases) {
+    it(token, () => {
+      const m = re.exec(token);
+      const parsed = parseOmniboxInput(token);
+      const op = parsed.mode === "operator" ? parsed.operators?.[0] : undefined;
+      if (!m) expect(op).toBeUndefined();
+      else
+        expect(op && { key: op.key, op: op.op, value: op.value }).toEqual({
+          key: m[1]!,
+          op: m[2]!,
+          value: m[3]!,
+        });
+    });
+  }
+});
