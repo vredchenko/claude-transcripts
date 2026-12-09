@@ -35,6 +35,7 @@ hooks/.config/
 # Browser-suite output: Playwright's traces/artefacts, and the screenshots + report
 # from `bun run test:browser:capture`. Both are local diagnostics, regenerated on demand.
 tests/browser/.results/
+tests/browser/.results-stories/
 tests/browser/.captures/
 playwright-report/
 

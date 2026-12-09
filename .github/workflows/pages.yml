@@ -4,22 +4,11 @@ name: pages
 # UI library's Storybook (packages/ui) into `/storybook`.
 # Uses the built-in GITHUB_TOKEN.
 on:
-  push:
-    branches: [main]
-    # Every input the deployed site is built from — keep in sync with the assemble
-    # step below (site/ is copied verbatim; docs/ + brand/ feed the
-    # docs renderer). A change outside these paths does not affect the output.
-    paths:
-      - "site/**"
-      - "docs/**"
-      - "brand/**" # build-docs.ts takes the docs header mark + favicons from brand/
-      - "scripts/build-docs.ts"
-      - "packages/ui/**" # the Storybook under /storybook
-      - "packages/shared/**" # imported by packages/ui
-      - "bun.lock" # Storybook's own dependencies
-      - ".github/workflows/pages.yml"
+  # Deploys only when started by hand (Actions → pages → Run workflow), from main.
+  workflow_dispatch:
   # A PR that touches the site builds it (the `github-pages` artifact is the whole site,
-  # downloadable from the run) but does not deploy.
+  # downloadable from the run) but never deploys. Every input the site is built from:
+  # keep in sync with the assemble step below.
   pull_request:
     branches: [main]
     paths:
@@ -31,7 +20,6 @@ on:
       - "packages/shared/**" # imported by packages/ui
       - "bun.lock" # Storybook's own dependencies
       - ".github/workflows/pages.yml"
-  workflow_dispatch:
 
 # Only the deploy job writes to Pages; it gets its own permissions below.
 permissions:
@@ -72,7 +60,7 @@ jobs:
           path: _site
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     needs: build
     permissions:
       pages: write
