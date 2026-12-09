@@ -1,15 +1,20 @@
 /**
- * Sessions as a 9-column CSS grid with day grouping and infinite scroll.
+ * Sessions as one flat table, newest start first, with infinite scroll.
  *
- * Columns: select | time | project+host+cwd | runtime+active bar | model | tool mix |
- * tokens+turns | status+when | id+copy+data links
+ * Columns: when (start → end on top; status, total and active time below; activity
+ * strip under that) | project+host+cwd | activity (model; turns, tools, tokens, errors) |
+ * id+copy+data links. A live session's whole row is tinted and edged in the live colour.
  *
+ * A cell that holds several figures lays them out on a sub-grid shared with its column
+ * header, so each figure has a header label of its own: the place a per-metric sort
+ * will attach (`data-metric`).
+ *
+ * The per-day figures that day headers used to show are on the calendar's day headers.
  * Below `md` the grid gives way to a compact two-line row (see `CompactRow`).
  */
 import {
+  alpha,
   Box,
-  Checkbox,
-  Chip,
   Collapse,
   IconButton,
   Stack,
@@ -19,76 +24,44 @@ import {
 } from "@mui/material";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
-import { segmentsIn, sessionSpans } from "../../activity";
 import type { SessionSummary } from "../../api/generated";
 import {
-  durationSplit,
   durationSplitLabel,
   formatCompact,
   formatCount,
   formatDuration,
+  formatTimestamp,
   modelsLabel,
   projectName,
+  rowTime,
   statusTime,
   totalTools,
+  wallClockMs,
 } from "../../format";
-import type { DayGroup } from "../../sessions-view";
+import { toInterval } from "../../sessions-view";
 import { MONO } from "../../theme";
 import { SessionIdCopy, SessionLinksButton } from "../SessionIdentity";
 import { StatusChip } from "../StatusChip";
+import { ActivityStrip } from "./ActivityStrip";
 import { SessionRowDetails } from "./SessionRowDetails";
 
 /**
- * Grid template for the 8 columns. The project column used to be a bare `1fr` and took
- * every spare pixel for a name and a path that rarely need it, while the tool mix
- * beside it was clipped to two chips. Now the two share the slack, and the host —
- * which says *where* the project ran — sits in the project cell instead of its own.
+ * The row's columns: when | project · host | activity | session. When and Activity are
+ * as wide as their sub-columns and no wider; Project · Host takes all the slack, since
+ * it is the one cell whose text gets cut off.
  */
-const GRID_TEMPLATE =
-  "28px 52px minmax(200px, 1.3fr) 128px minmax(110px, 160px) minmax(150px, 1fr) 108px 120px 156px";
+const GRID_TEMPLATE = "280px minmax(160px, 1fr) 232px 156px";
 
-/** How many tools the mix names before collapsing the rest into "+N". */
-const TOOL_MIX_SHOWN = 3;
+/** Sub-columns of the When cell: start → end on top; status, total, active below. */
+const WHEN_TOP = "128px 14px 128px";
+const WHEN_BOTTOM = "92px 68px 68px";
+/** Sub-columns of the Activity cell's figures: turns, tools, tokens, errors. */
+const ACTIVITY_FIGURES = "56px 56px 64px 56px";
 
-/** Clock time only — the day is stated by the group header. */
-function timeOfDay(iso: string | undefined): string {
-  if (!iso) return "";
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const pad = (x: number) => String(x).padStart(2, "0");
-  return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-/** The most-used tools from toolCounts + overflow pill. */
-function ToolMix({ toolCounts }: { toolCounts: Record<string, number> }) {
-  const entries = Object.entries(toolCounts).sort((a, b) => b[1] - a[1]);
-  if (entries.length === 0) return <Typography color="textSecondary">—</Typography>;
-  const top = entries.slice(0, TOOL_MIX_SHOWN);
-  const rest = entries.length - TOOL_MIX_SHOWN;
-  return (
-    <Stack direction="row" spacing={0.5} sx={{ flexWrap: "wrap", gap: 0.25 }}>
-      {top.map(([name, count]) => (
-        <Chip
-          key={name}
-          size="small"
-          variant="outlined"
-          label={`${name} ${formatCount(count)}`}
-          sx={{ fontSize: 10, height: 20 }}
-        />
-      ))}
-      {rest > 0 && (
-        <Chip
-          size="small"
-          variant="outlined"
-          label={`+${rest}`}
-          sx={{ fontSize: 10, height: 20 }}
-        />
-      )}
-    </Stack>
-  );
-}
+const FIGURE_SX = { fontFamily: MONO, fontSize: 12 } as const;
 
 /**
+ * Failed tool calls/**
  * Failed tool calls, as a link to the session. A real link (not just the row's click
  * handler) so it can be opened in a new tab and is reachable by keyboard.
  */
@@ -101,109 +74,118 @@ function ErrorCount({ sessionId, count }: { sessionId: string; count: number }) 
         to="/sessions/$id"
         params={{ id: sessionId }}
         onClick={(e) => e.stopPropagation()}
-        style={{ textDecoration: "none", marginLeft: 14 }}
+        style={{ textDecoration: "none" }}
       >
-        <Chip
-          size="small"
-          color="error"
-          variant="outlined"
-          label={`${formatCount(count)} err`}
-          sx={{ height: 18, fontSize: 10, cursor: "pointer" }}
-        />
+        <Box component="span" sx={{ color: "error.main", fontWeight: 600 }}>
+          {formatCount(count)}
+        </Box>
       </Link>
     </Tooltip>
   );
 }
 
 /**
- * Which rows are selected, and how to change that. Toggling takes a list so a day
- * header or the column header can flip all of its rows at once.
+ * When: start → end on the top line; status, total (wall-clock) and active time on the
+ * line below; the activity strip under both, drawn the way the calendar draws its bars.
  */
-export interface RowSelection {
-  selected: ReadonlySet<string>;
-  onToggle: (sessionIds: string[], on: boolean) => void;
+function WhenCell({ s, now }: { s: SessionSummary; now: number }) {
+  const wallMs = wallClockMs(s, now);
+  const interval = toInterval(s, now);
+  const end = statusTime(s);
+  const split = durationSplitLabel(wallMs, s.activeMs);
+  return (
+    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: WHEN_TOP, alignItems: "baseline" }}>
+        <TimeCell iso={s.startTimestamp ?? s.timestamp} now={now} />
+        <Typography variant="body2" color="textDisabled" sx={{ fontSize: 12 }}>
+          →
+        </Typography>
+        <TimeCell iso={end?.iso} now={now} provisional={end?.label === "last write"} />
+      </Box>
+      <Box sx={{ display: "grid", gridTemplateColumns: WHEN_BOTTOM, alignItems: "center" }}>
+        <StatusChip status={s.status} />
+        <Tooltip title={split}>
+          <Typography variant="body2" noWrap sx={FIGURE_SX}>
+            {formatDuration(wallMs)}
+          </Typography>
+        </Tooltip>
+        <Tooltip title={split}>
+          <Typography variant="body2" noWrap sx={FIGURE_SX}>
+            {formatDuration(s.activeMs)}
+          </Typography>
+        </Tooltip>
+      </Box>
+      {interval && interval.end > interval.start && (
+        <ActivityStrip
+          session={s}
+          from={interval.start}
+          to={interval.end}
+          sx={{ height: 6, width: "100%" }}
+        />
+      )}
+    </Stack>
+  );
 }
 
-/**
- * A checkbox for one row or a set of them: checked when all are selected,
- * indeterminate when some are. Clicks stop here — the row underneath navigates.
- */
-function SelectBox({
-  ids,
-  selection,
-  label,
-}: {
-  ids: string[];
-  selection: RowSelection;
-  label: string;
-}) {
-  const count = ids.filter((id) => selection.selected.has(id)).length;
-  const all = ids.length > 0 && count === ids.length;
+/** Activity: the model on top, then turns, tool calls, tokens and failed calls. */
+function ActivityCell({ s }: { s: SessionSummary }) {
   return (
-    <Checkbox
-      size="small"
-      checked={all}
-      indeterminate={count > 0 && !all}
-      onClick={(e) => e.stopPropagation()}
-      onChange={() => selection.onToggle(ids, !all)}
-      slotProps={{ input: { "aria-label": label } }}
-      sx={{ p: 0.25 }}
-    />
+    <Box sx={{ minWidth: 0 }}>
+      <Typography variant="caption" color="textSecondary" noWrap sx={{ display: "block" }}>
+        {modelsLabel(s)}
+      </Typography>
+      <Box sx={{ display: "grid", gridTemplateColumns: ACTIVITY_FIGURES, alignItems: "baseline" }}>
+        <Typography variant="body2" noWrap sx={FIGURE_SX}>
+          {formatCount(s.promptCount)}
+        </Typography>
+        <Typography variant="body2" noWrap sx={FIGURE_SX}>
+          {formatCount(totalTools(s.toolCounts))}
+        </Typography>
+        {s.tokenUsage ? (
+          <Tooltip title={`${formatCount(s.tokenUsage.total)} tokens`}>
+            <Typography variant="body2" noWrap sx={FIGURE_SX}>
+              {formatCompact(s.tokenUsage.total)}
+            </Typography>
+          </Tooltip>
+        ) : (
+          <Typography variant="body2" noWrap sx={FIGURE_SX}>
+            —
+          </Typography>
+        )}
+        <Typography variant="body2" noWrap sx={FIGURE_SX}>
+          {s.errorCount > 0 ? <ErrorCount sessionId={s.sessionId} count={s.errorCount} /> : ""}
+        </Typography>
+      </Box>
+    </Box>
   );
 }
 
 /**
- * The runtime as a track, filled where the session was active: a miniature of its
- * calendar bar. Without spans (too few events, an older instance) it falls back to the
- * active share as one block from the left.
+ * Start or end time for a row. An end that is only the last write so far (a live or
+ * abandoned session has no clean exit) is dimmed, and its tooltip says so.
  */
-function ActiveBar({ s }: { s: SessionSummary }) {
-  const { durationMs, activeMs } = s;
-  const split = durationSplit(durationMs, activeMs);
-  if (split.totalMs <= 0) return null;
-  const spans = sessionSpans(s);
-  const start = Date.parse(s.startTimestamp ?? s.timestamp);
-  const segments = spans && durationMs ? segmentsIn(spans, start, start + durationMs) : undefined;
-  const pct = split.activePct ?? 100;
+function TimeCell({
+  iso,
+  now,
+  provisional,
+}: {
+  iso: string | undefined;
+  now: number;
+  provisional?: boolean;
+}) {
   return (
-    <Tooltip title={durationSplitLabel(durationMs, activeMs)}>
-      <Box
-        data-activity={segments ? "spans" : "share"}
+    <Tooltip title={provisional ? `Last write: ${formatTimestamp(iso)}` : formatTimestamp(iso)}>
+      <Typography
+        variant="body2"
+        noWrap
         sx={{
-          position: "relative",
-          display: "flex",
-          height: 4,
-          borderRadius: 2,
-          overflow: "hidden",
-          width: "100%",
+          fontFamily: MONO,
+          fontSize: 12,
+          color: provisional ? "text.disabled" : undefined,
         }}
       >
-        {segments ? (
-          <>
-            <Box sx={{ flex: 1, bgcolor: "primary.main", opacity: 0.2 }} />
-            {segments.map((seg) => (
-              <Box
-                key={seg.leftPct}
-                sx={{
-                  position: "absolute",
-                  top: 0,
-                  bottom: 0,
-                  left: `${seg.leftPct}%`,
-                  width: `${seg.widthPct}%`,
-                  minWidth: 2,
-                  bgcolor: "primary.main",
-                  opacity: 0.85,
-                }}
-              />
-            ))}
-          </>
-        ) : (
-          <>
-            <Box sx={{ width: `${pct}%`, bgcolor: "primary.main", opacity: 0.85 }} />
-            <Box sx={{ flex: 1, bgcolor: "primary.main", opacity: 0.2 }} />
-          </>
-        )}
-      </Box>
+        {rowTime(iso, now)}
+      </Typography>
     </Tooltip>
   );
 }
@@ -236,8 +218,8 @@ function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () 
 /**
  * A session on a narrow screen, in two lines:
  *
- *   ☐ 13:55  atlas                    ● live  ⋯ ▾
- *            35m · 4.2M tokens · 3 turns · @ build-agent-01
+ *   Mon 7 Dec 13:55  atlas            ● live  ⋯ ▾
+ *                    35m · 4.2M tokens · 3 turns · @ build-agent-01
  *
  * The grid stacked its cells into a centred column a whole screen tall per session,
  * so a phone showed one or two sessions at a time. This keeps what you scan for —
@@ -246,12 +228,12 @@ function ExpandButton({ expanded, onToggle }: { expanded: boolean; onToggle: () 
  */
 function CompactRow({
   s,
-  selection,
+  now,
   expanded,
   onToggle,
 }: {
   s: SessionSummary;
-  selection: RowSelection;
+  now: number;
   expanded: boolean;
   onToggle: () => void;
 }) {
@@ -267,18 +249,13 @@ function CompactRow({
     <Box
       sx={{
         display: { xs: "grid", md: "none" },
-        gridTemplateColumns: "auto 44px minmax(0, 1fr) auto",
+        gridTemplateColumns: "auto minmax(0, 1fr) auto",
         columnGap: 1,
         alignItems: "center",
       }}
     >
-      <SelectBox
-        ids={[s.sessionId]}
-        selection={selection}
-        label={`Select session ${s.sessionId.slice(0, 8)}`}
-      />
-      <Typography variant="body2" sx={{ fontFamily: MONO, fontSize: 12 }}>
-        {timeOfDay(s.startTimestamp ?? s.timestamp)}
+      <Typography variant="body2" noWrap sx={{ fontFamily: MONO, fontSize: 12 }}>
+        {rowTime(s.startTimestamp ?? s.timestamp, now)}
       </Typography>
       <Typography
         variant="body2"
@@ -296,7 +273,7 @@ function CompactRow({
         variant="caption"
         color="textSecondary"
         noWrap
-        sx={{ gridColumn: "3 / -1", minWidth: 0 }}
+        sx={{ gridColumn: "2 / -1", minWidth: 0 }}
       >
         {facts.join(" · ")}
       </Typography>
@@ -304,17 +281,18 @@ function CompactRow({
   );
 }
 
-function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelection }) {
+function SessionRow({ s, now }: { s: SessionSummary; now: number }) {
   const theme = useTheme();
   const navigate = useNavigate();
-  const isSelected = selection.selected.has(s.sessionId);
   const [expanded, setExpanded] = useState(false);
   const toggle = () => setExpanded((x) => !x);
+  const live = s.status === "running";
+  const liveTint = alpha(theme.palette.success.main, 0.07);
   return (
     <>
       <Box
         data-testid="session-row"
-        aria-selected={isSelected}
+        data-status={s.status}
         aria-expanded={expanded}
         onClick={() => navigate({ to: "/sessions/$id", params: { id: s.sessionId } })}
         sx={{
@@ -325,11 +303,17 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
           color: "text.primary",
           borderBottom: 1,
           borderColor: "divider",
-          bgcolor: isSelected ? "action.selected" : undefined,
-          "&:hover": { bgcolor: isSelected ? "action.selected" : "action.hover" },
+          // A live session stands out across the whole row: an edge in the live colour
+          // and a faint wash of it, kept under hover so the row still answers the pointer.
+          borderLeft: 3,
+          borderLeftColor: live ? "success.main" : "transparent",
+          bgcolor: live ? liveTint : undefined,
+          "&:hover": {
+            bgcolor: live ? alpha(theme.palette.success.main, 0.12) : "action.hover",
+          },
         }}
       >
-        <CompactRow s={s} selection={selection} expanded={expanded} onToggle={toggle} />
+        <CompactRow s={s} now={now} expanded={expanded} onToggle={toggle} />
         <Box
           sx={{
             display: { xs: "none", md: "grid" },
@@ -338,16 +322,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
             alignItems: "center",
           }}
         >
-          <SelectBox
-            ids={[s.sessionId]}
-            selection={selection}
-            label={`Select session ${s.sessionId.slice(0, 8)}`}
-          />
-
-          {/* Time */}
-          <Typography variant="body2" sx={{ fontFamily: MONO, fontSize: 12 }}>
-            {timeOfDay(s.startTimestamp ?? s.timestamp)}
-          </Typography>
+          <WhenCell s={s} now={now} />
 
           {/* Project + host + cwd */}
           <Box sx={{ minWidth: 0 }}>
@@ -390,54 +365,7 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
             </Tooltip>
           </Box>
 
-          {/* Runtime + active bar */}
-          <Box>
-            <Typography variant="body2" sx={{ fontFamily: MONO, fontSize: 12 }}>
-              {formatDuration(s.durationMs)}
-            </Typography>
-            <ActiveBar s={s} />
-          </Box>
-
-          {/* Model */}
-          <Typography
-            variant="caption"
-            color="textSecondary"
-            noWrap
-            sx={{ display: { xs: "none", sm: "block" }, minWidth: 0 }}
-          >
-            {modelsLabel(s)}
-          </Typography>
-
-          {/* Tool mix — hidden below md */}
-          <Box sx={{ display: { xs: "none", md: "block" }, minWidth: 0 }}>
-            <ToolMix toolCounts={s.toolCounts} />
-          </Box>
-
-          {/* Tokens + turns */}
-          <Box sx={{ textAlign: "right" }}>
-            {s.tokenUsage ? (
-              <Tooltip title={`${formatCount(s.tokenUsage.total)} tokens`}>
-                <Typography variant="body2" sx={{ fontFamily: MONO, fontSize: 12 }}>
-                  {formatCompact(s.tokenUsage.total)}
-                </Typography>
-              </Tooltip>
-            ) : (
-              <Typography variant="body2" sx={{ fontFamily: MONO, fontSize: 12 }}>
-                —
-              </Typography>
-            )}
-            <Typography variant="caption" color="textSecondary">
-              {formatCount(s.promptCount)} turn{s.promptCount === 1 ? "" : "s"} ·{" "}
-              {formatCount(totalTools(s.toolCounts))} tools
-            </Typography>
-          </Box>
-
-          {/* Status + when, and how many tool calls failed. The error count used to sit
-          under the token figures, where it read as a property of the tokens. */}
-          <Stack spacing={0.25} sx={{ alignItems: "flex-start", minWidth: 0 }}>
-            <StatusChip status={s.status} at={statusTime(s)} reference={s.startTimestamp} />
-            {s.errorCount > 0 && <ErrorCount sessionId={s.sessionId} count={s.errorCount} />}
-          </Stack>
+          <ActivityCell s={s} />
 
           {/* Session id + copy + data links */}
           <Stack direction="row" spacing={0.25} sx={{ alignItems: "center", justifySelf: "end" }}>
@@ -454,124 +382,96 @@ function SessionRow({ s, selection }: { s: SessionSummary; selection: RowSelecti
   );
 }
 
-/** Day group header with rollup stats. */
-function DayHeader({
-  group,
-  selection,
-}: {
-  group: DayGroup<SessionSummary>;
-  selection: RowSelection;
-}) {
-  const date = new Date(group.dayStart);
-  const activeMs = group.items.reduce((sum, s) => sum + (s.activeMs ?? 0), 0);
-  const tokens = group.items.reduce((sum, s) => sum + (s.tokenUsage?.total ?? 0), 0);
-
-  return (
-    <Stack
-      direction="row"
-      spacing={1}
-      sx={{
-        alignItems: "center",
-        px: 1.5,
-        py: 1,
-        bgcolor: "action.hover",
-        borderBottom: 1,
-        borderColor: "divider",
-      }}
-    >
-      <SelectBox
-        ids={group.items.map((s) => s.sessionId)}
-        selection={selection}
-        label={`Select every session on ${date.toDateString()}`}
-      />
-      <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-        {date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
-      </Typography>
-      <Typography variant="caption" color="textSecondary">
-        {date.getFullYear()}
-      </Typography>
-      <Typography variant="caption" color="textSecondary">
-        {group.items.length} session{group.items.length === 1 ? "" : "s"}
-        {activeMs > 0 && ` · ${formatDuration(activeMs)} active`}
-        {tokens > 0 && ` · ${formatCompact(tokens)} tokens`}
-      </Typography>
-    </Stack>
-  );
-}
-
 /**
  * Column header bar.
  *
- * The labels are inert. They were briefly clickable, sorting the loaded rows — but
- * the list is grouped by day and `groupByDay` re-sorts every group by start
- * time, so the chosen order was thrown away before it reached the screen: the arrow
- * moved and the rows did not. A sort that only reordered the pages already fetched
- * would have been misleading anyway, with the next page arriving underneath it in
- * server order. Rather than keep a control that lies, the list has one order —
- * newest first — and the headers say what the columns are.
+ * Each figure in a multi-figure cell gets its own label, on the same sub-grid as the
+ * cell, so it sits over the figure it names. The labels are inert for now: the list has
+ * one order, newest start first. They carry `data-metric` for the sort that will
+ * attach to them.
  */
-export function SessionsListHeader({
-  sessionIds,
-  selection,
-}: {
-  /** Every loaded row, which the header checkbox selects or clears in one go. */
-  sessionIds: string[];
-  selection: RowSelection;
-}) {
+export function SessionsListHeader() {
   return (
     <Box
       sx={{
         display: { xs: "none", md: "grid" },
         gridTemplateColumns: GRID_TEMPLATE,
-        alignItems: "center",
+        alignItems: "end",
         gap: 1.5,
         px: 1.5,
+        // Matches the rows' left edge, which leaves room for the live marker.
+        borderLeft: 3,
+        borderLeftColor: "transparent",
         py: 0.75,
         borderBottom: 2,
-        borderColor: "divider",
+        borderBottomColor: "divider",
         bgcolor: "background.paper",
       }}
     >
-      <SelectBox ids={sessionIds} selection={selection} label="Select every loaded session" />
-      <HeaderLabel>Time</HeaderLabel>
+      <Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: WHEN_TOP }}>
+          <HeaderLabel metric="start">Start</HeaderLabel>
+          <span />
+          <HeaderLabel metric="end">End</HeaderLabel>
+        </Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: WHEN_BOTTOM }}>
+          <HeaderLabel metric="status">Status</HeaderLabel>
+          <HeaderLabel metric="total">Total</HeaderLabel>
+          <HeaderLabel metric="active">Active</HeaderLabel>
+        </Box>
+      </Box>
       <HeaderLabel>Project · Host</HeaderLabel>
-      <HeaderLabel>Runtime</HeaderLabel>
-      <HeaderLabel>Model</HeaderLabel>
-      <HeaderLabel>Tools</HeaderLabel>
-      <HeaderLabel align="right">Tokens</HeaderLabel>
-      <HeaderLabel>Status</HeaderLabel>
+      <Box>
+        <HeaderLabel metric="model">Model</HeaderLabel>
+        <Box sx={{ display: "grid", gridTemplateColumns: ACTIVITY_FIGURES }}>
+          <HeaderLabel metric="turns">Turns</HeaderLabel>
+          <HeaderLabel metric="tools">Tools</HeaderLabel>
+          <HeaderLabel metric="tokens">Tokens</HeaderLabel>
+          <HeaderLabel metric="errors">Errors</HeaderLabel>
+        </Box>
+      </Box>
       <HeaderLabel align="right">Session</HeaderLabel>
     </Box>
   );
 }
 
-function HeaderLabel({ children, align }: { children: React.ReactNode; align?: "right" }) {
+function HeaderLabel({
+  children,
+  align,
+  metric,
+}: {
+  children: React.ReactNode;
+  align?: "right";
+  /** The figure this label names, for the per-metric sort to come. */
+  metric?: string;
+}) {
   return (
-    <Typography variant="caption" color="textSecondary" sx={{ textAlign: align }}>
+    <Typography
+      variant="caption"
+      color="textSecondary"
+      data-metric={metric}
+      sx={{ display: "block", textAlign: align, lineHeight: 1.5 }}
+    >
       {children}
     </Typography>
   );
 }
 
 export function SessionsList({
-  dayGroups,
-  selection,
+  sessions,
+  now,
 }: {
-  dayGroups: DayGroup<SessionSummary>[];
-  selection: RowSelection;
+  /** Newest start first. */
+  sessions: SessionSummary[];
+  now: number;
 }) {
   return (
     <Box
       data-testid="sessions-list"
       sx={{ border: 1, borderColor: "divider", borderRadius: 1, bgcolor: "background.paper" }}
     >
-      {dayGroups.map((group) => (
-        <Box key={group.key}>
-          <DayHeader group={group} selection={selection} />
-          {group.items.map((s) => (
-            <SessionRow key={s.sessionId} s={s} selection={selection} />
-          ))}
-        </Box>
+      {sessions.map((s) => (
+        <SessionRow key={s.sessionId} s={s} now={now} />
       ))}
     </Box>
   );

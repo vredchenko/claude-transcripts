@@ -67,23 +67,19 @@ test("the list's column header sticks below the app bar, not under it", async ({
   await setupPage(page);
   const list = new SessionsListPage(page);
   await list.goto();
-  await list.rows.first().getByRole("checkbox").check();
+  await expect(list.rows.first()).toBeVisible();
   await page.mouse.wheel(0, 2000);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
 
-  // Each stuck at `top: 0`, both slid under the sticky app bar, and onto each other.
+  // Stuck at `top: 0`, it slid under the sticky app bar.
   const span = async (el: Locator) => {
     const box = (await el.boundingBox())!;
     return { top: box.y, bottom: box.y + box.height };
   };
   const bar = await span(page.getByRole("banner"));
-  const selection = await span(page.getByTestId("selection-bar"));
-  const header = await span(page.getByRole("checkbox", { name: "Select every loaded session" }));
-  expect(selection.top, "the selection bar is under the app bar").toBeGreaterThanOrEqual(
+  const header = await span(page.locator('[data-metric="start"]'));
+  expect(header.top, "the column header is under the app bar").toBeGreaterThanOrEqual(
     bar.bottom - 1,
-  );
-  expect(header.top, "the column header is under the selection bar").toBeGreaterThanOrEqual(
-    selection.bottom - 1,
   );
 });
 

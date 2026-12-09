@@ -16,7 +16,9 @@ import {
   modelsLabel,
   resumeCommand,
   roleLabel,
+  rowTime,
   statusTime,
+  wallClockMs,
 } from "./format";
 
 describe("roleLabel", () => {
@@ -192,5 +194,47 @@ describe("resumeCommand", () => {
     expect(resumeCommand({ sessionId: "abc", cwd: "/tmp/it's" })).toBe(
       "cd '/tmp/it'\\''s' && claude --resume abc",
     );
+  });
+});
+
+describe("rowTime", () => {
+  const now = new Date(2026, 11, 9, 12, 0).getTime();
+
+  test("names the day and the clock time, without the current year", () => {
+    const iso = new Date(2026, 11, 7, 23, 55).toISOString();
+    expect(rowTime(iso, now)).toMatch(/^\S+ 7 \S+ 23:55$/);
+  });
+
+  test("adds the year when it isn't the current one", () => {
+    const iso = new Date(2025, 11, 7, 9, 5).toISOString();
+    expect(rowTime(iso, now)).toMatch(/^\S+ 7 \S+ 2025 09:05$/);
+  });
+
+  test("a missing or unparseable time is a dash", () => {
+    expect(rowTime(undefined, now)).toBe("—");
+    expect(rowTime("not a date", now)).toBe("—");
+  });
+});
+
+describe("wallClockMs", () => {
+  const start = "2026-12-09T10:00:00.000Z";
+  const now = Date.parse("2026-12-09T11:30:00.000Z");
+
+  test("an ended session reports its recorded duration", () => {
+    expect(
+      wallClockMs(
+        { status: "ended", durationMs: 5000, startTimestamp: start, timestamp: start },
+        now,
+      ),
+    ).toBe(5000);
+  });
+
+  test("a live session runs to now", () => {
+    expect(
+      wallClockMs(
+        { status: "running", durationMs: 5000, startTimestamp: start, timestamp: start },
+        now,
+      ),
+    ).toBe(90 * 60_000);
   });
 });

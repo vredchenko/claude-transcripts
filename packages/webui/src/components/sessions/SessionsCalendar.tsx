@@ -25,7 +25,7 @@ import {
 } from "@mui/material";
 import { Link } from "@tanstack/react-router";
 import { useCallback, useMemo, useState } from "react";
-import { segmentsIn, sessionSpans } from "../../activity";
+import { activeMsIn } from "../../activity";
 import { useUserSettings } from "../../api/blueprint";
 import type { SessionSummary } from "../../api/generated";
 import {
@@ -35,10 +35,11 @@ import {
   type LightStop,
   lightStops,
 } from "../../daylight";
-import { durationSplit, formatDuration, projectName } from "../../format";
+import { formatCompact, formatDuration, projectName } from "../../format";
 import {
   dayKey,
   dayPlacements,
+  dayRollup,
   groupByOverlap,
   type Interval,
   shiftMonth,
@@ -46,6 +47,7 @@ import {
 } from "../../sessions-view";
 import { MONO } from "../../theme";
 import { BELOW_HEADER_STICKY } from "../Header";
+import { ActivityStrip, projectColour } from "./ActivityStrip";
 import {
   HOVER_CARD_SX,
   PANEL_WIDTH,
@@ -55,13 +57,6 @@ import {
 
 /** Even-hour labels for the axis header. */
 const HOUR_LABELS = Array.from({ length: 12 }, (_, i) => i * 2);
-
-/** Stable colour per project via golden-angle-stepped hue hash. */
-function projectHue(cwd: string | undefined): number {
-  let hash = 0;
-  for (const char of cwd ?? "") hash = (hash * 31 + char.charCodeAt(0)) | 0;
-  return Math.abs(hash * 137.508) % 360;
-}
 
 /** Lane tint at full night and full day; twilight is mixed between them. */
 const NIGHT_RGBA = [10, 14, 40, 0.45] as const;
@@ -81,11 +76,6 @@ function daylightGradient(stops: LightStop[]): string {
 
 /** How many projects the legend names before summing the rest as "+N more". */
 const LEGEND_SHOWN = 8;
-
-/** Bar colour for a project, at a given opacity. */
-function projectColour(cwd: string | undefined, opacity: number): string {
-  return `hsla(${projectHue(cwd)}, 45%, 50%, ${opacity})`;
-}
 
 /** The month's projects, busiest first: what each bar colour means. */
 function ProjectLegend({
@@ -199,11 +189,34 @@ function DayLane({
   const intervals = placed.map((p) => p.interval);
   const placements = dayPlacements(dayStart, intervals);
   const sessionsOnDay = placed.filter((p) => placements.has(p.interval.sessionId));
-  // The day's figures count the sessions that *started* on it: one that carried on past
-  // midnight is drawn on both lanes, but its active time belongs to one day, not two.
+  // Counts and tokens belong to the sessions that *started* on the day: one that carried
+  // on past midnight is drawn on both lanes, but it is one session, and its tokens have
+  // no time of day to split by. Active time does: it is the activity that fell on this
+  // day, carried-over sessions included, so a day of continued work doesn't read idle.
   const startedOnDay = sessionsOnDay.filter((p) => p.interval.start >= dayStart);
   const continuing = sessionsOnDay.length - startedOnDay.length;
-  const activeMs = startedOnDay.reduce((sum, p) => sum + (p.session.activeMs ?? 0), 0);
+  const rollup = dayRollup(startedOnDay.map((p) => p.session));
+  const activeMs = activeMsIn(
+    sessionsOnDay.map((p) => p.session),
+    dayStart,
+    dayEnd,
+  );
+  // The day's figures in full, now that the list has no day headers to carry them. A
+  // first cut; the presentation is still to be settled.
+  const rollupLabel = (
+    <>
+      <div>
+        {rollup.sessions} session{rollup.sessions === 1 ? "" : "s"} started
+        {continuing > 0 && ` · ${continuing} continuing from before`}
+      </div>
+      <div>{activeMs > 0 ? `${formatDuration(activeMs)} active this day` : "no active time"}</div>
+      <div>
+        {rollup.tokens > 0
+          ? `${formatCompact(rollup.tokens)} tokens in sessions started this day`
+          : "no tokens recorded for sessions started this day"}
+      </div>
+    </>
+  );
 
   return (
     <Box
@@ -216,42 +229,49 @@ function DayLane({
       }}
     >
       {/* Day label cell */}
-      <Box
-        sx={{
-          width: 120,
-          flexShrink: 0,
-          p: 1,
-          borderRight: 1,
-          borderColor: "divider",
-        }}
-      >
-        <Typography
-          variant="body2"
+      <Tooltip title={rollupLabel} placement="right">
+        <Box
+          data-testid="calendar-day-header"
           sx={{
-            fontWeight: isToday ? 700 : 400,
-            color: isToday ? "primary.main" : "text.primary",
+            width: 120,
+            flexShrink: 0,
+            p: 1,
+            borderRight: 1,
+            borderColor: "divider",
           }}
         >
-          {date.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}
-        </Typography>
-        {/* Count and active time on lines of their own: run together they wrapped
+          <Typography
+            variant="body2"
+            sx={{
+              fontWeight: isToday ? 700 : 400,
+              color: isToday ? "primary.main" : "text.primary",
+            }}
+          >
+            {date.toLocaleDateString(undefined, {
+              weekday: "short",
+              day: "numeric",
+              month: "short",
+            })}
+          </Typography>
+          {/* Count and active time on lines of their own: run together they wrapped
             mid-figure ("56m" / "14s") in a cell this narrow. */}
-        {(startedOnDay.length > 0 || continuing === 0) && (
-          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
-            {startedOnDay.length} session{startedOnDay.length === 1 ? "" : "s"}
-          </Typography>
-        )}
-        {continuing > 0 && (
-          <Typography variant="caption" color="textDisabled" sx={{ display: "block" }}>
-            +{continuing} from before
-          </Typography>
-        )}
-        {activeMs > 0 && (
-          <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
-            {formatDuration(activeMs)} active
-          </Typography>
-        )}
-      </Box>
+          {(startedOnDay.length > 0 || continuing === 0) && (
+            <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
+              {startedOnDay.length} session{startedOnDay.length === 1 ? "" : "s"}
+            </Typography>
+          )}
+          {continuing > 0 && (
+            <Typography variant="caption" color="textDisabled" sx={{ display: "block" }}>
+              +{continuing} from before
+            </Typography>
+          )}
+          {activeMs > 0 && (
+            <Typography variant="caption" color="textSecondary" sx={{ display: "block" }}>
+              {formatDuration(activeMs)} active
+            </Typography>
+          )}
+        </Box>
+      </Tooltip>
 
       {/* 24h lane, shaded by that day's daylight */}
       <Box
@@ -283,16 +303,6 @@ function DayLane({
         {sessionsOnDay.map(({ session, interval }) => {
           const slot = placements.get(interval.sessionId);
           if (!slot) return null;
-          // With spans: a faint bar for the time the session was open, filled where it
-          // was active. Without (too few events, an older instance): one solid bar,
-          // brighter for a larger active share, as before spans existed.
-          const spans = sessionSpans(session);
-          const segments = spans
-            ? segmentsIn(spans, Math.max(interval.start, dayStart), Math.min(interval.end, dayEnd))
-            : undefined;
-          const split = durationSplit(session.durationMs, session.activeMs);
-          const activeRatio = split.activePct !== undefined ? split.activePct / 100 : 0.5;
-          const opacity = segments ? 0.12 : 0.2 + 0.35 * activeRatio;
           // Horizontal positioning: start_hour / 24 for left, runtime_hours / 24 for width.
           const leftPct = slot.topPct; // dayPlacements topPct = clock position as %
           const widthPct = Math.max(0.4, slot.heightPct); // floored at 0.4%
@@ -326,21 +336,16 @@ function DayLane({
                   textDecoration: "none",
                 }}
               >
-                <Box
-                  data-activity={segments ? "spans" : "share"}
+                <ActivityStrip
+                  session={session}
+                  from={Math.max(interval.start, dayStart)}
+                  to={Math.min(interval.end, dayEnd)}
                   sx={{
-                    position: "relative",
                     height: "100%",
-                    bgcolor: projectColour(session.cwd, opacity),
-                    ...(segments && {
-                      boxShadow: `inset 0 0 0 1px ${projectColour(session.cwd, 0.35)}`,
-                    }),
-                    borderRadius: 0.5,
                     px: 0.5,
                     fontSize: 10,
                     lineHeight: "18px",
                     whiteSpace: "nowrap",
-                    overflow: "hidden",
                     textOverflow: "ellipsis",
                     color: "text.primary",
                     "&:hover": { filter: "brightness(1.15)" },
@@ -351,27 +356,10 @@ function DayLane({
                     }),
                   }}
                 >
-                  {segments?.map((seg) => (
-                    <Box
-                      key={seg.leftPct}
-                      data-testid="calendar-active-span"
-                      sx={{
-                        position: "absolute",
-                        top: 0,
-                        bottom: 0,
-                        left: `${seg.leftPct}%`,
-                        width: `${seg.widthPct}%`,
-                        // A single event, or a burst too short to see at this scale.
-                        minWidth: 2,
-                        bgcolor: projectColour(session.cwd, 0.7),
-                        pointerEvents: "none",
-                      }}
-                    />
-                  ))}
                   <Box component="span" sx={{ position: "relative" }}>
                     {widthPct > 3 ? projectName(session.cwd) : ""}
                   </Box>
-                </Box>
+                </ActivityStrip>
               </Link>
             </Tooltip>
           );

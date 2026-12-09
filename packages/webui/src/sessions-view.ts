@@ -371,15 +371,30 @@ export function groupByOverlap<T>(items: T[], intervalOf: (item: T) => Interval)
     }));
 }
 
-/** Rollup stats for a day group: sum of active time and total tokens. */
+/**
+ * The figures a set of sessions adds up to: how many, their summed active time, and
+ * their total tokens. Used for a day (the calendar's day-header tooltip) and for a
+ * selection of rows (the list's selection bar).
+ */
 export function dayRollup<T extends { activeMs?: number; tokenUsage?: { total: number } }>(
   sessions: T[],
-): { activeMs: number; tokens: number } {
+): { sessions: number; activeMs: number; tokens: number } {
   let activeMs = 0;
   let tokens = 0;
   for (const s of sessions) {
     activeMs += s.activeMs ?? 0;
     tokens += s.tokenUsage?.total ?? 0;
   }
-  return { activeMs, tokens };
+  return { sessions: sessions.length, activeMs, tokens };
+}
+
+/**
+ * Sessions newest start first: the list's order. A session with no parseable start
+ * sorts last rather than being dropped, so it stays reachable from the list.
+ */
+export function byStartDesc<T extends { startTimestamp?: string; timestamp: string }>(
+  items: T[],
+): T[] {
+  const start = (s: T) => Date.parse(s.startTimestamp ?? s.timestamp) || 0;
+  return [...items].sort((a, b) => start(b) - start(a));
 }

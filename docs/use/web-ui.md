@@ -12,12 +12,18 @@ a desktop or a phone, see [HTTPS and installing the web UI](../operate/https.md)
 The start page lists every recorded session, in one of two views chosen in the URL
 (`/?view=calendar&month=2026-03`):
 
-- **List** (default): grouped by day, newest first, loading more as you scroll. Each
-  row shows start time, project with its host and full working directory, runtime with
-  a bar of when the session was active along it, model, top tools, tokens, status with when it applies (the end
-  time of an ended session, the last write of a live or abandoned one), and the short
-  session id with a copy button and a `⋯` menu of links to the session's raw data.
-  Columns are not sortable.
+- **List** (default): one table, newest start first, loading more as you scroll. Each
+  row shows:
+  - **When**: start → end (for a live or abandoned session, the end is its last write,
+    dimmed), then its status, total (wall-clock) and active time, and a strip of when
+    it was active, drawn as in the calendar;
+  - **Project · Host**: the project, its host and the full working directory;
+  - **Activity**: the model, then turns, tool calls, tokens and failed tool calls;
+  - the short session id, with a copy button and a `⋯` menu of links to the session's
+    raw data.
+
+  A live session's whole row is highlighted. ▾ expands a row in place, with
+  per-tool counts and the rest of its details. Columns are not sortable yet.
 - **Calendar**: a 24-hour lane per day, bars placed by clock time and coloured per
   project. A bar is faint across the time the session was open and filled where it was
   active; a thin tick is a single event between idle gaps. It opens on all of history, newest day
@@ -26,6 +32,10 @@ The start page lists every recorded session, in one of two views chosen in the U
   that day's daylight (night, civil twilight, day), worked out for
   [`userSettings.location`](../start/configuration.md#settings) or, if that's unset,
   for your browser's time zone's reference city.
+
+  Hovering a day's label shows its figures: sessions started that day (and how many
+  carried on from before), the active time that fell on that day, and the tokens of
+  the sessions that started on it.
 
   Hovering a bar shows the session's project, host and directory, when it ran, its
   tokens, turns, tools, errors and models, and how much of its active time fell in
