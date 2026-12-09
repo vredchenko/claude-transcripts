@@ -1,5 +1,6 @@
 /**
- * Omnibox command definitions — `>` prefixed inputs.
+ * Omnibox command definitions: `>` prefixed inputs. The app runs them with its own
+ * context (where the admin UIs live, from its blueprint).
  */
 export interface CommandContext {
   servicesMenu?: Record<string, string>;

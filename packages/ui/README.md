@@ -49,8 +49,9 @@ extra code.
 | `bridge.tsx` | `UiBridgeProvider`/`useUiBridge`: the app's link component, `navigate`, session data links. |
 | `format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts` | Pure display helpers: times, durations, counts, active spans, daylight, day and week placement. |
 | `transcript-entry.ts`, `transcript-timeline.ts` | A transcript line's label and preview; folding a transcript into dialogue turns and runs of tool calls. |
-| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row, and the calendar with its hover card and detail panel; `components/transcript/` the transcript readers (timeline, raw lines, tool rows, one speaker's turns); `components/nav/` the header, its menus, data freshness and the export menu. |
-| `stories/` | Story-only material: made-up sessions and the calendar's week (`fixtures.ts`), transcripts (`transcript-fixtures.ts`), header menus (`nav-fixtures.ts`), and the brand sheet. |
+| `omnibox/` | The omnibox's pure logic: input parsing and where Enter goes (`parse.ts`), `>` commands (`commands.ts`). |
+| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row, and the calendar with its hover card and detail panel; `components/transcript/` the transcript readers (timeline, raw lines, tool rows, one speaker's turns); `components/nav/` the header, its menus, data freshness and the export menu; `components/omnibox/` the header's search box. |
+| `stories/` | Story-only material: made-up sessions and the calendar's week (`fixtures.ts`), transcripts (`transcript-fixtures.ts`), header menus (`nav-fixtures.ts`), omnibox data (`omnibox-fixtures.ts`), and the brand sheet. |
 | `Introduction.mdx` | The Storybook landing page. |
 | `index.ts` | The package's exports. |
 
