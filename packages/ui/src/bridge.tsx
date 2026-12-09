@@ -64,5 +64,7 @@ export function useUiBridge(): UiBridge {
 
 /** Paths of the app's pages, for {@link UiLinkProps.href} and {@link UiBridge.navigate}. */
 export const appHref = {
+  /** The sessions list, the app's home page. */
+  sessions: () => "/",
   session: (id: string) => `/sessions/${encodeURIComponent(id)}`,
 };

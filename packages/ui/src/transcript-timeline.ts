@@ -17,7 +17,7 @@
  * judgement calls live, and they are far easier to argue with as assertions.
  */
 import { isSyntheticUserText, stripSystemReminders } from "@claude-transcripts/shared";
-import type { TranscriptEntry } from "./api/generated";
+import type { TranscriptEntry } from "./types";
 
 // The prompt-vs-machinery rules live in shared (the CLI's `catchup` quotes prompts by
 // the same rules); re-exported so this module stays the timeline's one import.

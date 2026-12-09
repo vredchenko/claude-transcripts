@@ -37,9 +37,9 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 
 `dev/` (beside `src/`) finds the webapi to proxy to.
 
-Logic worth testing lives in pure modules: `search-query.ts`,
-`sessions-view.ts`, `transcript-entry.ts`, `transcript-timeline.ts`, `omnibox/parse.ts` (and, in the UI
-library, `format.ts`, `activity.ts`, `daylight.ts`).
+Logic worth testing lives in pure modules: `search-query.ts`, `omnibox/parse.ts` (and, in
+the UI library, `format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts`,
+`transcript-entry.ts`, `transcript-timeline.ts`).
 
 When passing `queryKey` explicitly, use the generated helpers
 (`getListSessionsQueryKey(params)`); a hand-made key splits the cache. orval generates

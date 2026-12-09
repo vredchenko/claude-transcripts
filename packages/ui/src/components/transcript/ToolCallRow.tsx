@@ -7,11 +7,12 @@
  * height. Pairing them is done in `foldRows`; this only draws the pair.
  */
 
-import { MONO, TermHighlight } from "@claude-transcripts/ui";
 import { Box, Collapse, Stack, Typography, useTheme } from "@mui/material";
 import { useState } from "react";
-import { summarizeEntry } from "../transcript-entry";
-import type { ToolRow } from "../transcript-timeline";
+import { MONO } from "../../theme";
+import { summarizeEntry } from "../../transcript-entry";
+import type { ToolRow } from "../../transcript-timeline";
+import { TermHighlight } from "../HighlightedText";
 import { useScrollToMatch } from "./TranscriptEntryRow";
 
 export function ToolCallRow({

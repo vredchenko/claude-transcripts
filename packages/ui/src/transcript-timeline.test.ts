@@ -1,5 +1,4 @@
 import { describe, expect, it } from "bun:test";
-import type { TranscriptEntry } from "./api/generated";
 import {
   buildTimeline,
   foldRows,
@@ -15,6 +14,7 @@ import {
   type TurnNode,
   toolNamesById,
 } from "./transcript-timeline";
+import type { TranscriptEntry } from "./types";
 
 const entry = (e: Partial<TranscriptEntry>): TranscriptEntry =>
   ({ role: "other", ...e }) as TranscriptEntry;

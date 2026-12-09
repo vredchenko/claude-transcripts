@@ -23,6 +23,7 @@ import {
   SessionIdCopy,
   StatusChip,
   statusTime,
+  type TranscriptMode,
   totalTools,
 } from "@claude-transcripts/ui";
 import {
@@ -43,8 +44,8 @@ import { useAppBlueprint } from "../api/blueprint";
 import { useGetSession } from "../api/generated";
 import { ApiRequestError } from "../api/http";
 import { ExportMenu } from "../components/ExportMenu";
-import { SpeakerTurnsView } from "../components/SpeakerTurnsView";
-import { type TranscriptMode, TranscriptView } from "../components/TranscriptView";
+import { SessionSpeakerTurns } from "../components/SessionSpeakerTurns";
+import { TranscriptView } from "../components/TranscriptView";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { type NavLink, sessionLinks } from "../nav-menus";
 
@@ -328,7 +329,7 @@ export function SessionDetailPage() {
             </Stack>
           </Stack>
           {speaker !== "all" ? (
-            <SpeakerTurnsView sessionId={session.sessionId} role={speaker} query={query} />
+            <SessionSpeakerTurns sessionId={session.sessionId} role={speaker} query={query} />
           ) : session.hasTranscript ? (
             <TranscriptView sessionId={session.sessionId} query={query} mode={mode} />
           ) : (

@@ -70,3 +70,38 @@ export interface ListSession extends ActivitySession {
   tokenUsage?: TokenUsage;
   toolCounts: Record<string, number>;
 }
+
+/** Who wrote a transcript line, as the webapi normalises it. */
+export type TranscriptRole = "user" | "assistant" | "tool_result" | "system" | "other";
+
+/** A tool call a transcript line made. */
+export interface ToolUse {
+  name: string;
+  /** Pairs the call with its result's {@link TranscriptEntry.toolUseId}. */
+  id?: string;
+}
+
+/** One stored transcript line: one entry of `GET /api/sessions/{id}/transcript`. */
+export interface TranscriptEntry {
+  role: TranscriptRole;
+  timestamp?: string;
+  text?: string;
+  toolUses?: ToolUse[] | null;
+  /** On a tool result: the id of the call it answers. */
+  toolUseId?: string | null;
+  isError?: boolean;
+  /** Part of a subagent's sub-transcript. */
+  isSidechain?: boolean;
+  /** What a line that isn't a conversation turn was, e.g. `attachment:hook_success`. */
+  kind?: string | null;
+}
+
+/** Which store a transcript was read from: live chunks, or the finalised S3 blob. */
+export type TranscriptSource = "chunks" | "s3";
+
+/** One side's turn in the speaker-split reader: one turn of `GET /api/sessions/{id}/turns`. */
+export interface SpeakerTurn {
+  timestamp?: string;
+  text?: string;
+  isError?: boolean;
+}
