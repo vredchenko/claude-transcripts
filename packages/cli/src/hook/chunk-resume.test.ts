@@ -267,3 +267,38 @@ describe("fetchChunkHighWater against the fake webapi", () => {
     expect(await fetchChunkHighWater(target(), "abc", 50)).toBeNull();
   });
 });
+
+describe("token counts on chunks", () => {
+  /** An assistant line: one snapshot of message `id`'s usage. */
+  function appendUsage(path: string, id: string, input: number, output: number): void {
+    const line = {
+      type: "assistant",
+      message: { id, usage: { input_tokens: input, output_tokens: output } },
+    };
+    appendFileSync(path, `${JSON.stringify(line)}\n`);
+  }
+
+  test("the chunks' token counts add up to the transcript's, across flushes", async () => {
+    const { sid, transcript } = newSession();
+    await fire("SessionStart", sid, transcript, { source: "startup" });
+    // Snapshots of m1 straddle the first chunk boundary (2 entries per chunk) and a
+    // flush; m2 arrives after it.
+    appendUsage(transcript, "m1", 10, 1);
+    appendUsage(transcript, "m1", 10, 4);
+    await fire("UserPromptSubmit", sid, transcript);
+    appendUsage(transcript, "m1", 10, 9);
+    appendUsage(transcript, "m2", 20, 2);
+    appendUsage(transcript, "m2", 20, 6);
+    await fire("SessionEnd", sid, transcript);
+
+    const chunks = [...docs.values()].filter((d) => d.type === "chunk" && d.session_id === sid);
+    expect(chunks.length).toBeGreaterThan(1);
+    const sum = (f: string) =>
+      chunks.reduce((n, d) => n + ((d.token_usage as Record<string, number>)[f] ?? 0), 0);
+    // m1 at its heaviest (10 + 9) and m2 at its heaviest (20 + 6), each once.
+    expect(sum("input")).toBe(30);
+    expect(sum("output")).toBe(15);
+    expect(sum("total")).toBe(45);
+    expect(sum("messages")).toBe(2);
+  });
+});

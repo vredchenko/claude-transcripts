@@ -35,7 +35,7 @@ export interface ReconcileOutcome {
   sessionId: string;
   result: "reconciled" | "would-reconcile" | "skipped" | "failed";
   reason?: string;
-  /** Whether the S3 transcript was there to count tokens from. */
+  /** Whether there were token totals to write: the S3 transcript's, or the chunks'. */
   tokens?: boolean;
 }
 
@@ -72,8 +72,8 @@ export interface ReconcileOpts {
 /**
  * Finalise one session, or say why not. Never throws.
  *
- * A transcript that isn't there (404, or no blob store) finalises without token
- * totals. A store that can't answer fails the session instead: the summary is written
+ * A transcript that isn't there (404, or no blob store) finalises with the token count
+ * the session's chunks add up to, or without token totals if they don't. A store that can't answer fails the session instead: the summary is written
  * once, so writing it without tokens because S3 was briefly down would lose them for
  * good — a failed session is simply picked up again next run.
  */
@@ -95,7 +95,7 @@ export async function reconcileOne(
     return {
       sessionId,
       result: opts.dryRun ? "would-reconcile" : "reconciled",
-      tokens: transcript !== null,
+      tokens: doc.token_usage !== undefined,
     };
   } catch (err) {
     return { sessionId, result: "failed", reason: (err as Error).message };
@@ -103,7 +103,7 @@ export async function reconcileOne(
 }
 
 function describe(o: ReconcileOutcome): string {
-  const tokens = o.tokens === false ? "  (no S3 transcript — no token totals)" : "";
+  const tokens = o.tokens === false ? "  (no S3 transcript or chunk count — no token totals)" : "";
   switch (o.result) {
     case "reconciled":
       return `  finalised  ${o.sessionId}${tokens}`;

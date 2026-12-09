@@ -8,6 +8,8 @@ import {
   buildChunkEntries,
   type ChunkEntry,
   chunkDocId,
+  countSliceTokens,
+  EMPTY_TOKEN_CARRY,
   mainChainModel,
   sliceIntoChunks,
   sumTranscriptTokens,
@@ -70,8 +72,10 @@ export function buildSummaryDoc(
  * event aggregate the gateway already serves for a summary-less session — the same
  * markers the hook's own counters would have totalled — so finalising a session does
  * not move its numbers. The S3 transcript, when one exists, adds what only it holds:
- * token usage and the exact byte count. Without it there are no token figures, so
- * `token_usage` is left out rather than written as zeros.
+ * token usage and the exact byte count. Without it, the token count the session's
+ * chunks add up to stands in (the gateway serves it as `tokenUsage` once every chunk
+ * carries one); with neither there are no token figures, so `token_usage` is left out
+ * rather than written as zeros.
  *
  * `end_reason` is `unknown` (nothing recorded why it stopped) and `timestamp` is the
  * last activity, so the session reads as ending when it went quiet, not when it was
@@ -98,7 +102,11 @@ export function buildReconciledSummary(
     error_count: s.errorCount,
     tool_counts: s.toolCounts,
     transcript_bytes: transcript ? Buffer.byteLength(transcript) : (s.transcriptSize ?? 0),
-    ...(transcript ? { token_usage: sumTranscriptTokens(transcript) } : {}),
+    ...(transcript
+      ? { token_usage: sumTranscriptTokens(transcript) }
+      : s.tokenUsage
+        ? { token_usage: s.tokenUsage }
+        : {}),
     source: "reconcile",
     reconciled_at: reconciledAt,
   };
@@ -130,10 +138,18 @@ export function buildChunkDocs(
 ): ChunkDoc[] {
   const slices = sliceIntoChunks(jsonl, maxEntriesPerChunk);
   const allEntries = withContent ? buildChunkEntries(jsonl) : undefined;
+  const bytes = Buffer.from(jsonl, "utf8");
   let cursor = 0;
+  let carry = EMPTY_TOKEN_CARRY;
   return slices.map((s) => {
     const entries = allEntries?.slice(cursor, cursor + s.entryCount);
     cursor += s.entryCount;
+    // As the live hook writes them: the tokens each chunk adds to the session's total.
+    const counted = countSliceTokens(
+      bytes.subarray(s.byteStart, s.byteEnd).toString("utf8"),
+      carry,
+    );
+    carry = counted.carry;
     return {
       _id: chunkDocId(facts.sessionId, s.byteStart),
       type: "chunk" as const,
@@ -146,6 +162,7 @@ export function buildChunkDocs(
       cwd: facts.cwd,
       schema_version: withContent ? 2 : 1,
       source,
+      token_usage: counted.tokenUsage,
       ...(entries ? { entries } : {}),
     };
   });

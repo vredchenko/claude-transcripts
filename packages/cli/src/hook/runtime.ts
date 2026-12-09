@@ -22,7 +22,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { hostname } from "node:os";
-import type { RecallConfigFile } from "@claude-transcripts/shared";
+import type { RecallConfigFile, TokenCarry } from "@claude-transcripts/shared";
 import { hookCompatLines } from "./compat";
 import { spawnDetached, uploadArgv } from "./detach";
 import {
@@ -406,6 +406,12 @@ export function resolveTargets(config: HookConfig): Targets {
 export interface ChunkState {
   offset: number;
   lastFlushMs: number;
+  /**
+   * Usage already counted for the latest message ids (`countSliceTokens`), so a message
+   * split across two flushes is counted once. Saved with `offset`: a re-flush from the
+   * same offset starts from the same carry and writes the same figures.
+   */
+  tokenCarry?: TokenCarry;
 }
 
 const STALE_LOCK_MS = 30_000;

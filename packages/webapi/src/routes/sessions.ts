@@ -1,6 +1,7 @@
 import {
   baseModelId,
   buildChunkEntries,
+  chunkTokenUsage,
   type SessionAggregate,
   type SessionStatus,
   type SessionSummary,
@@ -281,7 +282,10 @@ function aggregateToSummary(
       status: "ended",
       lastActivity: agg.last || undefined,
       source: s.source || "live",
-      tokenUsage: (s.token_usage as SessionSummary["tokenUsage"]) ?? undefined,
+      // A summary finalised without its transcript (`reconcile` with no S3 copy) has
+      // no token figures of its own; the chunks' running count stands in for them.
+      tokenUsage:
+        (s.token_usage as SessionSummary["tokenUsage"]) ?? chunkTokenUsage(agg) ?? undefined,
     };
   }
 
@@ -308,6 +312,9 @@ function aggregateToSummary(
     // No summary doc yet ⇒ still live/in-flight (a backfill writes its summary
     // atomically, so a summary-less session is always a live recording).
     source: "live",
+    // The tokens so far, as the mid-flight chunks count them: a live session has no
+    // summary to carry a total yet.
+    tokenUsage: chunkTokenUsage(agg) ?? undefined,
   };
 }
 
@@ -750,7 +757,12 @@ export function sessionRoutes(ctx: AppContext) {
     if (doc && !reconciledThenResumed(doc, agg?.last)) {
       // The lists come from the aggregate: it has the markers' cwds and added dirs,
       // which the summary doesn't record.
-      summary = { ...docToSummary(doc, agg?.first, agg?.chunkEntries ?? 0), ...usedValues(agg) };
+      const base = docToSummary(doc, agg?.first, agg?.chunkEntries ?? 0);
+      summary = {
+        ...base,
+        ...usedValues(agg),
+        tokenUsage: base.tokenUsage ?? (agg ? chunkTokenUsage(agg) : undefined) ?? undefined,
+      };
     } else {
       // Not ended, or resumed since it was reconciled — the live aggregate (running /
       // incomplete).

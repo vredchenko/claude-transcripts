@@ -115,9 +115,17 @@ A slice of the transcript, written as the session runs
   "timestamp": "…", "hostname": "…", "cwd": "/abs/path",
   "schema_version": 2,            // 2 with entries[], 1 for byte-range only
   "source": "live | backfill | doctor",
+  "token_usage": { "input": 0, "output": 0, "cacheCreation": 0, "cacheRead": 0, "total": 0, "messages": 0 },
   "entries": [ /* parsed, pruned turns, only with couchFullContentChunks */ ]
 }
 ```
+
+`token_usage` is the tokens this chunk adds to the session's total: each assistant
+message's heaviest usage, counted once even when its snapshots fall in two chunks. The
+chunks' sum is the session's token count before it has a summary, or when its summary
+was finalised without a transcript to count from. Chunks written before this field
+existed don't carry it, and a session with any such chunk reports no running count
+rather than a short one.
 
 Keying on `byte_start` keeps ids unique across resumes. Chunks are not deduplicated at
 write time; repeated streaming entries are a read-time concern.
@@ -128,7 +136,7 @@ write time; repeated streaming entries are a read-time concern.
 {
   "_id": "schema_version",
   "type": "schema_version",
-  "version": 11,                  // highest applied migration; 0 = pristine
+  "version": 12,                  // highest applied migration; 0 = pristine
   "applied": [ { "id": 1, "name": "initial-schema", "at": "2026-06-20T09:14:02.881Z" } ]
 }
 ```
@@ -173,7 +181,8 @@ Notes:
   (from `PostModelSwitch`, `CwdChanged` and `DirectoryAdded` markers); the webapi lists
   them in that order. `models` holds ids without the context suffix (`claude-opus-5-5[1m]`
   is `claude-opus-5-5`) and never a placeholder like `<synthetic>`; the markers keep the
-  raw value. The webapi caches it in memory
+  raw value. `chunks`, `tokenChunks` and `chunkTokens` count the session's chunks, those
+  carrying `token_usage`, and the sum of it. The webapi caches it in memory
   ([webapi.md](webapi.md#session-list)).
 - `entries_by_session` is transcript order across speakers; `by_role` groups by speaker
   and so can't interleave them. Byte-range-only chunks emit nothing to either.
