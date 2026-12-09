@@ -7,46 +7,20 @@
  * service's name, icon, admin UI and stores all come from `services` + `topology` +
  * `stores`, the Dev entries from `routes`, the About links from `identity.repository`.
  * Add a service, a store or a route to the blueprint and the menus follow.
+ *
+ * The output shapes are the UI library's (`@claude-transcripts/ui` `types.ts`): its
+ * header menus draw what these return.
  */
-import type { IconKey, StoreModel } from "@claude-transcripts/shared";
+import type { StoreModel } from "@claude-transcripts/shared";
 import { stripTrailingSlashes } from "@claude-transcripts/shared";
+import type {
+  NavLink,
+  NavSection,
+  ServiceGroup,
+  SessionRef,
+  StoreEntry,
+} from "@claude-transcripts/ui";
 import { type AppBlueprintInfo, couchProxyUrl, fauxtonUrlFor } from "./api/blueprint";
-
-export interface NavLink {
-  label: string;
-  href: string;
-  /** Second line under the label — a path, a URL, a store name. */
-  subline?: string;
-  /** Tooltip text — the blueprint's one-line summary, where it has one. */
-  title?: string;
-  /** Opens in a new tab: anything off this origin, and raw JSON/blobs. */
-  external?: boolean;
-}
-
-/** One store (database, bucket, index or repository) inside a service, with where to look at it. */
-export interface StoreEntry {
-  kind: keyof StoreModel;
-  /** Logical key in the blueprint, e.g. "sessions". */
-  key: string;
-  /** The real name behind the key. */
-  name: string;
-  /** Through the read-only proxy, or the service's own endpoint. */
-  href?: string;
-  /** The same store in the service's admin UI, when one is linked. */
-  adminHref?: string;
-  /** What that admin UI is called on the link, e.g. "fauxton". */
-  adminLabel?: string;
-}
-
-export interface ServiceGroup {
-  /** The service key, or "other" for operator links no service claims. */
-  key: string;
-  label: string;
-  caption?: string;
-  icon?: IconKey;
-  links: NavLink[];
-  stores: StoreEntry[];
-}
 
 /**
  * The Services menu: one group per backing service the topology draws as a store or
@@ -145,11 +119,6 @@ function storesOf(
   });
 }
 
-export interface NavSection {
-  heading: string;
-  links: NavLink[];
-}
-
 /** The Dev menu: the gateway's browsable routes (those the blueprint marks `nav`), by section. */
 export function devMenuSections(model: AppBlueprintInfo | undefined): NavSection[] {
   const sections = new Map<string, NavLink[]>();
@@ -179,13 +148,6 @@ export function aboutLinks(model: AppBlueprintInfo | undefined): NavLink[] {
     { label: "Docs source", href: `${repo}/tree/main/docs`, subline: "Markdown", external: true },
     { label: "License", href: `${repo}/blob/main/LICENSE`, subline: "LICENSE", external: true },
   ];
-}
-
-/** What a session's resource links need to know about it. */
-export interface SessionRef {
-  sessionId: string;
-  status: string;
-  hasTranscript: boolean;
 }
 
 /**

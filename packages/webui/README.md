@@ -26,12 +26,12 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | Path (`src/`) | Holds |
 |---------------|-------|
 | `main.tsx`, `router.tsx` | Root: Query client (30 s `staleTime`, no refetch on focus, `retry: 1`), the theme, code-based router with basepath `/app`. Each route validates its own query-string state and falls back to defaults. |
-| `nav-menus.ts` | The header menus and a session's data links, projected from `/api/blueprint`. |
+| `nav-menus.ts` | The header menus and a session's data links, projected from `/api/blueprint` into the UI library's menu types. |
 | `api/generated.ts` | orval output: types, fetchers, query-key helpers, React Query hooks. Never edit; `bun run gen:clients`. |
 | `api/http.ts` | The orval mutator: same-origin requests, unwraps the body, throws `ApiRequestError` on non-2xx. |
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
-| `components/` | Components tied to the app's data and routes. The theme and drawing-only components, the sessions list and calendar among them, are in [`packages/ui`](../ui/README.md). |
+| `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint, the query cache and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Input parsing, `>` commands, recent searches, saved filters. |
 | `hooks/` | Infinite paging for the list and transcript, and the scroll sentinel. |
 
@@ -54,7 +54,8 @@ When passing `queryKey` explicitly, use the generated helpers
   the paged transcript entries, and the Timeline and Raw readers are two renderings of
   the same entries.
 - The header (title, build version, the Services / Dev / About menus) is projected from
-  `/api/blueprint` in `src/nav-menus.ts`. The Services menu takes its admin UIs from
+  `/api/blueprint` in `src/nav-menus.ts` and drawn by the UI library (`components/AppHeader.tsx`
+  wires them together). The Services menu takes its admin UIs from
   `servicesMenu` and reads each CouchDB database's design views live through the
   read-only proxy; Fossil timelines come through `/api/fossil`. `servicesMenu` links no
   service claims appear under **Other**. The Dev menu lists the gateway routes the

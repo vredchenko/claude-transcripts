@@ -1,7 +1,8 @@
 /**
  * "Export" on the session detail page: download the session as Markdown, or print it
- * (and so save it as PDF). Fetches the whole transcript on demand — nothing is read
- * until the reader asks.
+ * (and so save it as PDF). The export itself is the webui's (it fetches the whole
+ * transcript on demand); this draws the button and menu, and shows the export as busy
+ * or failed while the promise `onExport` returns is pending or after it rejects.
  */
 import {
   Button,
@@ -13,12 +14,16 @@ import {
   MenuItem,
 } from "@mui/material";
 import { useState } from "react";
-import type { SessionSummary } from "../api/generated";
-import { downloadMarkdown, exportMeta, fetchFullTranscript, printSession } from "../session-export";
+import type { ExportFormat } from "../../types";
 
-type ExportFormat = "markdown" | "print";
+export interface ExportMenuProps {
+  /** Run the export. Rejecting shows the error on the button, which then retries. */
+  onExport: (format: ExportFormat, options: { includeTools: boolean }) => Promise<void>;
+  /** Nothing to export, e.g. a session with no transcript. */
+  disabled?: boolean;
+}
 
-export function ExportMenu({ session }: { session: SessionSummary }) {
+export function ExportMenu({ onExport, disabled = false }: ExportMenuProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const [includeTools, setIncludeTools] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -29,10 +34,7 @@ export function ExportMenu({ session }: { session: SessionSummary }) {
     setBusy(true);
     setError(null);
     try {
-      const entries = await fetchFullTranscript(session.sessionId);
-      const meta = exportMeta(session);
-      if (format === "markdown") downloadMarkdown(meta, entries, { includeTools });
-      else printSession(meta, entries, { includeTools });
+      await onExport(format, { includeTools });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
     } finally {
@@ -45,7 +47,7 @@ export function ExportMenu({ session }: { session: SessionSummary }) {
       <Button
         size="small"
         variant="outlined"
-        disabled={busy || !session.hasTranscript}
+        disabled={busy || disabled}
         color={error ? "error" : "primary"}
         title={error ? `Export failed: ${error}` : undefined}
         onClick={(e) => setAnchor(e.currentTarget)}
