@@ -10,8 +10,16 @@ bun run build:storybook  # → packages/ui/storybook-static/
 ```
 
 The published copy is under `/storybook/` on the project site, built by `pages.yml`
-from `main`. A PR that touches this package gets the built Storybook as an artifact
-(`storybook.yml`).
+when it is run by hand from `main`. A PR that touches this package gets the built
+Storybook as an artifact, and its stories tested (`storybook.yml`).
+
+```bash
+bun run build:storybook && bun run test:stories   # every story renders, no errors
+```
+
+`tests/browser/stories/` opens each story in Playwright (Chromium) and fails on an
+exception, a console error, or a story that drew nothing. A new story is tested with no
+extra code.
 
 ## Rules
 

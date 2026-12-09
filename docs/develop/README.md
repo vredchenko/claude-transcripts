@@ -37,7 +37,8 @@ that list and still link-checks everything else.
 ## Where a new page goes
 
 - **For someone running the app** (installing, using, operating, looking something
-  up): `start/`, `use/`, `operate/` or `reference/`. It is published automatically.
+  up): `start/`, `use/`, `operate/` or `reference/`. It is published with the site
+  (`pages.yml`, run by hand) and in every instance's `/docs`.
   Write it for a reader who has never seen the source.
 - **For someone changing the app**: `develop/` or `design/`, or the package's own
   `README.md` when it is about one package's code. Not published.

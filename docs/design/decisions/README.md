@@ -43,4 +43,4 @@ Lightweight records of non-obvious decisions. See
 | [0036](0036-cli-release-targets.md) | CLI release targets: one list, every Linux binary run on its platform | Accepted |
 | [0037](0037-session-catch-up-offered-as-a-dialog.md) | Session catch-up is offered at session start and asked as a dialog | Accepted |
 | [0038](0038-git-state-recorded-at-session-start.md) | The git state a session starts in is recorded: a summary on the event doc, a snapshot in S3 | Accepted |
-| [0039](0039-ui-library-with-storybook.md) | The UI library is a workspace package, developed in Storybook | Proposed |
+| [0039](0039-ui-library-with-storybook.md) | The UI library is a workspace package, developed in Storybook | Accepted |
