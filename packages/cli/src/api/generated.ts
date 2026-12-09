@@ -471,6 +471,15 @@ export type IngestChunksBodyDocsItemEntriesItem = {
   [key: string]: unknown;
 };
 
+export type IngestChunksBodyDocsItemTokenUsage = {
+  input: number;
+  output: number;
+  cacheCreation: number;
+  cacheRead: number;
+  total: number;
+  messages: number;
+};
+
 export type IngestChunksBodyDocsItem = {
   _id: string;
   type: IngestChunksBodyDocsItemType;
@@ -483,6 +492,7 @@ export type IngestChunksBodyDocsItem = {
   cwd: string;
   schema_version: number;
   entries?: IngestChunksBodyDocsItemEntriesItem[];
+  token_usage?: IngestChunksBodyDocsItemTokenUsage;
   [key: string]: unknown;
 };
 
