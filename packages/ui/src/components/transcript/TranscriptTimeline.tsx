@@ -11,15 +11,10 @@
  * The folding decisions are in `transcript-timeline.ts`; this file only draws them.
  */
 
-import {
-  formatCount,
-  formatDuration,
-  MONO,
-  roleLabel,
-  TermHighlight,
-} from "@claude-transcripts/ui";
 import { Box, Button, Chip, Collapse, Stack, Tooltip, Typography, useTheme } from "@mui/material";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { formatCount, formatDuration, roleLabel } from "../../format";
+import { MONO } from "../../theme";
 import {
   foldRows,
   formatTally,
@@ -29,7 +24,8 @@ import {
   summarizeHidden,
   type TimelineNode,
   type TurnNode,
-} from "../transcript-timeline";
+} from "../../transcript-timeline";
+import { TermHighlight } from "../HighlightedText";
 import { ToolCallRow } from "./ToolCallRow";
 import { TranscriptEntryRow, useScrollToMatch } from "./TranscriptEntryRow";
 

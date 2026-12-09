@@ -7,7 +7,7 @@
  * digging through raw Claude Code JSONL. Still defensive: a turn with no text renders
  * from its tool calls, and an unknown role passes through as-is.
  */
-import type { TranscriptEntry } from "./api/generated";
+import type { TranscriptEntry } from "./types";
 
 export interface EntryView {
   /**

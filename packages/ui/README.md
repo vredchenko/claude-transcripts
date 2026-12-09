@@ -47,8 +47,9 @@ extra code.
 | `types.ts` | The data shapes components take. |
 | `bridge.tsx` | `UiBridgeProvider`/`useUiBridge`: the app's link component, `navigate`, session data links. |
 | `format.ts`, `activity.ts`, `daylight.ts`, `sessions-view.ts` | Pure display helpers: times, durations, counts, active spans, daylight, day and week placement. |
-| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row. |
-| `stories/` | Story-only material: made-up sessions (`fixtures.ts`) and the brand sheet. |
+| `transcript-entry.ts`, `transcript-timeline.ts` | A transcript line's label and preview; folding a transcript into dialogue turns and runs of tool calls. |
+| `components/` | Components, each with its stories; `components/sessions/` holds the list and its row, `components/transcript/` the transcript readers (timeline, raw lines, tool rows, one speaker's turns). |
+| `stories/` | Story-only material: made-up sessions (`fixtures.ts`) and transcripts (`transcript-fixtures.ts`), and the brand sheet. |
 | `Introduction.mdx` | The Storybook landing page. |
 | `index.ts` | The package's exports. |
 

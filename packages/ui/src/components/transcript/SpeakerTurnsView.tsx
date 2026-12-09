@@ -1,16 +1,10 @@
-import {
-  EmptyState,
-  ErrorState,
-  formatCount,
-  formatTimestamp,
-  Loading,
-  MONO,
-  roleLabel,
-  TermHighlight,
-} from "@claude-transcripts/ui";
 import { Box, Button, Chip, Stack, Typography, useTheme } from "@mui/material";
-import { Link } from "@tanstack/react-router";
-import { type SpeakerRole, useGetSessionTurns } from "../api/generated";
+import { appHref, useUiBridge } from "../../bridge";
+import { formatCount, formatTimestamp, roleLabel } from "../../format";
+import { MONO } from "../../theme";
+import type { SpeakerTurn, TranscriptRole } from "../../types";
+import { TermHighlight } from "../HighlightedText";
+import { EmptyState } from "../states";
 
 /**
  * Speaker-split reader — one side of a session's conversation, from the
@@ -18,26 +12,27 @@ import { type SpeakerRole, useGetSessionTurns } from "../api/generated";
  * logged without full-content chunks (`couchFullContentChunks`).
  */
 export function SpeakerTurnsView({
-  sessionId,
+  turns,
   role,
   query,
+  hasMore = false,
 }: {
-  sessionId: string;
-  role: SpeakerRole;
+  turns: SpeakerTurn[];
+  role: TranscriptRole;
   query?: string;
+  /** More turns exist than were returned: the list is cut short. */
+  hasMore?: boolean;
 }) {
-  const { data, isPending, isError, error } = useGetSessionTurns(sessionId, { role });
   const theme = useTheme();
+  const { Link } = useUiBridge();
 
-  if (isPending) return <Loading label="Loading turns…" />;
-  if (isError) return <ErrorState error={error} />;
-  if (!data || data.turns.length === 0) {
+  if (turns.length === 0) {
     return (
       <EmptyState
         title="No chat turns were recorded"
         action={
           <Stack direction="row" spacing={1} sx={{ justifyContent: "center" }}>
-            <Button component={Link} to="/" size="small" variant="outlined">
+            <Button component={Link} href={appHref.sessions()} size="small" variant="outlined">
               Back to sessions
             </Button>
           </Stack>
@@ -55,12 +50,12 @@ export function SpeakerTurnsView({
   return (
     <Box>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
-        {formatCount(data.turns.length)} turn{data.turns.length === 1 ? "" : "s"} by{" "}
+        {formatCount(turns.length)} turn{turns.length === 1 ? "" : "s"} by{" "}
         {role === "user" ? "you" : roleLabel(role)}
-        {data.hasMore ? " (truncated)" : ""}
+        {hasMore ? " (truncated)" : ""}
       </Typography>
       <Stack spacing={1}>
-        {data.turns.map((turn, i) => (
+        {turns.map((turn, i) => (
           <Box
             key={i}
             sx={{
