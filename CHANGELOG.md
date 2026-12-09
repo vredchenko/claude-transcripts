@@ -8,12 +8,50 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.0] — 2026-12-09
+
+A flatter session list, token counts for sessions that are still running, and a round of
+dependency and supply-chain hardening. The webapi applies migration 12 on boot (a view
+redeploy; nothing to run by hand). Token counts for running sessions need the hook from
+this release: update the CLI on each machine you record from.
+
 ### Added
 
+- **Token counts before a session ends** ([#367]). A session's total used to come only
+  from its `SessionEnd` summary, so a running session, and one `reconcile` finalised
+  without its transcript, showed "—". Each transcript chunk the hook writes now carries
+  the tokens it adds, and the session index sums them (migration 12), so the list shows a
+  running total. `reconcile` writes that total into the summary when there is no S3
+  transcript. Sessions started before this release keep showing "—" until they end;
+  `backfill --force --session <id>` rebuilds a reconciled one from its local transcript.
+- **Calendar day tooltips** ([#367]). Hovering a day's label shows how many sessions
+  started that day and how many carried on from before, the active time that fell on that
+  day (carried-over work included), and the tokens of the sessions that started on it.
 - The hook records `PreSkillShellCommand` (Claude Code 2.1.332): each `` !`cmd` `` a skill or
   slash command runs becomes an event marker with the command, its skill and who invoked
   it. It only records; the command is never blocked. The pinned hook spec moves to
-  2.1.332. (#328)
+  2.1.332. ([#328])
+
+### Changed
+
+- **The session list is one table, newest start first** ([#367]). Day headers are gone (their
+  figures moved to the calendar), and so are row checkboxes and the selection bar. Four
+  columns: **When** (start → end, status, total and active time, and the activity strip
+  drawn as in the calendar), **Project · Host**, **Activity** (model, turns, tools,
+  tokens, errors) and **Session**. A live session's whole row is highlighted, and each
+  figure in a combined column has its own header label. Below 1100px the working
+  directory gives way to the host, and is the project name's tooltip.
+- Dependencies: MUI 9 ([#349]), Vite 8 ([#348]), Ink 8 ([#343]), nano 11 ([#354]) and
+  TypeScript 7 ([#355]), plus routine minor and patch updates.
+- Supply chain: every GitHub Action is pinned to a commit SHA ([#336]), base images by
+  digest ([#350]); `bun.lock` is scanned with osv-scanner ([#338]); a weekly OpenSSF
+  Scorecard runs ([#339]); and there is a [security policy](SECURITY.md) ([#351]).
+
+### Fixed
+
+- Locked packages lifted past published advisories, hono among them ([#337], [#356]),
+  and the CodeQL alerts closed ([#332]).
+- The webui reads the query cache as an external store ([#352]).
 
 ## [0.15.0] — 2026-11-27
 
@@ -2398,6 +2436,22 @@ of them had ever executed:
 [#269]: https://github.com/vredchenko/claude-transcripts/pull/269
 [#289]: https://github.com/vredchenko/claude-transcripts/issues/289
 [#288]: https://github.com/vredchenko/claude-transcripts/issues/288
+[#367]: https://github.com/vredchenko/claude-transcripts/pull/367
+[#356]: https://github.com/vredchenko/claude-transcripts/pull/356
+[#355]: https://github.com/vredchenko/claude-transcripts/pull/355
+[#354]: https://github.com/vredchenko/claude-transcripts/pull/354
+[#352]: https://github.com/vredchenko/claude-transcripts/pull/352
+[#351]: https://github.com/vredchenko/claude-transcripts/pull/351
+[#350]: https://github.com/vredchenko/claude-transcripts/pull/350
+[#349]: https://github.com/vredchenko/claude-transcripts/pull/349
+[#348]: https://github.com/vredchenko/claude-transcripts/pull/348
+[#343]: https://github.com/vredchenko/claude-transcripts/pull/343
+[#339]: https://github.com/vredchenko/claude-transcripts/pull/339
+[#338]: https://github.com/vredchenko/claude-transcripts/pull/338
+[#337]: https://github.com/vredchenko/claude-transcripts/pull/337
+[#336]: https://github.com/vredchenko/claude-transcripts/pull/336
+[#332]: https://github.com/vredchenko/claude-transcripts/pull/332
+[#328]: https://github.com/vredchenko/claude-transcripts/pull/328
 [#329]: https://github.com/vredchenko/claude-transcripts/pull/329
 [#327]: https://github.com/vredchenko/claude-transcripts/pull/327
 [#324]: https://github.com/vredchenko/claude-transcripts/pull/324
@@ -2427,6 +2481,7 @@ of them had ever executed:
 [#279]: https://github.com/vredchenko/claude-transcripts/pull/279
 [#270]: https://github.com/vredchenko/claude-transcripts/pull/270
 [#299]: https://github.com/vredchenko/claude-transcripts/pull/299
+[0.16.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.16.0
 [0.15.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.15.0
 [0.14.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.14.0
 [0.13.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.13.0
