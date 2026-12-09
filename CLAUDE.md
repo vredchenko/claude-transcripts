@@ -54,6 +54,22 @@ bun run dev:webapi / dev:webui / dev:cli        # run a component
 bun run test:e2e                                # full write→read path (needs stack + webapi up)
 ```
 
+### Trying webui changes against real history
+
+If the Claude Code session you're working in already records to a Claude Transcripts
+instance (the hook's `webapi.url` in `~/.config/claude-transcripts/config.json`), that
+webapi already holds real sessions. Pointing the local dev webui at it shows a change
+against real data, which mocks and an empty dev stack can't.
+
+1. **Ask the developer first** and wait for a yes. It is their instance, and possibly
+   production.
+2. Write a git-excluded Vite config (add it to `.git/info/exclude`) that extends
+   `packages/webui/vite.config.ts` and proxies `/api` to that URL, with
+   `changeOrigin: true`. Make the proxy **read-only**: answer 405 to anything but `GET`
+   and `HEAD`, so nothing in the UI can write to their instance. Serve it on a spare
+   port in the dev range.
+3. Never commit that config or the URL. Neither is anyone else's setup.
+
 `bun run gen:all` refreshes every generated artifact (hooks bindings, hook-events doc,
 compose files, k8s base, inlined deploy assets, CLI reference, distribution tables and
 the CLI release targets wherever they are listed).
