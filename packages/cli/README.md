@@ -46,6 +46,13 @@ The web UI is at `http://127.0.0.1:<WEBAPI_PORT>/app` — `install` prints the a
 and picks a free port block per instance rather than assuming one. Re-running `install`
 upgrades in place: it's idempotent and keeps your history.
 
+Tab completion (bash, zsh, fish) is a line in your shell's rc; `install` prints it for your
+shell if it's missing, and `claude-transcripts completions --help` shows it for each:
+
+```bash
+command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"   # ~/.bashrc
+```
+
 ## Commands
 
 <!-- gen:cli-docs:start — generated from CLI_SPEC by `bun run gen:cli-docs`; do not edit -->

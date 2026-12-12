@@ -65,6 +65,14 @@ The UI is at `http://127.0.0.1:<WEBAPI_PORT>/app` — `install` prints the addre
 picks a free port block per instance rather than assuming one. Upgrading later is the
 same command again; it's idempotent and keeps your history.
 
+Tab completion is one line in your shell's rc, for bash, zsh or fish. `install` prints the
+line for your shell if it isn't there yet, and `claude-transcripts completions --help` has
+a one-shot that appends it:
+
+```bash
+echo 'command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"' >> ~/.bashrc
+```
+
 Details, including what it writes where: [installation.md](docs/start/installation.md).
 
 ## Running from source (contributors)

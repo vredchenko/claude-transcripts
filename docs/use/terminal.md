@@ -66,11 +66,37 @@ claude-transcripts sessions --webapi https://transcripts.example.net
 
 ## Shell completion
 
+`claude-transcripts completions <bash|zsh|fish>` prints a completion script. Load it
+from your shell's rc. The guard keeps the shell quiet if the binary is later removed:
+
 ```bash
-eval "$(claude-transcripts completions bash)"   # ~/.bashrc
-eval "$(claude-transcripts completions zsh)"    # ~/.zshrc, after compinit
-claude-transcripts completions fish | source    # ~/.config/fish/config.fish
+# ~/.bashrc
+command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"
+# ~/.zshrc, after compinit
+(( $+commands[claude-transcripts] )) && eval "$(claude-transcripts completions zsh)"
+# ~/.config/fish/config.fish
+command -q claude-transcripts; and claude-transcripts completions fish | source
 ```
+
+Or append the line in one command, once:
+
+```bash
+echo 'command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"' >> ~/.bashrc
+echo '(( $+commands[claude-transcripts] )) && eval "$(claude-transcripts completions zsh)"' >> ~/.zshrc
+echo 'command -q claude-transcripts; and claude-transcripts completions fish | source' >> ~/.config/fish/config.fish
+```
+
+Generating the script at shell start costs one run of the binary (tens of
+milliseconds) and keeps it in step with upgrades. To save that, write it where the
+shell's own loader finds it, and write it again after each upgrade:
+
+```bash
+claude-transcripts completions bash > ~/.local/share/bash-completion/completions/claude-transcripts
+claude-transcripts completions fish > ~/.config/fish/completions/claude-transcripts.fish
+```
+
+`install`, `setup` and `doctor` print the rc line when your login shell (`$SHELL`)
+doesn't load completion from any of those places. They never edit an rc file.
 
 ## Beyond reading
 

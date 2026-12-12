@@ -23,6 +23,7 @@ import { webapiUrl } from "../api/http";
 import { probeWebapi } from "../hook/ingest";
 import { hookConfigProblem, loadHookConfig, redactUrl, redundantMirrorsIn } from "../hook/runtime";
 import { parseFlags, strOpt } from "../lib/args";
+import { completionHint } from "../lib/completion-hint";
 import { installPaths } from "../lib/paths";
 import { buildChunkDocs, buildEventDocs, buildSummaryDoc } from "../lib/session-docs";
 import { makeSink } from "../lib/sink";
@@ -307,6 +308,9 @@ export async function runDoctor(argv: string[]): Promise<number> {
   } else {
     await cleanUp(sessionId);
   }
+  // This shell's tab completion, said only when it's missing. Not a check: it's about
+  // the terminal, not the write path, and it doesn't change the count.
+  for (const line of completionHint("doctor: ")) console.log(line);
   if (failed > 0) {
     console.error(`doctor: ${failed}/${checks.length} check(s) FAILED`);
     return 1;
