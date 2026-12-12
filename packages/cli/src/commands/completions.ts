@@ -7,8 +7,10 @@
  *
  * A projection of CLI_SPEC (`toCompletions`), so it completes exactly what the
  * validator accepts. It only prints: where the script is sourced from is the user's
- * call, and nothing here edits an rc file. The shell argument is checked against the
- * spec's `choices` before this runs.
+ * call, and nothing here edits an rc file. `install`, `setup` and `doctor` print the rc
+ * line when the login shell doesn't load it (lib/completion-hint.ts), and `--help`
+ * shows a one-shot that appends it. The shell argument is checked against the spec's
+ * `choices` before this runs.
  */
 import { CLI_SPEC, type CompletionShell, toCompletions } from "@claude-transcripts/shared";
 import { parseFlags } from "../lib/args";

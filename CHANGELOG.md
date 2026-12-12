@@ -10,6 +10,14 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
+  print the rc line for your login shell (`$SHELL`) when it doesn't load
+  `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it
+  is a note, not a check, so the check count is unchanged. `completions --help` shows the
+  rc line for bash, zsh and fish, plus a one-shot `echo … >> <rc>` for each, guarded so
+  the shell stays quiet if the binary is later removed. The install, upgrade and terminal
+  docs cover all three shells. A command's help examples can now be whole shell lines
+  (`{bin}` in `CliCommandDef.examples`).
 - **Catch up on what happened since your last session**
   ([ADR 0037](docs/design/decisions/0037-session-catch-up-offered-as-a-dialog.md)). On a
   fresh start in a directory or repository with history, a line under the banner says

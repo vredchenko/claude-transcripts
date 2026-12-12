@@ -480,7 +480,18 @@ export const CLI_SPEC: CliSpec = {
           description: "the shell to complete for",
         },
       ],
-      examples: ["completions bash", "completions fish | source"],
+      // Whole lines to paste: the rc line for each shell, and a one-shot that appends the
+      // same line (guarded, so the shell stays quiet once the binary is gone). Run the
+      // one-shot once; `install`, `setup` and `doctor` say when it's missing.
+      examples: [
+        "completions bash",
+        'eval "$({bin} completions bash)"   # ~/.bashrc',
+        'eval "$({bin} completions zsh)"    # ~/.zshrc, after compinit',
+        "{bin} completions fish | source    # ~/.config/fish/config.fish",
+        "echo 'command -v {bin} >/dev/null && eval \"$({bin} completions bash)\"' >> ~/.bashrc",
+        "echo '(( $+commands[{bin}] )) && eval \"$({bin} completions zsh)\"' >> ~/.zshrc",
+        "echo 'command -q {bin}; and {bin} completions fish | source' >> ~/.config/fish/config.fish",
+      ],
     },
   ],
 };

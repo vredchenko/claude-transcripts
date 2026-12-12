@@ -60,6 +60,27 @@ claude-transcripts doctor       # write a synthetic session, read it back, searc
 Restart any open Claude Code sessions afterwards: Claude Code reads hook configuration
 when a session starts, so sessions already running are not recorded.
 
+### Shell completion
+
+Tab completion for commands, flags and their values is a line in your shell's rc. Nothing
+writes it for you, `install` included; `install`, `setup` and `doctor` print the line for
+your login shell (`$SHELL`) when it's missing. Each line generates the script from the
+installed binary when the shell starts, so it always matches the version you have, and it
+does nothing once the binary is gone:
+
+```bash
+# ~/.bashrc
+command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"
+# ~/.zshrc, after compinit
+(( $+commands[claude-transcripts] )) && eval "$(claude-transcripts completions zsh)"
+# ~/.config/fish/config.fish
+command -q claude-transcripts; and claude-transcripts completions fish | source
+```
+
+To append it in one go, run the matching `echo … >> <rc>` from
+`claude-transcripts completions --help`, once. More in
+[terminal.md](../use/terminal.md#shell-completion).
+
 Flags (`--port-base N`, `--meili-key`, `--no-hook`, `--no-statusline`, `--no-app`,
 `--no-prune`, `--yes`, ...) are listed in [cli.md](../reference/cli.md#install-options).
 
@@ -138,6 +159,10 @@ claude-transcripts --version
 Swap `latest/download` for `download/vX.Y.Z` to pin a release. Re-running
 `install.sh` does the same and picks the platform for you.
 
+Shell completion needs nothing: the rc line regenerates it from the binary, so a new
+shell completes the new version's commands and flags. A script saved to a file instead
+([terminal.md](../use/terminal.md#shell-completion)) has to be saved again.
+
 Then re-run `claude-transcripts install` to move the app image to the new version: the
 binary and the app container are versioned together, and a schema mismatch makes
 ingest reject documents without saying so. Do **not** run `install` on a
@@ -156,7 +181,9 @@ claude-transcripts setup --webapi https://transcripts.example.net
 
 That writes the hook config (naming only the webapi, with no store address or
 credential), checks the instance takes writes, and registers the hook. Only the
-instance's webapi port has to be reachable from this machine.
+instance's webapi port has to be reachable from this machine. Add
+[shell completion](#shell-completion) the same way as on any other machine; `setup` prints
+the line if it's missing.
 
 ## Uninstalling
 

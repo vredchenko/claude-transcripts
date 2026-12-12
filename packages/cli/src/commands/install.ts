@@ -17,6 +17,7 @@ import { setWebapiUrl } from "../api/http";
 import { loadAppConfig } from "../lib/app-config";
 import { parseFlags, strOpt } from "../lib/args";
 import { linkInstanceEnv, writeAssets, writeVersionStamp } from "../lib/assets";
+import { completionHint } from "../lib/completion-hint";
 import { composeUp, healthTargets, serviceLogs, waitForHealth } from "../lib/compose";
 import { buildHookConfig, writeHookConfig } from "../lib/hook-config";
 import { appImageRepo, pruneAppImages, renderPruneReport } from "../lib/images";
@@ -355,5 +356,6 @@ export async function runInstall(argv: string[]): Promise<number> {
   console.log(`  API      http://127.0.0.1:${env.WEBAPI_PORT}/api/docs`);
   console.log(`  data     ${join(paths.deployDir, "data")} (survives uninstall unless --purge)`);
   console.log("  remove   claude-transcripts uninstall");
+  for (const line of completionHint()) console.log(line);
   return 0;
 }

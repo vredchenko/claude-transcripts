@@ -26,7 +26,9 @@ Help, version and usage errors are handled before a command runs, so
 `backfill --help` never starts a backfill.
 
 **Shell completions:** `completions <shell>` prints a script for bash, zsh or fish.
-Nothing edits an rc file for you, `install` included:
+Nothing edits an rc file for you, `install` included; `install`, `setup` and `doctor`
+print the line when your login shell doesn't load it, and `completions --help` has a
+one-shot that appends it ([terminal.md](../use/terminal.md#shell-completion)):
 
 ```bash
 eval "$(claude-transcripts completions bash)"   # ~/.bashrc
@@ -449,6 +451,11 @@ Print a shell completion script to eval or source from your shell's rc
 
 ```bash
 claude-transcripts completions bash
-claude-transcripts completions fish | source
+eval "$(claude-transcripts completions bash)"   # ~/.bashrc
+eval "$(claude-transcripts completions zsh)"    # ~/.zshrc, after compinit
+claude-transcripts completions fish | source    # ~/.config/fish/config.fish
+echo 'command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completions bash)"' >> ~/.bashrc
+echo '(( $+commands[claude-transcripts] )) && eval "$(claude-transcripts completions zsh)"' >> ~/.zshrc
+echo 'command -q claude-transcripts; and claude-transcripts completions fish | source' >> ~/.config/fish/config.fish
 ```
 <!-- gen:cli-docs:end -->
