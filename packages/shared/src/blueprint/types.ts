@@ -348,7 +348,11 @@ export interface CliCommandDef {
   summary: string;
   group: CliGroup;
   args?: CliArgDef[];
-  /** Invocation examples, without the binary name — help prefixes it. */
+  /**
+   * Invocation examples, without the binary name: help prefixes it. An example that
+   * holds `{bin}` is a whole shell line instead (`eval "$({bin} completions bash)"`), shown
+   * as written with the binary's name in place of `{bin}` (`cliExample`).
+   */
   examples?: string[];
 }
 

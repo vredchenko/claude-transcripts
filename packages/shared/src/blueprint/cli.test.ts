@@ -5,7 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { CLI_SPEC } from "./cli";
-import { cliCommandsByGroup, toCliDocs, validateCliArgs } from "./cli-project";
+import { cliCommandsByGroup, cliExample, toCliDocs, validateCliArgs } from "./cli-project";
 import type { CliCommandDef } from "./types";
 
 const cmd = (name: string): CliCommandDef => {
@@ -82,5 +82,26 @@ describe("toCliDocs", () => {
 
   test("escapes pipes so choices don't break the tables", () => {
     expect(md).toContain("up \\| down \\| restart \\| logs \\| ps");
+  });
+});
+
+describe("cliExample", () => {
+  test("prefixes the binary to a plain example", () => {
+    expect(cliExample("completions bash", "ct")).toBe("ct completions bash");
+  });
+  test("shows a whole shell line as written, with the binary in place of {bin}", () => {
+    expect(cliExample('eval "$({bin} completions bash)"', "ct")).toBe(
+      'eval "$(ct completions bash)"',
+    );
+    expect(cliExample("command -q {bin}; and {bin} completions fish | source", "ct")).toBe(
+      "command -q ct; and ct completions fish | source",
+    );
+  });
+  test("every {bin} example in the spec still runs one of its own commands", () => {
+    for (const c of CLI_SPEC.commands) {
+      for (const e of c.examples ?? []) {
+        if (e.includes("{bin}")) expect(cliExample(e, "ct")).toContain(`ct ${c.name}`);
+      }
+    }
   });
 });

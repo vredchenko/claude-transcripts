@@ -34,6 +34,7 @@ import { probeWebapi } from "../hook/ingest";
 import { hookConfigProblem, loadHookConfig, redactUrl, redundantMirrorsIn } from "../hook/runtime";
 import { loadAppConfig } from "../lib/app-config";
 import { parseFlags, strOpt } from "../lib/args";
+import { completionHint } from "../lib/completion-hint";
 import { buildHookConfig, writeHookConfig } from "../lib/hook-config";
 import { installPaths } from "../lib/paths";
 import { type PluginRegistration, pluginRegistration } from "../lib/plugin";
@@ -260,5 +261,6 @@ export async function runSetup(argv: string[]): Promise<number> {
   }
 
   console.log("setup: done. Verify with `claude-transcripts doctor` (write→read→search).");
+  for (const line of completionHint()) console.log(line);
   return reachable ? 0 : 1;
 }

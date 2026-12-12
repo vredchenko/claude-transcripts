@@ -130,6 +130,14 @@ function checkValue(def: CliArgDef, value: string | boolean): string[] {
 const code = (s: string) => `\`${s.replace(/\|/g, "\\|")}\``;
 
 /**
+ * An example as a runnable line: `bin` prefixed, or, for a whole shell line that holds
+ * `{bin}`, that token replaced (CliCommandDef.examples).
+ */
+export function cliExample(example: string, bin: string): string {
+  return example.includes("{bin}") ? example.replaceAll("{bin}", bin) : `${bin} ${example}`;
+}
+
+/**
  * The command reference as GitHub-flavoured Markdown: one table per group, the global
  * options, and — with `detail` — a section per command with its arguments, options
  * and examples. Spliced into `packages/cli/README.md` (summary) and
@@ -167,7 +175,7 @@ export function toCliDocs(spec: CliSpec, bin: string, detail = true): string {
       }
       if (c.examples?.length) {
         out.push("```bash");
-        for (const e of c.examples) out.push(`${bin} ${e}`);
+        for (const e of c.examples) out.push(cliExample(e, bin));
         out.push("```", "");
       }
     }

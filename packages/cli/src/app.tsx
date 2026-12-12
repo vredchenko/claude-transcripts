@@ -4,6 +4,7 @@ import {
   cliArgHint,
   cliArgLabel,
   cliCommandsByGroup,
+  cliExample,
   cliUsage,
   isFlag,
 } from "@claude-transcripts/shared";
@@ -80,7 +81,7 @@ function CommandHelp({ name }: { name: string }) {
             <Text key={e}>
               {"  "}
               <Text color="gray">$ </Text>
-              {BIN} {e}
+              {cliExample(e, BIN)}
             </Text>
           ))}
         </Section>
