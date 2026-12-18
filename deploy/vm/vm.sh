@@ -443,7 +443,9 @@ report() {
 
 # ── Commands ────────────────────────────────────────────────────────────────
 cmd_up() {
+  local fresh=1
   if exists; then
+    fresh=0
     [ "${#PROVISION_OPTS[@]}" -eq 0 ] \
       || info "note: $NAME exists; ignoring ${PROVISION_OPTS[*]} (vm.sh destroy to recreate it)"
     local kvm="$KVM"
@@ -457,7 +459,14 @@ cmd_up() {
     create
   fi
   boot
-  [ "$WAIT" = 0 ] || wait_setup
+  [ "$WAIT" = 1 ] || return 0
+  if [ "$fresh" = 1 ]; then
+    wait_setup
+  else
+    # Set up on an earlier boot; the containers restart on their own.
+    wait_ssh "$([ "$KVM" = 1 ] && echo 300 || echo 1800)"
+    report
+  fi
 }
 
 cmd_render() {

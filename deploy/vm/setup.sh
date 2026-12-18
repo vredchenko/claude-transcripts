@@ -106,6 +106,11 @@ as_user() { sudo -H -u "$CT_USER" -- bash -lc 'cd ~ && exec "$@"' as_user "$@"; 
 
 user_home() { getent passwd "$CT_USER" | cut -d: -f6; }
 
+# Ubuntu puts ~/.local/bin on PATH for login shells only, so `ssh vm claude-transcripts
+# sessions` wouldn't find it. A link in /usr/local/bin reaches every shell; updates land
+# behind it, in the user's own copy.
+link_bin() { ln -sfn "$(user_home)/.local/bin/$1" "/usr/local/bin/$1"; }
+
 export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 # A fresh cloud image runs its own apt timers on first boot; wait for the lock rather
 # than fail on it.
@@ -155,6 +160,7 @@ else
   curl -fsSL "$CLAUDE_INSTALLER_URL" -o "$WORK/claude-install.sh"
   chmod 0644 "$WORK/claude-install.sh"
   as_user bash "$WORK/claude-install.sh" "$CLAUDE_CODE"
+  link_bin claude
   note "claude $(as_user claude --version)"
 fi
 # The hook and statusline register in here; make sure it exists even without Claude Code.
@@ -247,6 +253,7 @@ case "$MODE" in
 esac
 
 if [ "$MODE" != "none" ]; then
+  link_bin claude-transcripts
   step "verify: claude-transcripts doctor"
   as_user claude-transcripts doctor
 fi
