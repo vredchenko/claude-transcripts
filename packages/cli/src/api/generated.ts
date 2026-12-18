@@ -691,6 +691,16 @@ const getHeaders = (
   >;
 };
 
+const jsonRequestOptions = <Method extends string>(
+  method: Method,
+  body: unknown,
+  headers: globalThis.Parameters<typeof getHeaders>[number],
+) => ({
+  method,
+  headers: getHeaders({ "Content-Type": "application/json" }, headers),
+  body: JSON.stringify(body),
+});
+
 export const getListSessionsUrl = (params?: ListSessionsParams) => {
   const normalizedParams = new URLSearchParams();
 
@@ -817,9 +827,7 @@ export const ingestSummary = async (
 ): Promise<IngestSummary200> => {
   return customFetch<IngestSummary200>(getIngestSummaryUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(ingestSummaryBody),
+    ...jsonRequestOptions("POST", ingestSummaryBody, options?.headers),
   });
 };
 
@@ -833,9 +841,7 @@ export const ingestEvents = async (
 ): Promise<IngestEvents200> => {
   return customFetch<IngestEvents200>(getIngestEventsUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(ingestEventsBody),
+    ...jsonRequestOptions("POST", ingestEventsBody, options?.headers),
   });
 };
 
@@ -849,9 +855,7 @@ export const ingestChunks = async (
 ): Promise<IngestChunks200> => {
   return customFetch<IngestChunks200>(getIngestChunksUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(ingestChunksBody),
+    ...jsonRequestOptions("POST", ingestChunksBody, options?.headers),
   });
 };
 
@@ -886,9 +890,7 @@ export const ingestGitSnapshot = async (
 ): Promise<IngestGitSnapshot200> => {
   return customFetch<IngestGitSnapshot200>(getIngestGitSnapshotUrl(id), {
     ...options,
-    method: "PUT",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(gitSnapshot),
+    ...jsonRequestOptions("PUT", gitSnapshot, options?.headers),
   });
 };
 
@@ -999,9 +1001,7 @@ export const migrateUp = async (
 ): Promise<MigrationRunResult> => {
   return customFetch<MigrationRunResult>(getMigrateUpUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(migrateUpBody),
+    ...jsonRequestOptions("POST", migrateUpBody, options?.headers),
   });
 };
 
@@ -1015,8 +1015,6 @@ export const migrateDown = async (
 ): Promise<MigrationRunResult> => {
   return customFetch<MigrationRunResult>(getMigrateDownUrl(), {
     ...options,
-    method: "POST",
-    headers: getHeaders({ "Content-Type": "application/json" }, options?.headers),
-    body: JSON.stringify(migrateDownBody),
+    ...jsonRequestOptions("POST", migrateDownBody, options?.headers),
   });
 };
