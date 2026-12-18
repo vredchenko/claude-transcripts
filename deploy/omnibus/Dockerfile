@@ -29,7 +29,7 @@ ARG COUCHDB_IMAGE=couchdb:3@sha256:4e8e0a366208a87d5059b0f4fcbefff13c32401a655d4
 ARG GARAGE_IMAGE=dxflrs/garage:v2.3.0@sha256:866bd13ed2038ba7e7190e840482bc27234c4afaf77be8cfa439ae088c1e4690
 ARG MEILI_UI_IMAGE=riccoxie/meilisearch-ui:v0.14.1@sha256:f911cccfa54ab4cd75f9f43627ee4995e51061cf026b059db894aaeadecc3a8f
 ARG ALPINE_IMAGE=alpine:3.22@sha256:2e0b81d60597f449baa56dc25d355367869d2dca4cd57e866f1e2b52af3eb55f
-ARG GO_IMAGE=golang:1.27-trixie@sha256:c47c3fda018d13d43a6bf5ebac3e5bba8a23a35782aa4faf531afaf47c64c39f
+ARG GO_IMAGE=golang:1.27-trixie@sha256:0927a69e8e51ee2a7c8a9eebd81faf0dc9b363f3192a7e84f8c9b41635565f3c
 # Ours. Defaults are the tags the compose --build/--upstream paths give local builds;
 # bake replaces them with its own build contexts, and a release passes the app image
 # it just published.
@@ -94,7 +94,7 @@ FROM --platform=$BUILDPLATFORM ${GO_IMAGE} AS gh
 ARG TARGETOS TARGETARCH
 ARG GH_VERSION=2.104.0
 ARG GH_COMMIT=3d5a9e355a837f2f5ee78d7484c118cc1342ad1a
-ARG GH_GO_MODULES="golang.org/x/net@v0.62.0"
+ARG GH_GO_MODULES="golang.org/x/net@v0.64.0"
 RUN git clone --depth 1 --branch "v${GH_VERSION}" https://github.com/cli/cli.git /src \
   && test "$(git -C /src rev-parse HEAD)" = "${GH_COMMIT}"
 WORKDIR /src
