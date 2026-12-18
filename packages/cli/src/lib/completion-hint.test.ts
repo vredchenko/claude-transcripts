@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { CLI_SPEC, cliExample } from "@claude-transcripts/shared";
 import {
   COMPLETION_RC_LINE,
   completionHint,
@@ -91,5 +92,13 @@ describe("completionHint", () => {
   });
   test("every rc line is safe inside the single-quoted echo", () => {
     for (const line of Object.values(COMPLETION_RC_LINE)) expect(line).not.toContain("'");
+  });
+  test("`completions --help` appends the same line the hint does, per shell", () => {
+    const examples = (CLI_SPEC.commands.find((c) => c.name === "completions")?.examples ?? []).map(
+      (e) => cliExample(e, "claude-transcripts"),
+    );
+    for (const line of Object.values(COMPLETION_RC_LINE)) {
+      expect(examples.some((e) => e.startsWith(`echo '${line}' >> `))).toBe(true);
+    }
   });
 });
