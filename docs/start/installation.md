@@ -11,6 +11,10 @@ Needs **Docker** (with Compose v2) and **Claude Code**. Nothing else, not even B
 curl -fsSL https://raw.githubusercontent.com/vredchenko/claude-transcripts/main/install.sh | sh
 ```
 
+To try it without touching your own machine, [`deploy/vm/`](../../deploy/vm/README.md)
+boots a throwaway Ubuntu VM on Linux with KVM, with Claude Code and this install (or the
+[omnibus](../operate/omnibus.md)) already done.
+
 `install.sh` fetches the release binary for your platform ([below](#platforms)),
 verifies its checksum, checks it runs, puts it in `~/.local/bin` and runs
 `claude-transcripts install`. `CT_INSTALL_VERSION=vX.Y.Z` pins a release (`CT_VERSION`

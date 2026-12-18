@@ -126,7 +126,9 @@ Plus:
 - `scripts/` — **dev-only** automation (orval client gen, image mirroring,
   release). Run via `bun run scripts/<name>`; most are wrapped in CI.
 - `deploy/` — Docker Compose: CouchDB + Garage + Fossil + Meilisearch + admin UIs; `deploy/k8s/`
-  the same stack as a generated kustomize base (ADR 0030).
+  the same stack as a generated kustomize base (ADR 0030); `deploy/vm/` a throwaway Ubuntu
+  VM (QEMU/KVM + cloud-init) with Claude Code and the app installed, for demos and
+  clean-machine install tests.
 - `docs/` — the documentation, so only what the project *is*. **Directory = reader**:
   `start/`, `use/`, `operate/`, `reference/` (and `design/architecture.md`) are for
   people *running* the app and are **published** (GitHub Pages, every instance's

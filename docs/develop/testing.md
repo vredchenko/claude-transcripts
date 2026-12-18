@@ -7,6 +7,7 @@
 | Browser (webui) | `bun run test:browser` (first `bun run test:browser:install`) | nothing; `/api` is answered from a synthetic corpus |
 | API contract | `bun run check:contract` | `origin/main` fetched (`CONTRACT_BASE=<ref>` compares against another ref) |
 | Smoke test | `claude-transcripts doctor` | a running instance |
+| Clean-machine install | `deploy/vm/vm.sh up --ssh-key <key.pub>` ([demo VM](../../deploy/vm/README.md)) | Linux with KVM |
 
 ## What earns a unit test
 

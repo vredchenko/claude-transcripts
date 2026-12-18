@@ -2,6 +2,8 @@
 
 > Running on **Kubernetes** (e.g. single-node k3s)? The same stack is generated as a
 > kustomize base under [`k8s/`](k8s/README.md).
+>
+> Want a **throwaway VM** with Claude Code and all of this installed? See [`vm/`](vm/README.md).
 
 Backing services (CouchDB + Garage + Fossil + Meilisearch + their admin UIs) and,
 optionally, the app — one `docker-compose.yml`, driven by the **stack runner** so
