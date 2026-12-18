@@ -43,6 +43,14 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   stashes, submodules, the HEAD reflog and the history of every branch, tag and remote
   ref. Capped by `system.gitSnapshot`; off with `features.gitSnapshot: false`.
 
+### Fixed
+
+- **The omnibus image's Go binaries are built with Go 1.27.5** (was 1.27.4), and the
+  `gh` build raises `golang.org/x/net` to v0.64.0 (was v0.62.0). Advisories published
+  this week against both (GO-2026-7037, -7038, -7051, -7052, all HIGH) failed the
+  omnibus scan gate on every pull request. The Garage web UI, built from the same pinned
+  Go image, picks up the new standard library too ([#388]).
+
 ## [0.16.0] — 2026-12-09
 
 A flatter session list, token counts for sessions that are still running, and a round of
@@ -2471,6 +2479,7 @@ of them had ever executed:
 [#269]: https://github.com/vredchenko/claude-transcripts/pull/269
 [#289]: https://github.com/vredchenko/claude-transcripts/issues/289
 [#288]: https://github.com/vredchenko/claude-transcripts/issues/288
+[#388]: https://github.com/vredchenko/claude-transcripts/pull/388
 [#367]: https://github.com/vredchenko/claude-transcripts/pull/367
 [#356]: https://github.com/vredchenko/claude-transcripts/pull/356
 [#355]: https://github.com/vredchenko/claude-transcripts/pull/355
