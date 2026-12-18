@@ -10,6 +10,15 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **A demo VM, defined in code** (`deploy/vm/`). `vm.sh up --ssh-key <key.pub>` boots a
+  headless Ubuntu Server 26.04 LTS VM under QEMU/KVM (2 vCPUs, 4 GiB, 20 GB by default)
+  from the official cloud image, checked against its `SHA256SUMS`. It has one user with
+  your key and passwordless sudo, and SSH on a loopback port. On first boot cloud-init runs
+  `setup.sh`, which installs Docker Engine with Compose, Claude Code, and Claude
+  Transcripts through either the Compose install (`--mode compose`, the default) or the
+  omnibus container (`--mode omnibus`), then runs `doctor`. `ssh`, `tunnel` (the web UI on
+  the host), `logs`, `console`, `status`, `down` and `destroy` cover the rest. `render`
+  prints the user-data for a cloud VM, and `setup.sh` also runs on any Ubuntu LTS machine.
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
   print the rc line for your login shell (`$SHELL`) when it doesn't load
   `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it
