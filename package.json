@@ -61,13 +61,13 @@
     "bun": ">=1.4.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
-    "@playwright/test": "^1.65.2",
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "latest",
     "@types/svg2ttf": "^5.0.3",
-    "lefthook": "^2.3.2",
-    "orval": "^8.52.0",
+    "lefthook": "^2.3.3",
+    "orval": "^8.53.0",
     "svg2ttf": "^6.1.0",
     "typescript": "^7.0.2",
     "yaml": "^2.9.1"
