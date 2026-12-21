@@ -12,7 +12,7 @@
     "@claude-transcripts/shared": "workspace:*",
     "@hono/zod-openapi": "^1.6.4",
     "@scalar/hono-api-reference": "^0.12.30",
-    "hono": "^4.13.23",
+    "hono": "^5.0.3",
     "nano": "^11.0.8",
     "zod": "^4.6.7"
   }
