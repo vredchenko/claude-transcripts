@@ -8,6 +8,14 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.17.0] — 2026-12-25
+
+A catch-up briefing when you come back to a project, the git state each session starts
+in, and refreshed images. There is no migration to run. The catch-up and the git record
+need the CLI and the webapi from this release: update the CLI on each machine you record
+from. The backing images keep their tags, so pull them again to pick up the security
+fixes below.
+
 ### Added
 
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
@@ -43,8 +51,20 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   stashes, submodules, the HEAD reflog and the history of every branch, tag and remote
   ref. Capped by `system.gitSnapshot`; off with `features.gitSnapshot: false`.
 
+### Changed
+
+- **The webui is built from a UI library**, `packages/ui`, developed in Storybook
+  ([ADR 0039](docs/design/decisions/0039-ui-library-with-storybook.md)). In the search
+  box, Up and Down now pick a dropdown item, and operators show as chips, with an unknown
+  one marked and left out of the filter.
+- Dependencies: Hono 5 ([#393]), plus routine minor and patch updates.
+
 ### Fixed
 
+- **The published images are rebuilt with current Debian and Alpine packages.** The app,
+  omnibus, CouchDB and Meilisearch UI images published for 0.16.0 had picked up fixed
+  HIGH advisories in `passwd`/`login.defs` (CVE-2026-150246) and BusyBox
+  (CVE-2026-38753, -38754, -38755 and -124747), and failed the weekly scan.
 - **The omnibus image's Go binaries are built with Go 1.27.5** (was 1.27.4), and the
   `gh` build raises `golang.org/x/net` to v0.64.0 (was v0.62.0). Advisories published
   this week against both (GO-2026-7037, -7038, -7051, -7052, all HIGH) failed the
@@ -2479,6 +2499,7 @@ of them had ever executed:
 [#269]: https://github.com/vredchenko/claude-transcripts/pull/269
 [#289]: https://github.com/vredchenko/claude-transcripts/issues/289
 [#288]: https://github.com/vredchenko/claude-transcripts/issues/288
+[#393]: https://github.com/vredchenko/claude-transcripts/pull/393
 [#388]: https://github.com/vredchenko/claude-transcripts/pull/388
 [#367]: https://github.com/vredchenko/claude-transcripts/pull/367
 [#356]: https://github.com/vredchenko/claude-transcripts/pull/356
@@ -2525,6 +2546,7 @@ of them had ever executed:
 [#279]: https://github.com/vredchenko/claude-transcripts/pull/279
 [#270]: https://github.com/vredchenko/claude-transcripts/pull/270
 [#299]: https://github.com/vredchenko/claude-transcripts/pull/299
+[0.17.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.17.0
 [0.16.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.16.0
 [0.15.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.15.0
 [0.14.0]: https://github.com/vredchenko/claude-transcripts/releases/tag/v0.14.0
