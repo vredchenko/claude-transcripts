@@ -275,8 +275,7 @@ export interface CatchupFacts {
 }
 
 export type CatchupDecision =
-  | { offer: false; reason: string }
-  | { offer: true; scope: CatchupScope; window: CatchupWindow };
+  { offer: false; reason: string } | { offer: true; scope: CatchupScope; window: CatchupWindow };
 
 /** The scope that applies here: a repository scope needs a repository. */
 export function effectiveScope(scope: CatchupScope, inRepo: boolean): CatchupScope {
