@@ -70,6 +70,27 @@ that sounds like a chore, Option 1 avoids it.
 Any other TLS-terminating proxy (nginx, Traefik, a Cloudflare Tunnel) works the same
 way: forward everything to `127.0.0.1:7650`, unchanged paths.
 
+## Live refresh behind a proxy
+
+The web UI refreshes from `/api/changes`, a response that stays open and sends a line
+whenever something is recorded ([webapi.md](../reference/webapi.md#live-changes)). A
+proxy that collects a whole response before passing it on would wait for an end that
+never comes. The web UI still works then, but only updates when you press ⟳ or reload.
+
+| Proxy | What to do |
+|---|---|
+| Traefik (k3s' default Ingress controller) | Nothing, with or without the `compress` middleware. Don't attach the `buffering` middleware to this route: it holds responses back even if you only set a request limit. |
+| Caddy | Nothing, with or without `encode`. Don't set `response_buffers`. |
+| nginx, ingress-nginx | Nothing: the webapi sends `X-Accel-Buffering: no`, which turns buffering off for this response. |
+| Anything else | Turn response buffering off for `/api/changes`, and allow at least 30 seconds between bytes: an idle stream sends one every 15. |
+
+To check yours, run this and record something. `event:` lines should appear as it
+happens, and at least every 15 seconds:
+
+```sh
+curl -N https://<your host>/api/changes
+```
+
 ## Installing the app
 
 Open `https://<your host>/app/`, then:

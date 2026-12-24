@@ -107,8 +107,8 @@ data: {"sessionIds":["<id>", …]}
   hears nothing for longer should reconnect.
 - There is no replay. After reconnecting, refetch what you show.
 
-A reverse proxy in front must pass the response through unbuffered. The webapi sends
-`X-Accel-Buffering: no`, which nginx honours.
+A reverse proxy in front must pass the response through unbuffered, which most do by
+default ([which ones, and what to check](../operate/https.md#live-refresh-behind-a-proxy)).
 
 ### Transcripts
 
