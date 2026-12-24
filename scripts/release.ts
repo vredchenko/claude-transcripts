@@ -27,6 +27,7 @@ const MANIFESTS = [
   "packages/shared/package.json",
   "packages/webapi/package.json",
   "packages/webui/package.json",
+  "packages/ui/package.json",
   "packages/cli/package.json",
   "hooks/.claude-plugin/plugin.json",
   ".claude-plugin/marketplace.json",
