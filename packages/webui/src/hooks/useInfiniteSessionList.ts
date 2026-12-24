@@ -46,17 +46,24 @@ export function useInfiniteSessionList(
   // The gateway pages by most recent activity; the list reads by start. Sorting the
   // loaded rows can still let a long-running session from an earlier page boundary
   // arrive late, as the day grouping before it could.
-  const sessions = byStartDesc(query.data?.pages.flatMap((p) => p.sessions) ?? []);
-  const totalCount = query.data?.pages[0]?.totalCount ?? 0;
+  //
+  // Keyed by id because a session that becomes active while pages are loading moves to
+  // the front and pushes another across a page boundary, which then arrives twice.
+  const byId = new Map(query.data?.pages.flatMap((p) => p.sessions).map((s) => [s.sessionId, s]));
+  const sessions = byStartDesc([...byId.values()]);
+  const totalCount = query.data?.pages.at(-1)?.totalCount ?? 0;
 
   return {
     sessions,
     totalCount,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
+    isFetching: query.isFetching,
     isFetchingNextPage: query.isFetchingNextPage,
     isPending: query.isPending,
-    isError: query.isError,
+    // A failed background refresh is not one: the rows on screen are still good.
+    isError: query.isError && !query.isRefetchError,
+    dataUpdatedAt: query.dataUpdatedAt,
     error: query.error,
   };
 }

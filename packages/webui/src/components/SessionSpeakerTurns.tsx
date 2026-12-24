@@ -14,10 +14,10 @@ export function SessionSpeakerTurns({
   role: SpeakerRole;
   query?: string;
 }) {
-  const { data, isPending, isError, error } = useGetSessionTurns(sessionId, { role });
+  const { data, isPending, isLoadingError, error } = useGetSessionTurns(sessionId, { role });
 
   if (isPending) return <Loading label="Loading turns…" />;
-  if (isError) return <ErrorState error={error} />;
+  if (isLoadingError) return <ErrorState error={error} />;
   return (
     <SpeakerTurnsView turns={data?.turns ?? []} role={role} query={query} hasMore={data?.hasMore} />
   );

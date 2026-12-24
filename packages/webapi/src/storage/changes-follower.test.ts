@@ -10,6 +10,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { EventEmitter } from "node:events";
+import { createChangeBroadcast } from "./change-broadcast";
 import {
   type CheckpointStore,
   createSearchFlusher,
@@ -146,6 +147,7 @@ function fakeSearch(
   } = {},
 ) {
   const log: string[] = [];
+  const refreshed: string[] = [];
   const { db: store } = fakeStore();
   let gate: Promise<void> | null = null;
   const feed = new EventEmitter();
@@ -189,8 +191,11 @@ function fakeSearch(
       ready: true,
       get: agg,
       rows: () => [],
-      refresh: async () => {},
+      refresh: async (ids: string[]) => {
+        refreshed.push(...ids);
+      },
     },
+    changes: createChangeBroadcast(),
     meili: {
       enabled: true,
       async index(uid: string, docs: any[]) {
@@ -234,7 +239,7 @@ function fakeSearch(
     });
     return release;
   };
-  return { ctx, db, log, feed, hold, ended };
+  return { ctx, db, log, feed, hold, ended, refreshed };
 }
 
 const chunk = (session_id: string, byte_start: number) => ({
@@ -402,6 +407,26 @@ describe("startChangesFollower", () => {
     await nextTick();
     // The session row is written at once; its turns wait for promotion.
     expect(log.slice(0, 2)).toEqual(["index x-sessions s1", "checkpoint 2-b"]);
+    await follower.stop();
+  });
+
+  test("announces a batch's sessions once each, after the session index has them", async () => {
+    const { ctx, feed, refreshed } = fakeSearch();
+    const heard: { ids: string[]; indexed: string[] }[] = [];
+    ctx.changes.subscribe((ids: string[]) => heard.push({ ids, indexed: [...refreshed] }));
+    const follower = startChangesFollower(ctx);
+    await nextTick();
+
+    feed.emit("batch", [
+      { seq: "1-a", doc: chunk("s1", 0) },
+      { seq: "2-b", doc: { type: "event", session_id: "s1" } },
+      { seq: "3-c", doc: { type: "event", session_id: "s2" } },
+    ]);
+    // A batch that names no session (a design doc, say) is not worth waking anyone for.
+    feed.emit("batch", [{ seq: "4-d", doc: { _id: "_design/x" } }]);
+    await nextTick();
+
+    expect(heard).toEqual([{ ids: ["s1", "s2"], indexed: ["s1", "s2"] }]);
     await follower.stop();
   });
 

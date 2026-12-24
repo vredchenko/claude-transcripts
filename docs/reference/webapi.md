@@ -36,7 +36,7 @@ The typed routes (`/api/sessions*`, `/api/turns`, `/api/search*`, `/api/ingest/*
 response shapes are documented only there: browse `/api/docs`, or read
 `/api/openapi.json`. Validation failures return `400 { error }`.
 
-Plain routes, not in the spec: `/health`, `/`, `/api/blueprint*`, the `/api/couch/*`,
+Plain routes, not in the spec: `/health`, `/`, `/api/blueprint*`, `/api/changes`, the `/api/couch/*`,
 `/api/s3/{bucketKey}/*` and `/api/fossil/{repoKey}/json/*` proxies (GET/HEAD only),
 `/api/docs`, `/api/openapi.json`, `/app/*`, `/docs/*`, `/cli/download`.
 
@@ -86,6 +86,29 @@ The list is served from an in-memory copy of that view, kept current from the ch
 feed, and falls back to querying CouchDB while the copy is cold or after a failed
 load. `/health` reports its state. The change follower therefore runs even with
 Meilisearch off.
+
+### Live changes
+
+`GET /api/changes` is a stream of
+[server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events)
+that stays open and says which sessions were just written to. The web UI refreshes from
+it; any client can (`curl -N http://127.0.0.1:7650/api/changes`).
+
+```
+event: sessions
+data: {"sessionIds":["<id>", …]}
+```
+
+- An event names sessions and carries nothing else: read what changed through the
+  ordinary routes. By the time it arrives, the session list includes the change. Search
+  follows later, on its own [interval](#search).
+- Changes are gathered for a quarter of a second, so a burst of writes is one event.
+- `event: keep-alive` is sent after 15 seconds with nothing to report. A client that
+  hears nothing for longer should reconnect.
+- There is no replay. After reconnecting, refetch what you show.
+
+A reverse proxy in front must pass the response through unbuffered. The webapi sends
+`X-Accel-Buffering: no`, which nginx honours.
 
 ### Transcripts
 

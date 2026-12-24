@@ -11,6 +11,7 @@ import { buildAppBlueprint } from "@claude-transcripts/shared";
 import { loadAppConfigFile, loadConfig } from "./config";
 import { buildServer } from "./server";
 import type { BlobStore } from "./storage/blob-store";
+import { createChangeBroadcast } from "./storage/change-broadcast";
 import { makeCouch } from "./storage/couch";
 import { Meili } from "./storage/meili";
 import { createSessionIndex } from "./storage/session-index";
@@ -51,6 +52,7 @@ export function buildOpenApiDocument(): unknown {
         throw new Error("spec build: not callable");
       },
     }),
+    changes: createChangeBroadcast(),
   });
   return blueprint.apiSpec;
 }

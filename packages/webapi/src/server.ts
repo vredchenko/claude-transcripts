@@ -6,6 +6,7 @@ import { cacheControlFor, compression, isSpaAssetPath } from "./caching";
 import { dbName } from "./config";
 import type { AppContext } from "./context";
 import { blueprintRoutes } from "./routes/blueprint";
+import { changesRoutes } from "./routes/changes";
 import { ingestRoutes } from "./routes/ingest";
 import { manifestRoutes } from "./routes/manifest";
 import { migrateRoutes } from "./routes/migrate";
@@ -94,6 +95,7 @@ export function buildServer(ctx: AppContext) {
   // App API (OpenAPI-typed) + curated ingest writes + read-only proxies + model
   // introspection, under /api.
   app.route("/api", sessionRoutes(ctx));
+  app.route("/api", changesRoutes(ctx));
   app.route("/api", ingestRoutes(ctx));
   app.route("/api", searchRoutes(ctx));
   app.route("/api", proxyRoutes(ctx));

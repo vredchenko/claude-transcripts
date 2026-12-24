@@ -6,6 +6,7 @@ import { buildAppBlueprint } from "@claude-transcripts/shared";
 import { indexName, loadAppConfigFile, loadConfig } from "./config";
 import type { AppContext, BootStatus } from "./context";
 import { buildServer } from "./server";
+import { createChangeBroadcast } from "./storage/change-broadcast";
 import { startChangesFollower } from "./storage/changes-follower";
 import { makeCouch } from "./storage/couch";
 import { ensureCouchDbs } from "./storage/ensure";
@@ -33,7 +34,8 @@ const meili = new Meili(config.meili);
 const blueprint = buildAppBlueprint(loadAppConfigFile(), process.env);
 const boot = { startedAt: new Date().toISOString(), couchProvisioned: false } as BootStatus;
 const sessionIndex = createSessionIndex(couch.db("sessions"));
-const ctx: AppContext = { config, couch, blob, meili, blueprint, boot, sessionIndex };
+const changes = createChangeBroadcast();
+const ctx: AppContext = { config, couch, blob, meili, blueprint, boot, sessionIndex, changes };
 
 // Idempotent boot-time schema setup. Never block startup on it — but record the
 // outcome, so `/health` can say the stores are missing instead of reporting "ok"

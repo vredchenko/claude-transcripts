@@ -18,8 +18,9 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
   there, in Storybook (`bun run storybook`), then use it here. This package keeps what
   fetches, routes or holds app state.
 - **API client:** **generated** from the webapi OpenAPI spec into
-  `src/api/generated.ts` (orval, `bun run gen:clients`), not hand-written. The lone
-  exception is `src/api/blueprint.ts` (`GET /api/blueprint`, a non-OpenAPI route).
+  `src/api/generated.ts` (orval, `bun run gen:clients`), not hand-written. The
+  exceptions are `src/api/blueprint.ts` (`GET /api/blueprint`) and the event stream in
+  `src/live-updates.ts` (`GET /api/changes`), neither of which is in the spec.
 
 ## Code
 
@@ -30,10 +31,11 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | `api/generated.ts` | orval output: types, fetchers, query-key helpers, React Query hooks. Never edit; `bun run gen:clients`. |
 | `api/http.ts` | The orval mutator: same-origin requests, unwraps the body, throws `ApiRequestError` on non-2xx. |
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
+| `live-updates.ts` | Live refresh: holds `GET /api/changes` open while the tab is visible and refetches the queries a change affects, at most every 2 s. An open transcript re-reads only its last page (`refreshTranscriptTail`). |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
 | `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint, the query cache and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Recent searches and saved filters (localStorage). The omnibox itself, its parser and `>` commands are in the UI library; `components/Omnibox.tsx` feeds it. |
-| `hooks/` | Infinite paging for the list and transcript, and the scroll sentinel. |
+| `hooks/` | Infinite paging for the list and transcript, the scroll sentinel, and `useLiveUpdates`, mounted once in the shell. |
 
 `dev/` (beside `src/`) finds the webapi to proxy to.
 

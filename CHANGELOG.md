@@ -10,6 +10,13 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ### Added
 
+- **The web UI refreshes itself while sessions are recorded.** The session list, the
+  calendar and an open session (its transcript included) update within a few seconds of a
+  write, without a reload; a background tab pauses and catches up when shown. It is driven
+  by a new route, `GET /api/changes`, a server-sent event stream naming the sessions that
+  were just written to, fed by the change follower the webapi already runs. If a reverse
+  proxy in front buffers responses, let that route through unbuffered. Search results
+  don't refresh by themselves.
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
   print the rc line for your login shell (`$SHELL`) when it doesn't load
   `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it

@@ -77,19 +77,16 @@ export function SessionsListPage() {
 
   const view = routeSearch.view ?? "list";
 
-  /**
-   * Fixed for the lifetime of the render pass. A running session's extent is measured
-   * against "now", and re-reading the clock inside the layout maths would give a
-   * different answer to each component in the same frame.
-   */
-  const now = useMemo(() => Date.now(), []);
   // Where the calendar's lanes are shaded for daylight: the configured location, else the
   // browser's time zone's reference point.
   const { location } = useUserSettings();
   const place = useMemo(() => daylightPlace(location, browserTimeZone()), [location]);
 
   /** The calendar's month, or undefined for the whole history. */
-  const monthStart = routeSearch.month ? parseMonth(routeSearch.month, now) : undefined;
+  const monthStart = useMemo(
+    () => (routeSearch.month ? parseMonth(routeSearch.month, Date.now()) : undefined),
+    [routeSearch.month],
+  );
   const calendarMonth = view === "calendar" && monthStart !== undefined;
   /** The list, or the calendar across all of history: both scroll one infinite query. */
   const infinite = view === "list" || (view === "calendar" && monthStart === undefined);
@@ -160,8 +157,19 @@ export function SessionsListPage() {
 
   const sentinelRef = useIntersectionObserver(
     () => listData.fetchNextPage(),
-    infinite && listData.hasNextPage === true && !listData.isFetchingNextPage,
+    // Not while a refresh is running: asking for the next page would cancel it.
+    infinite && listData.hasNextPage === true && !listData.isFetching,
   );
+
+  /**
+   * One reading of the clock per answer from the webapi. A running session's extent is
+   * measured against "now": re-reading the clock inside the layout maths would give a
+   * different answer to each component in the same frame, and keeping the reading from
+   * when the page opened would put a refreshed session's last write in the future.
+   */
+  const dataUpdatedAt = calendarMonth ? calendarQuery.dataUpdatedAt : listData.dataUpdatedAt;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: new data is the reason to re-read the clock.
+  const now = useMemo(() => Date.now(), [dataUpdatedAt]);
 
   /** Replace part of the query string, leaving the rest alone. */
   const setSearch = useCallback(
@@ -177,7 +185,8 @@ export function SessionsListPage() {
   if (infinite && listData.isPending) return <Loading label="Loading sessions…" />;
   if (infinite && listData.isError) return <ErrorState error={listData.error!} />;
   if (calendarMonth && calendarQuery.isPending) return <Loading label="Loading sessions…" />;
-  if (calendarMonth && calendarQuery.isError) return <ErrorState error={calendarQuery.error!} />;
+  if (calendarMonth && calendarQuery.isLoadingError)
+    return <ErrorState error={calendarQuery.error!} />;
 
   // Counts for whichever query is feeding the page. Only one of the two is enabled at
   // a time, so reading the other reports zero — which is what "N of M shown" did on a

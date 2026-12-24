@@ -7,6 +7,12 @@ is also reachable from [the terminal](terminal.md) and [the API](api.md).
 It has one theme, dark. To open it from another device, or to install it as an app on
 a desktop or a phone, see [HTTPS and installing the web UI](../operate/https.md).
 
+Open pages follow the recording: the session list, the calendar and an open session
+update by themselves, usually within a few seconds of something being recorded. Search
+results don't; search again for newer matches. A tab in the background stops updating
+and catches up when you return to it. The header shows how old the data on screen is,
+and ⟳ refetches it.
+
 ## Sessions
 
 The start page lists every recorded session, in one of two views chosen in the URL
@@ -92,7 +98,8 @@ entries a button offers to load the rest. Arriving from a search result opens th
 transcript at the matching entry with the search terms highlighted.
 
 A running session can be read while it runs: its transcript is recorded in pieces as
-the session goes, not only at the end.
+the session goes, not only at the end. New turns are added to the open page as they
+arrive.
 
 ## The omnibox
 

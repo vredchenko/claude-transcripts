@@ -19,9 +19,10 @@ export interface DataFreshnessProps {
 /**
  * "loaded 2m ago" and a refresh button, for the header.
  *
- * The list, a session and search results are fetched once and then held (a 30s stale
- * time, no refetch on focus), so a page left open quietly goes out of date. This says
- * how old it is and refetches everything on screen in one click, without a full reload.
+ * The list and a session refresh as they are recorded, but search results are fetched
+ * once and then held, and live refresh can be out of reach (a proxy that buffers it).
+ * This says how old the page is and refetches everything on screen in one click, without
+ * a full reload.
  * The webui works out `lastLoaded` and `fetching` from its query cache.
  */
 export function DataFreshness({

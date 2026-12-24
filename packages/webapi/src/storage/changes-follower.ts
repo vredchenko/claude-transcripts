@@ -15,6 +15,9 @@
  * avoidable. One feed, two consumers — a second follower would double the load on
  * CouchDB to learn the same facts.
  *
+ * Each batch's sessions are announced to the open `GET /api/changes` streams as well,
+ * which is how the web UI refreshes while a session is being recorded.
+ *
  * The index also says which sessions went quiet without ever ending, so the follower
  * runs the `reconcile-session` sweep too (`reconcile-sweep.ts`): one feed, and the one
  * place that already knows.
@@ -483,9 +486,13 @@ export function startChangesFollower(ctx: AppContext): ChangesFollower {
         // Every doc type the aggregate maps over — `event`, `summary` and `chunk` —
         // changes the answer for its session, so all three are re-read. The session
         // index stays per batch: it is in memory, and the list should be live.
-        await ctx.sessionIndex.refresh([
+        const touched = [
           ...new Set(docs.filter((d) => d.session_id).map((d) => String(d.session_id))),
-        ]);
+        ];
+        await ctx.sessionIndex.refresh(touched);
+        // After the refresh, not before: a client told of a change reads the list at
+        // once, and must find the new row there.
+        ctx.changes.publish(touched);
 
         const last = batch[batch.length - 1];
         if (ctx.meili.enabled) {
