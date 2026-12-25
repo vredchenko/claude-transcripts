@@ -27,7 +27,13 @@ function routeOf(href: string) {
   if (q) search.q = q;
   const entry = params.get("entry");
   if (entry) search.entry = Number(entry);
-  return { to: path as never, search: search as never };
+  return {
+    to: path as never,
+    search: search as never,
+    // The reader scrolls to the match itself. The router's own scroll to the top comes
+    // after that when the transcript is already cached, and would undo it.
+    resetScroll: search.entry === undefined,
+  };
 }
 
 /** A library link, as a router link: client-side navigation, basepath applied. */

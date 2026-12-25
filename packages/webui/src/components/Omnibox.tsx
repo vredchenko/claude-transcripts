@@ -45,6 +45,8 @@ export function Omnibox() {
             to: "/sessions/$id",
             params: { id: target.sessionId },
             search: { q: target.q, entry: target.entry },
+            // The reader scrolls to the match; see `routeOf` in ui-bridge.tsx.
+            resetScroll: target.entry === undefined,
           });
           break;
         case "search":

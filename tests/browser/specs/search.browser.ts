@@ -100,6 +100,34 @@ test.describe("following a result into its session", () => {
     await expect(expanded).toContainText("#8");
   });
 
+  test("goes to the match in a session that was already read", async ({ page }) => {
+    test.skip(LIVE, "fixture-specific transcript");
+    await setupPage(page);
+    // Short enough that the match is off screen from the top.
+    await page.setViewportSize({ width: 1000, height: 300 });
+    const detail = new SessionDetailPage(page);
+    await detail.goto(MULTI_DAY_SESSION.sessionId);
+    await expect(detail.turnCards.first()).toBeVisible();
+
+    // The transcript is cached now, so its rows are drawn, and the jump made, before the
+    // router is done navigating. It must not then scroll back to the top. Once from the
+    // results page, once from the omnibox's preview.
+    const search = new SearchResultsPage(page);
+    const match = detail.turnCards.filter({ hasText: "Backoff caps at 30s" }).locator("mark");
+    await search.searchFromHeader(SEARCH_QUERY);
+    await search.turnResults.filter({ hasText: "Backoff caps at 30s" }).getByRole("link").click();
+    await expect(page).toHaveURL(/entry=8$/);
+    await page.waitForTimeout(300);
+    await expect(match.first()).toBeInViewport();
+
+    await page.getByRole("link", { name: "← All sessions" }).click();
+    await page.getByRole("textbox", { name: "Omnibox" }).fill(SEARCH_QUERY);
+    await page.getByRole("button", { name: /Backoff caps at 30s/ }).click();
+    await expect(page).toHaveURL(/entry=8$/);
+    await page.waitForTimeout(300);
+    await expect(match.first()).toBeInViewport();
+  });
+
   test("a session that only matched on a field opens at the top", async ({ page }) => {
     test.skip(LIVE, "depends on what the corpus matches");
     await setupPage(page);
