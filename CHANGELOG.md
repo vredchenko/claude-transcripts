@@ -8,6 +8,23 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **A demo VM, defined in code** (`deploy/vm/`). `vm.sh up --ssh-key <key.pub>` boots a
+  headless Ubuntu Server 26.04 LTS VM under QEMU/KVM (2 vCPUs, 4 GiB, 20 GB by default)
+  from the official cloud image, checked against its `SHA256SUMS`. It has one user with
+  your key and passwordless sudo, and SSH on a loopback port. On first boot cloud-init runs
+  `setup.sh`, which installs Docker Engine with Compose, Claude Code, and Claude
+  Transcripts through either the Compose install (`--mode compose`, the default) or the
+  omnibus container (`--mode omnibus`), then runs `doctor`. `ssh`, `tunnel` (the web UI on
+  the host), `logs`, `console`, `status`, `down` and `destroy` cover the rest. `render`
+  prints the user-data for a cloud VM, and `setup.sh` also runs on any Ubuntu LTS machine.
+- **A public, read-only demo, and the omnibus on Arm** (`deploy/vm/demo/`). A guide for a
+  small cloud VM, six made-up sessions to load with `backfill`, and a Caddyfile that puts
+  HTTPS in front and lets through only the reads the web UI makes. `setup.sh --mode
+  omnibus` now works on arm64 machines: releases publish the image for amd64 only, so it
+  builds the release there instead, and CI builds and boots the image on Arm.
+
 ## [0.17.0] — 2026-12-25
 
 A catch-up briefing when you come back to a project, the git state each session starts

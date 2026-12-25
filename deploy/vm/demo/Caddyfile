@@ -1,0 +1,25 @@
+# A public, read-only front for a demo instance: HTTPS, and only what the web UI reads.
+#
+# An allowlist, because the webapi has no auth and trusts whoever reaches it. Besides
+# writes, that keeps /api/couch out: it proxies every CouchDB read, including the server
+# config with the admin password's hash. A route added to the webapi stays private until
+# it is listed here.
+#
+# DEMO_HOST is the public hostname (README.md beside this file). Put nothing but made-up
+# sessions behind this: everything the instance holds is readable by anyone.
+{$DEMO_HOST} {
+	redir / /app/
+
+	@read {
+		method GET HEAD
+		path /app /app/* /docs /docs/* /health
+		path /api/sessions /api/sessions/* /api/turns /api/search
+		path /api/blueprint /api/docs /api/openapi.json
+	}
+	handle @read {
+		reverse_proxy 127.0.0.1:7650
+	}
+	handle {
+		respond "Not available on this read-only demo." 403
+	}
+}
