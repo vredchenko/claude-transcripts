@@ -682,6 +682,13 @@ export interface TurnHit {
   snippet: string;
   timestamp?: string;
   cwd?: string;
+  /** Offset of the turn in its session's transcript. */
+  entryIndex?: number;
+}
+
+/** A session with a search hit: its list row, and the prompt it was opened with. */
+export interface SearchSession extends SessionSummary {
+  firstPrompt?: string;
 }
 
 /** Response contract for the search endpoint. */
@@ -690,6 +697,8 @@ export interface SearchResponse {
   hits: SearchHit[];
   /** Conversation-content matches (content chunks only). */
   turns: TurnHit[];
+  /** Every session `hits` and `turns` refer to, once each. */
+  sessions: SearchSession[];
   query: string;
   /** false when Meilisearch is disabled/unconfigured. */
   enabled: boolean;

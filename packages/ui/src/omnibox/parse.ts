@@ -215,8 +215,8 @@ export function isKnownOperator(key: string): boolean {
 export type OmniboxTarget =
   /** The session list, filtered by these query parameters. */
   | { kind: "filter"; query: string; params: Record<string, string> }
-  /** One session; `q` marks the search terms in its transcript. */
-  | { kind: "session"; query: string; sessionId: string; q?: string }
+  /** One session; `q` marks the search terms in its transcript, `entry` is where to open it. */
+  | { kind: "session"; query: string; sessionId: string; q?: string; entry?: number }
   /** The full-text results page. */
   | { kind: "search"; query: string };
 

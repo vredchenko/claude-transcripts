@@ -186,13 +186,15 @@ export class SearchResultsPage {
   }
 
   get summaryLine(): Locator {
-    return this.page.getByText(/about \d+ session/);
+    return this.page.getByText(/about [\d,]+ match/);
   }
 
+  /** One card per session, whatever matched in it. */
   get sessionResults(): Locator {
-    return this.page.getByTestId("search-session-result");
+    return this.page.getByTestId("search-result");
   }
 
+  /** The matching turns inside the cards, each a link to its place in the session. */
   get turnResults(): Locator {
     return this.page.getByTestId("search-turn-result");
   }

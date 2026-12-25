@@ -35,6 +35,8 @@ export const ToolCalls: Story = { args: { entries: TOOL_RUN, totalCount: TOOL_RU
 export const Sidechain: Story = { args: { entries: SIDECHAIN, totalCount: SIDECHAIN.length } };
 /** Arrived from a search: terms marked, the first matching entry outlined. */
 export const SearchMatch: Story = { args: { query: "ingest" } };
+/** Arrived at one particular match: that entry is opened, not the first with the words. */
+export const SearchMatchAtEntry: Story = { args: { query: "the", targetEntry: 6 } };
 /** A match inside a fold opens the fold and the tool row it is in. */
 export const SearchMatchInFold: Story = {
   args: { entries: TOOL_RUN, totalCount: TOOL_RUN.length, query: "biome" },

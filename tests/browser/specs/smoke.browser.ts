@@ -185,7 +185,7 @@ test.describe("search", () => {
     const search = new SearchResultsPage(page);
     await search.goto(SEARCH_QUERY);
     await expect(search.summaryLine).toBeVisible();
-    await expect(page.getByText("In conversations")).toBeVisible();
+    await expect(page.getByRole("region", { name: "In conversations" })).toBeVisible();
   });
 
   test("the header box navigates to the results page", async ({ page }) => {

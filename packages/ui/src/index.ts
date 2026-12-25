@@ -16,6 +16,7 @@ export { SettingsMenu } from "./components/nav/SettingsMenu";
 export { Omnibox, type OmniboxProps } from "./components/omnibox/Omnibox";
 export { SourceChip } from "./components/SourceChip";
 export * from "./components/StatusChip";
+export { SearchResult } from "./components/search/SearchResult";
 export {
   HOVER_CARD_SX,
   PANEL_WIDTH,

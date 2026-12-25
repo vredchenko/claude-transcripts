@@ -1,4 +1,10 @@
-import { ErrorState, Loading, type TranscriptMode, TranscriptReader } from "@claude-transcripts/ui";
+import {
+  ErrorState,
+  formatCount,
+  Loading,
+  type TranscriptMode,
+  TranscriptReader,
+} from "@claude-transcripts/ui";
 import { useCallback, useEffect, useState } from "react";
 import { useUserSettings } from "../api/blueprint";
 import { useInfiniteTranscript } from "../hooks/useInfiniteTranscript";
@@ -25,9 +31,10 @@ import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
  *    follow-up that removes the ceiling.)
  *
  * Given a `query` — set when the reader arrived from a search result — it also marks
- * the matching terms and opens and scrolls to the first matching entry. The paging
- * above is what makes that work on a match a thousand entries in; it used to need its
- * own bespoke auto-load loop.
+ * the matching terms, and opens and scrolls to the match: `targetEntry`, or without one
+ * the first entry with the terms in it. The paging above is what makes that work on a
+ * match a thousand entries in; a target past `transcriptAutoLoadMax` is loaded up to,
+ * since following the link asked for it.
  *
  * This is the container: it pages and decides when to pull. The drawing, from the
  * readout to the "load the rest" button, is the UI library's `TranscriptReader`.
@@ -35,10 +42,13 @@ import { useIntersectionObserver } from "../hooks/useIntersectionObserver";
 export function TranscriptView({
   sessionId,
   query,
+  targetEntry,
   mode,
 }: {
   sessionId: string;
   query?: string;
+  /** Transcript position to open at. */
+  targetEntry?: number;
   /** Which reader; the toggle lives in the page's transcript toolbar. */
   mode: TranscriptMode;
 }) {
@@ -62,7 +72,7 @@ export function TranscriptView({
   const mayAutoLoad =
     hasNextPage === true &&
     !isFetchingNextPage &&
-    (unbounded || entries.length < transcriptAutoLoadMax);
+    (unbounded || entries.length < Math.max(transcriptAutoLoadMax, (targetEntry ?? -1) + 1));
 
   const sentinelRef = useIntersectionObserver(() => fetchNextPage(), mayAutoLoad);
 
@@ -90,6 +100,14 @@ export function TranscriptView({
 
   if (isPending) return <Loading label="Loading transcript…" />;
   if (isError) return <ErrorState error={error} />;
+  // Nothing is drawn until the match is here: redrawing a growing transcript for every
+  // page takes far longer than loading them, and the reader came for this entry.
+  if (hasNextPage && targetEntry !== undefined && targetEntry < totalCount) {
+    if (entries.length <= targetEntry) {
+      const progress = `${formatCount(entries.length)} of ${formatCount(targetEntry + 1)}`;
+      return <Loading label={`Loading up to the match… ${progress} entries`} />;
+    }
+  }
 
   return (
     <TranscriptReader
@@ -98,6 +116,7 @@ export function TranscriptView({
       source={source}
       mode={mode}
       query={query}
+      targetEntry={targetEntry}
       paging={{ hasNextPage: hasNextPage === true, isFetchingNextPage, mayAutoLoad }}
       onLoadRest={loadRest}
       sentinelRef={sentinelRef}

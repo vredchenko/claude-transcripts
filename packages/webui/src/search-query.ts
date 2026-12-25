@@ -1,11 +1,12 @@
 /**
- * The pure parts of the search results page: URL state → API params, and paging math.
+ * The pure parts of the search results page: URL state → API params, paging
+ * math, and hits → sessions.
  *
  * Kept out of the component so they can be tested without a DOM. These are exactly the
  * bits worth testing — an off-by-one in the offset silently skips or repeats a row, and
  * a wrong page count either hides results or offers an empty page.
  */
-import type { SearchParams } from "./api/generated";
+import type { SearchParams, SearchResponse, SearchSession, TurnHit } from "./api/generated";
 
 /** Results per page, per index. Enough to scan, small enough to render instantly. */
 export const PAGE_SIZE = 20;
@@ -63,4 +64,37 @@ export function pageCount(
 ): number {
   const most = Math.max(totals.sessions ?? 0, totals.turns ?? 0);
   return Math.max(1, Math.ceil(most / pageSize));
+}
+
+/** Everything one page of results has about one session. */
+export interface SessionResult {
+  session: SearchSession;
+  /** Its matching turns, best first. */
+  turns: TurnHit[];
+  /** Its own fields that matched. */
+  matchedIn: string[];
+}
+
+/**
+ * A page of hits as one entry per session, in the order the index ranked them:
+ * sessions with matching turns first, by their best turn, then those that matched on
+ * their fields alone. A hit whose session the store no longer has is dropped, since
+ * there is nothing left to open.
+ */
+export function groupBySession(
+  data: Pick<SearchResponse, "hits" | "turns" | "sessions"> | undefined,
+): SessionResult[] {
+  if (!data) return [];
+  const sessions = new Map(data.sessions.map((s) => [s.sessionId, s]));
+  const groups = new Map<string, SessionResult>();
+  const groupOf = (id: string): SessionResult | undefined => {
+    const session = sessions.get(id);
+    if (!session) return undefined;
+    const group = groups.get(id) ?? { session, turns: [], matchedIn: [] };
+    groups.set(id, group);
+    return group;
+  };
+  for (const turn of data.turns) groupOf(turn.sessionId)?.turns.push(turn);
+  for (const hit of data.hits) groupOf(hit.sessionId)?.matchedIn.push(...(hit.matchedIn ?? []));
+  return [...groups.values()];
 }
