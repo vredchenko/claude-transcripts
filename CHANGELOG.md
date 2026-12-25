@@ -8,14 +8,6 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.17.0] — 2026-12-25
-
-A catch-up briefing when you come back to a project, the git state each session starts
-in, and refreshed images. There is no migration to run. The catch-up and the git record
-need the CLI and the webapi from this release: update the CLI on each machine you record
-from. The backing images keep their tags, so pull them again to pick up the security
-fixes below.
-
 ### Added
 
 - **The web UI refreshes itself while sessions are recorded.** The session list, the
@@ -28,6 +20,17 @@ fixes below.
   Search results don't refresh by themselves; running the same search again fetches them
   anew. The header's refresh button and "loaded … ago" label are gone, having nothing
   left to do.
+
+## [0.17.0] — 2026-12-25
+
+A catch-up briefing when you come back to a project, the git state each session starts
+in, and refreshed images. There is no migration to run. The catch-up and the git record
+need the CLI and the webapi from this release: update the CLI on each machine you record
+from. The backing images keep their tags, so pull them again to pick up the security
+fixes below.
+
+### Added
+
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
   print the rc line for your login shell (`$SHELL`) when it doesn't load
   `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it
