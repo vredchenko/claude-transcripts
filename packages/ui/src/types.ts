@@ -183,6 +183,17 @@ export interface OmniboxResults {
   enabled: boolean;
 }
 
+/** The session on screen, which the omnibox offers to search on its own. */
+export interface OmniboxSession {
+  sessionId: string;
+  /** Its matches for the query, once they have arrived. */
+  results?: {
+    turns: OmniboxTurn[];
+    /** About how many there are in all, shown or not. */
+    total: number;
+  };
+}
+
 /** A search saved under a name. */
 export interface SavedFilter {
   name: string;

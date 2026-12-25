@@ -223,6 +223,10 @@ const searchRoute = createRoute({
         .openapi({ description: "Exact model id, any the session used." }),
       hostname: z.string().optional().openapi({ description: "Exact hostname." }),
       source: z.string().optional().openapi({ description: "Exact provenance (`source`)." }),
+      session: z.string().optional().openapi({
+        description:
+          "Search inside one session, by its full id: returns only its turns, with no session hits or facets.",
+      }),
     }),
   },
   responses: {
@@ -253,7 +257,7 @@ export function searchRoutes(ctx: AppContext) {
 
   route.openapi(searchRoute, async (c: any) => {
     const query = c.req.valid("query");
-    const { limit, offset, cwd, model, hostname, source } = query;
+    const { limit, offset, cwd, model, hostname, source, session } = query;
     const q = (query.q ?? "").trim();
 
     const eq = (attr: string, value?: string) =>
@@ -286,7 +290,9 @@ export function searchRoutes(ctx: AppContext) {
     // The turns index has no model, host or source, and Meilisearch rejects a filter on a
     // field it doesn't know. Those three are looked up in the session index and passed on
     // as the sessions that have them.
-    const turnFilter = [eq("cwd", cwd)].filter((f): f is string => f !== null);
+    const turnFilter = [eq("cwd", cwd), eq("sessionId", session)].filter(
+      (f): f is string => f !== null,
+    );
     if (model || hostname || source) {
       const having = (await readSessions(ctx)).filter((s) =>
         matchesAttributes(s, { model, hostname, source }),
@@ -294,16 +300,20 @@ export function searchRoutes(ctx: AppContext) {
       turnFilter.push(sessionFilter(having.map((s) => s.sessionId)));
     }
 
+    // Inside one session only its turns can match: which sessions there are, and what they
+    // could be filtered by, is not a question that search asks.
     const [sessionRes, turnRes, facets] = await Promise.all([
-      ctx.meili.search(indexName(ctx.config, SESSIONS_INDEX_KEY), q, {
-        limit,
-        offset,
-        filter: metadataFilter,
-        // Highlighted so the result can say *why* this session matched. A metadata
-        // hit is otherwise indistinguishable from any other row in the list — the
-        // query touched one of these fields, and the reader can't tell which.
-        attributesToHighlight: SESSION_HIGHLIGHT_ATTRS,
-      }),
+      session
+        ? { hits: [], estimatedTotalHits: 0 }
+        : ctx.meili.search(indexName(ctx.config, SESSIONS_INDEX_KEY), q, {
+            limit,
+            offset,
+            filter: metadataFilter,
+            // Highlighted so the result can say *why* this session matched. A metadata
+            // hit is otherwise indistinguishable from any other row in the list — the
+            // query touched one of these fields, and the reader can't tell which.
+            attributesToHighlight: SESSION_HIGHLIGHT_ATTRS,
+          }),
       // Turns live in two indexes — the archive and the live sessions' — searched as
       // one, ranked on one scale and paged across both (ADR 0032).
       ctx.meili.federatedSearch(
@@ -320,13 +330,15 @@ export function searchRoutes(ctx: AppContext) {
       ),
       // Facets describe the whole corpus, not this page — they're what the filter
       // controls offer, so they must not shrink as the user filters.
-      ctx.meili.facets(indexName(ctx.config, SESSIONS_INDEX_KEY), [
-        "cwd",
-        "model",
-        "models",
-        "hostname",
-        "source",
-      ]),
+      session
+        ? ({} as Record<string, string[]>)
+        : ctx.meili.facets(indexName(ctx.config, SESSIONS_INDEX_KEY), [
+            "cwd",
+            "model",
+            "models",
+            "hostname",
+            "source",
+          ]),
     ]);
 
     // Prefer Meili's cropped + marked `_formatted.text` snippet; fall back to the raw

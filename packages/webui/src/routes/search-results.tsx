@@ -56,11 +56,13 @@ function ResultSection({
   groups,
   query,
   now,
+  expanded,
 }: {
   title: string;
   groups: SessionResult[];
   query: string;
   now: number;
+  expanded?: boolean;
 }) {
   if (groups.length === 0) return null;
   return (
@@ -70,7 +72,13 @@ function ResultSection({
       </Typography>
       <Stack spacing={1.5}>
         {groups.map((g) => (
-          <SearchResult key={g.session.sessionId} {...g} query={query} now={now} />
+          <SearchResult
+            key={g.session.sessionId}
+            {...g}
+            query={query}
+            now={now}
+            expanded={expanded}
+          />
         ))}
       </Stack>
     </Box>
@@ -95,7 +103,7 @@ export function SearchResultsPage() {
     },
   });
 
-  const setParam = (key: FilterKey | "q", value: string) =>
+  const setParam = (key: FilterKey | "q" | "session", value: string) =>
     navigate({
       to: "/search",
       search: (old: SearchRouteSearch) => ({ ...old, [key]: value || undefined, page: undefined }),
@@ -144,9 +152,12 @@ export function SearchResultsPage() {
         </Link>
       </Stack>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-        about {formatCount(totals.turns)} match{totals.turns === 1 ? "" : "es"} in conversations ·{" "}
-        {formatCount(totals.sessions)} session{totals.sessions === 1 ? "" : "s"} matched by project,
-        model, host or tool
+        about {formatCount(totals.turns)} match{totals.turns === 1 ? "" : "es"}{" "}
+        {routeSearch.session
+          ? "in this session"
+          : `in conversations · ${formatCount(totals.sessions)} session${
+              totals.sessions === 1 ? "" : "s"
+            } matched by project, model, host or tool`}
         {isFetching ? " · updating…" : ""}
       </Typography>
 
@@ -177,6 +188,16 @@ export function SearchResultsPage() {
             </FormControl>
           );
         })}
+        {routeSearch.session && (
+          <Chip
+            size="small"
+            color="primary"
+            variant="outlined"
+            label={`in session ${routeSearch.session.slice(0, 8)}`}
+            onDelete={() => setParam("session", "")}
+            sx={{ alignSelf: "center" }}
+          />
+        )}
         {activeFilters.map((f) => (
           <Chip
             key={`clear-${f.key}`}
@@ -189,10 +210,20 @@ export function SearchResultsPage() {
       </Stack>
 
       {groups.length === 0 ? (
-        <EmptyState title="No matches">No results for that query.</EmptyState>
+        <EmptyState title="No matches">
+          {routeSearch.session
+            ? "Nothing in this session for that query."
+            : "No results for that query."}
+        </EmptyState>
       ) : (
         <Stack spacing={3}>
-          <ResultSection title="In conversations" groups={inConversations} query={q} now={now} />
+          <ResultSection
+            title="In conversations"
+            groups={inConversations}
+            query={q}
+            now={now}
+            expanded={routeSearch.session !== undefined}
+          />
           <ResultSection
             title="Matched by project, model, host or tool"
             groups={byField}

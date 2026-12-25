@@ -2160,6 +2160,16 @@
             "description": "Exact provenance (`source`).",
             "name": "source",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Search inside one session, by its full id: returns only its turns, with no session hits or facets."
+            },
+            "required": false,
+            "description": "Search inside one session, by its full id: returns only its turns, with no session hits or facets.",
+            "name": "session",
+            "in": "query"
           }
         ],
         "responses": {

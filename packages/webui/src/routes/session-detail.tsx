@@ -342,7 +342,7 @@ export function SessionDetailPage() {
             <TranscriptView
               // The match is opened as its row is first drawn, so another one needs a
               // fresh reader.
-              key={entry}
+              key={`${entry ?? ""} ${query ?? ""}`}
               sessionId={session.sessionId}
               query={query}
               targetEntry={entry}

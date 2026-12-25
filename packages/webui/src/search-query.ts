@@ -19,6 +19,8 @@ export interface SearchRouteSearch {
   model?: string;
   hostname?: string;
   source?: string;
+  /** Search inside this one session (its full id) instead of all of them. */
+  session?: string;
 }
 
 /** Filter keys, in the order the page renders their controls. */
@@ -42,6 +44,7 @@ export function toSearchParams(state: SearchRouteSearch, pageSize = PAGE_SIZE): 
     const value = state[key];
     if (value) params[key] = value;
   }
+  if (state.session) params.session = state.session;
   return params;
 }
 

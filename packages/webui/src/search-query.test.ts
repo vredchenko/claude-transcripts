@@ -26,6 +26,11 @@ describe("toSearchParams", () => {
     expect("cwd" in p).toBe(false);
     expect("hostname" in p).toBe(false);
   });
+
+  test("searches inside one session only when the URL names it", () => {
+    expect(toSearchParams({ q: "x", session: "abc" }).session).toBe("abc");
+    expect("session" in toSearchParams({ q: "x" })).toBe(false);
+  });
 });
 
 describe("pageCount", () => {

@@ -73,6 +73,7 @@ const searchRoute = createRoute({
     model: optionalString(search.model),
     hostname: optionalString(search.hostname),
     source: optionalString(search.source),
+    session: optionalString(search.session),
   }),
 });
 

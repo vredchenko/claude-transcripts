@@ -84,4 +84,9 @@ describe("matchesQuery", () => {
     expect(matchesQuery("the retry policy", "")).toBe(false);
     expect(matchesQuery("", "retry")).toBe(false);
   });
+
+  it("looks for a quoted phrase's words, not its quotes", () => {
+    expect(matchesQuery("the retry policy", '"retry policy"')).toBe(true);
+    expect(matchesQuery("anything", '""')).toBe(false);
+  });
 });

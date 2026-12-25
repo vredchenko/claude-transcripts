@@ -54,6 +54,8 @@ export const ManyMatches: Story = {
     ),
   },
 };
+/** Searching inside this one session: every match is listed from the start. */
+export const Expanded: Story = { args: { ...ManyMatches.args, expanded: true } };
 /** Matched on the session's own fields, with nothing said in the conversation. */
 export const MatchedByField: Story = { args: { turns: [], matchedIn: ["cwd", "tools"] } };
 export const Running: Story = {

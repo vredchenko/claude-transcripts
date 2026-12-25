@@ -236,6 +236,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
         // engine, but it is honest about which fixture rows a query should reach.
         const needle = q.toLowerCase();
         const cwd = url.searchParams.get("cwd");
+        // One session's turns only: no session hits, no facets, as the gateway answers.
+        const session = url.searchParams.get("session");
         /** Which of a session hit's fields contain the query — the real `matchedIn`. */
         const matchedIn = (h: (typeof SEARCH_SESSION_HITS)[number]): string[] =>
           (
@@ -251,10 +253,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
             .map(([field]) => field);
 
         const hits = SEARCH_SESSION_HITS.filter(
-          (h) => (!cwd || h.cwd === cwd) && matchedIn(h).length > 0,
+          (h) => !session && (!cwd || h.cwd === cwd) && matchedIn(h).length > 0,
         ).map((h) => ({ ...h, matchedIn: matchedIn(h) }));
         const turnHits = SEARCH_TURN_HITS.filter(
-          (t) => (!cwd || t.cwd === cwd) && t.snippet.toLowerCase().includes(needle),
+          (t) =>
+            (!session || t.sessionId === session) &&
+            (!cwd || t.cwd === cwd) &&
+            t.snippet.toLowerCase().includes(needle),
         ).map((t) => ({ ...t, snippet: markMatches(t.snippet, q) }));
         const limit = intParam(url, "limit", 20);
         const offset = intParam(url, "offset", 0);
@@ -271,7 +276,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
           query: q,
           enabled: true,
           totals: { sessions: hits.length, turns: turnHits.length },
-          facets: SEARCH_FACETS,
+          facets: session ? { cwd: [], model: [], hostname: [], source: [] } : SEARCH_FACETS,
         });
       }
 

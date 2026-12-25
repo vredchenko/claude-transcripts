@@ -8,6 +8,14 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Search inside the session you are reading.** On a session's page the header box now
+  offers both places to look: Enter goes to the best match in this session, Shift+Enter
+  searches all sessions. The dropdown lists this session's matches apart from the others', with a
+  link to all of them on the results page. `GET /api/search` takes `session=<id>` for the
+  same.
+
 ### Changed
 
 - **Search results you can tell apart.** The web UI's results page shows one card per

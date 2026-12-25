@@ -130,6 +130,7 @@ export function SearchResult({
   matchedIn = [],
   query,
   now,
+  expanded = false,
 }: {
   session: SearchedSession;
   /** The turns that matched, best first. */
@@ -138,9 +139,11 @@ export function SearchResult({
   matchedIn?: string[];
   query: string;
   now: number;
+  /** Start with every match listed: the page is about this one session. */
+  expanded?: boolean;
 }) {
   const { Link } = useUiBridge();
-  const [showAll, setShowAll] = useState(false);
+  const [showAll, setShowAll] = useState(expanded);
   const shown = showAll ? turns : turns.slice(0, SHOWN_TURNS);
   const hidden = turns.length - shown.length;
   const startedAt = s.startTimestamp ?? s.timestamp;

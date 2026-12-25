@@ -652,6 +652,8 @@ export type SearchParams = {
   hostname?: string;
   /** Exact provenance (`source`). */
   source?: string;
+  /** Search inside one session, by its full id: returns only its turns, with no session hits or facets. */
+  session?: string;
 };
 
 export type MigrateUpBody = {

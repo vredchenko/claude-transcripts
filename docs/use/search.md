@@ -19,7 +19,8 @@ Other transcript lines (attachments, system entries) are not indexed.
 ## Where to search
 
 **Web UI.** Type in the omnibox and press Enter, or Shift+Enter to search whatever you
-typed. The results page shows one card per session, conversation matches first. Each
+typed. On a session's page, Enter finds the words in that session and Shift+Enter
+searches all of them ([the omnibox](web-ui.md#the-omnibox)). The results page shows one card per session, conversation matches first. Each
 card says when the session ran, the prompt it was opened with, its duration, size, model
 and host, then lists the matching turns. Clicking a turn opens the session at that entry,
 with the terms highlighted; clicking the prompt opens it at the best match. A session
@@ -39,7 +40,8 @@ claude-transcripts search deploy --json                 # the API response, for 
 **API.** `GET /api/search?q=…` with the same filters (`cwd`, `model`, `hostname`,
 `source`, plus `limit` and `offset`). Each turn carries `entryIndex`, the `offset` at
 which `GET /api/sessions/{id}/transcript` returns it, and `sessions` describes every
-session the page refers to, with its `firstPrompt`.
+session the page refers to, with its `firstPrompt`. `session=<full id>`
+searches inside one session and returns only its turns.
 
 ## Filters
 

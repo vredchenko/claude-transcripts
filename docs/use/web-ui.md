@@ -108,6 +108,11 @@ it recognises. **Shift+Enter** always runs a full-text [search](search.md), and
 | a session id | open that session |
 | `>` and a command: `open fauxton`, `open meilisearch`, `open garage`, `open fossil` | open that backing service's admin page |
 
+On a session's page the box searches that session too. **Enter** finds free text in it:
+the terms are highlighted and the transcript opens at the best match. **Shift+Enter**
+searches all sessions. The dropdown offers both, and lists this session's matches apart
+from the others'; picking one opens the transcript there.
+
 Its dropdown previews search hits, recent searches and saved filters, and shows a hint
 when search is off. **Up**/**Down** move through it and **Enter** picks the highlighted
 item. Filters show as chips; one it doesn't know is marked, and Enter leaves it out.

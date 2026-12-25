@@ -3,7 +3,7 @@
  * and the inputs that put the box in each of its modes.
  */
 import { HIGHLIGHT_POST, HIGHLIGHT_PRE } from "@claude-transcripts/shared";
-import type { OmniboxResults, SavedFilter } from "../types";
+import type { OmniboxResults, OmniboxSession, SavedFilter } from "../types";
 
 const mark = (s: string) => `${HIGHLIGHT_PRE}${s}${HIGHLIGHT_POST}`;
 
@@ -33,6 +33,27 @@ export const RESULTS: OmniboxResults = {
       cwd: "/home/dev/projects/webui",
     },
   ],
+};
+
+/** The session on screen, with more matches than the preview lists. */
+export const SESSION: OmniboxSession = {
+  sessionId: "3f9c2a71-0d4e-4b8a-9e51-7c2d8a1f6b30",
+  results: {
+    turns: [
+      RESULTS.turns[0]!,
+      {
+        sessionId: "3f9c2a71-0d4e-4b8a-9e51-7c2d8a1f6b30",
+        role: "tool_result",
+        snippet: `ingest.test.ts: 1 ${mark("flaky")} ${mark("test")} retried, 41 passed`,
+        cwd: "/home/dev/projects/api",
+      },
+    ],
+    total: 14,
+  },
+};
+export const SESSION_NO_MATCHES: OmniboxSession = {
+  sessionId: SESSION.sessionId,
+  results: { turns: [], total: 0 },
 };
 
 export const NO_RESULTS: OmniboxResults = { enabled: true, hits: [], turns: [] };

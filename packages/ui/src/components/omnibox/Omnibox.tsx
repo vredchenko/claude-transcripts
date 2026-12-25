@@ -3,10 +3,13 @@
  * date phrases, operators, saved filters, recent searches and `>` commands.
  *
  * - Enter: act on what the input is (filter, open, search), or on the selected item
- * - Shift+Enter: full-text search inside transcripts
+ * - Shift+Enter: full-text search inside transcripts, across all sessions
  * - Ctrl+K / Cmd+K: focus + select-all
  * - Esc: close the dropdown, then clear
  * - Up/Down: move through the dropdown's items
+ *
+ * With a `session` on screen there are two places to look, and the dropdown offers both:
+ * Enter finds free text in that session, Shift+Enter searches all of them.
  *
  * It owns only what the box itself does (open, selection, keys). The query, the search
  * preview, recent and saved searches come in as props; what Enter leads to goes out
@@ -37,7 +40,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { projectName, roleLabel, rowTime } from "../../format";
+import { formatCount, projectName, roleLabel, rowTime } from "../../format";
 import { COMMANDS, type CommandDef } from "../../omnibox/commands";
 import {
   isKnownOperator,
@@ -48,7 +51,7 @@ import {
   parseOmniboxInput,
 } from "../../omnibox/parse";
 import { MONO } from "../../theme";
-import type { OmniboxResults, SavedFilter } from "../../types";
+import type { OmniboxResults, OmniboxSession, OmniboxTurn, SavedFilter } from "../../types";
 import { MarkedSnippet } from "../HighlightedText";
 
 export interface OmniboxProps {
@@ -57,6 +60,8 @@ export interface OmniboxProps {
   onQueryChange: (query: string) => void;
   /** The search preview for `query`, once it has arrived. */
   results?: OmniboxResults;
+  /** The session on screen, if any: adds searching inside it. */
+  session?: OmniboxSession;
   /** A search for `query` is under way. */
   searching?: boolean;
   /** Most recent first. */
@@ -83,6 +88,7 @@ export function Omnibox({
   query,
   onQueryChange,
   results,
+  session,
   searching = false,
   recentSearches = [],
   savedFilters = [],
@@ -146,8 +152,31 @@ export function Omnibox({
     [setQuery],
   );
 
+  const target = useMemo(
+    () => omniboxTarget(trimmed, undefined, session !== undefined),
+    [trimmed, session],
+  );
+  const finds = target?.kind === "find";
+
   const blocks = useMemo<Block[]>(() => {
     const out: Block[] = [];
+    // Offered whatever the input parses as: "today" or "cafe" may be a word to look for.
+    if (session && trimmed && parsed.mode !== "command") {
+      out.push({
+        items: [
+          {
+            key: "find",
+            primary: (
+              <Typography variant="body2" color="primary" sx={{ overflowWrap: "anywhere" }}>
+                Find "{trimmed}" in this session
+              </Typography>
+            ),
+            secondary: finds ? "Enter" : undefined,
+            onSelect: () => submit({ kind: "find", query: trimmed }),
+          },
+        ],
+      });
+    }
     if (parsed.mode === "command" && parsed.command !== undefined) {
       const matching = COMMANDS.filter((c) => c.match(parsed.command!));
       out.push(
@@ -180,18 +209,54 @@ export function Omnibox({
           node: <Note>Search is unavailable — Meilisearch isn't configured.</Note>,
         });
       } else {
-        const hits = results?.hits ?? [];
-        const turns = results?.turns ?? [];
+        // This session's own matches are listed apart, so the rest are the others'.
+        const elsewhere = (r: { sessionId: string }) => r.sessionId !== session?.sessionId;
+        const hits = (results?.hits ?? []).filter(elsewhere);
+        const turns = (results?.turns ?? []).filter(elsewhere);
+        const here = session?.results?.turns ?? [];
+        const total = session?.results?.total ?? 0;
         const openSession = (sessionId: string, at: { q?: string; entry?: number } = {}) =>
           submit({ kind: "session", query: trimmed, sessionId, ...at });
         const now = Date.now();
+        const turnItem = (key: string, t: OmniboxTurn): Item => ({
+          key,
+          primary: (
+            <Box component="span" sx={{ overflowWrap: "anywhere" }}>
+              <Chip
+                component="span"
+                size="small"
+                label={roleLabel(t.role)}
+                sx={{ mr: 1, height: 18, fontSize: 10 }}
+              />
+              <MarkedSnippet snippet={t.snippet} />
+            </Box>
+          ),
+          // Which session it was in only needs saying when it isn't the one on screen.
+          secondary: (
+            <span style={{ fontFamily: MONO, fontSize: 11 }}>
+              {(elsewhere(t)
+                ? [
+                    projectName(t.cwd),
+                    t.timestamp && rowTime(t.timestamp, now),
+                    t.sessionId.slice(0, 8),
+                  ]
+                : [t.timestamp && rowTime(t.timestamp, now)]
+              )
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          ),
+          onSelect: () => openSession(t.sessionId, { q: trimmed, entry: t.entryIndex }),
+        });
         out.push({
           items: [
             {
               key: "see-all",
               primary: (
                 <Typography variant="body2" color="primary" sx={{ overflowWrap: "anywhere" }}>
-                  Search inside transcripts for "{trimmed}" →
+                  {session
+                    ? `Search all sessions for "${trimmed}" →`
+                    : `Search inside transcripts for "${trimmed}" →`}
                 </Typography>
               ),
               secondary: "Shift+Enter",
@@ -199,12 +264,38 @@ export function Omnibox({
             },
           ],
         });
-        if (hits.length === 0 && turns.length === 0) {
+        if (hits.length === 0 && turns.length === 0 && here.length === 0) {
           out.push({ key: "none", node: <Note>{searching ? "Searching…" : "No matches."}</Note> });
+        }
+        // Said even when others match, or their hits would read as this session's.
+        if (session?.results && here.length === 0 && hits.length + turns.length > 0) {
+          out.push({ key: "none-here", node: <Note>No matches in this session.</Note> });
+        }
+        if (here.length > 0) {
+          out.push({
+            header: "In this session",
+            items: [
+              ...here.map((t, i) => turnItem(`h-${i}`, t)),
+              ...(session && total > here.length
+                ? [
+                    {
+                      key: "see-all-here",
+                      primary: (
+                        <Typography variant="body2" color="primary">
+                          See all {formatCount(total)} matches in this session →
+                        </Typography>
+                      ),
+                      onSelect: () =>
+                        submit({ kind: "search", query: trimmed, sessionId: session.sessionId }),
+                    },
+                  ]
+                : []),
+            ],
+          });
         }
         if (hits.length > 0) {
           out.push({
-            header: "Sessions",
+            header: session ? "Other sessions" : "Sessions",
             items: hits.map((h) => ({
               key: `s-${h.sessionId}`,
               primary: projectName(h.cwd),
@@ -221,33 +312,8 @@ export function Omnibox({
         }
         if (turns.length > 0) {
           out.push({
-            header: "In conversations",
-            items: turns.map((t, i) => ({
-              key: `t-${i}`,
-              primary: (
-                <Box component="span" sx={{ overflowWrap: "anywhere" }}>
-                  <Chip
-                    component="span"
-                    size="small"
-                    label={roleLabel(t.role)}
-                    sx={{ mr: 1, height: 18, fontSize: 10 }}
-                  />
-                  <MarkedSnippet snippet={t.snippet} />
-                </Box>
-              ),
-              secondary: (
-                <span style={{ fontFamily: MONO, fontSize: 11 }}>
-                  {[
-                    projectName(t.cwd),
-                    t.timestamp && rowTime(t.timestamp, now),
-                    t.sessionId.slice(0, 8),
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-              ),
-              onSelect: () => openSession(t.sessionId, { q: trimmed, entry: t.entryIndex }),
-            })),
+            header: session ? "In other conversations" : "In conversations",
+            items: turns.map((t, i) => turnItem(`t-${i}`, t)),
           });
         }
       }
@@ -278,7 +344,19 @@ export function Omnibox({
       out.push({ key: "help", node: <OperatorHelp onPick={pick} /> });
     }
     return out;
-  }, [parsed, trimmed, results, searching, savedFilters, recentSearches, runCommand, submit, pick]);
+  }, [
+    parsed,
+    trimmed,
+    results,
+    session,
+    finds,
+    searching,
+    savedFilters,
+    recentSearches,
+    runCommand,
+    submit,
+    pick,
+  ]);
 
   const items = useMemo(() => blocks.flatMap((b) => ("items" in b ? b.items : [])), [blocks]);
   const selected = active < items.length ? active : -1;
@@ -319,7 +397,7 @@ export function Omnibox({
         if (match) runCommand(match);
         return;
       }
-      submit(omniboxTarget(trimmed));
+      submit(target);
     }
   };
 
@@ -337,7 +415,11 @@ export function Omnibox({
           }}
           onFocus={() => setOpen(true)}
           onKeyDown={handleKeyDown}
-          placeholder="Search, filter, or type > for commands…"
+          placeholder={
+            session
+              ? "Search this session or all sessions…"
+              : "Search, filter, or type > for commands…"
+          }
           slotProps={{
             htmlInput: { "aria-label": "Omnibox" },
             input: {

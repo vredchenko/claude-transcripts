@@ -223,3 +223,94 @@ test.describe("following a result into its session", () => {
     await expect(marks(page)).toHaveCount(0);
   });
 });
+
+test.describe("searching from a session's page", () => {
+  const box = (page: import("@playwright/test").Page) =>
+    page.getByRole("textbox", { name: "Omnibox" });
+
+  test("Enter finds in this session", async ({ page }) => {
+    await setupPage(page);
+    const detail = new SessionDetailPage(page);
+    await detail.goto(MULTI_DAY_SESSION.sessionId);
+    await box(page).fill(SEARCH_QUERY);
+    await expect(page.getByText(`Find "${SEARCH_QUERY}" in this session`)).toBeVisible();
+    await box(page).press("Enter");
+
+    await expect(page).toHaveURL(
+      new RegExp(`/app/sessions/${MULTI_DAY_SESSION.sessionId}\\?q=${SEARCH_QUERY}&entry=\\d+$`),
+    );
+    await expect(marks(page).first()).toBeVisible();
+  });
+
+  test("finding something else opens the fold it is hiding in", async ({ page }) => {
+    test.skip(LIVE, "fixture-specific transcript");
+    await setupPage(page);
+    const detail = new SessionDetailPage(page);
+    // Already reading a find, so the transcript is on screen when the next one is asked.
+    await detail.goto(MULTI_DAY_SESSION.sessionId, `?q=${SEARCH_QUERY}`);
+    await expect(marks(page).first()).toBeVisible();
+    await box(page).fill(SEARCH_FOLDED_QUERY);
+    await box(page).press("Enter");
+    await expect(detail.folds.and(page.locator("[aria-expanded='true']"))).toHaveCount(1);
+  });
+
+  test("goes to the match in a transcript already on screen", async ({ page }) => {
+    test.skip(LIVE, "fixture-specific transcript");
+    await setupPage(page);
+    // Short enough that the match is below the fold: the router scrolls to the top on
+    // navigating, which must not undo the jump to the match.
+    await page.setViewportSize({ width: 1000, height: 300 });
+    const detail = new SessionDetailPage(page);
+    await detail.goto(MULTI_DAY_SESSION.sessionId);
+    await expect(detail.turnCards.first()).toBeVisible();
+    await box(page).fill(SEARCH_QUERY);
+    await box(page).press("Enter");
+    await expect(page).toHaveURL(/entry=\d+$/);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await expect(marks(page).first()).toBeInViewport();
+  });
+
+  test("picking one of this session's matches opens it there", async ({ page }) => {
+    test.skip(LIVE, "fixture-specific transcript");
+    await setupPage(page);
+    const detail = new SessionDetailPage(page);
+    await detail.goto(MULTI_DAY_SESSION.sessionId);
+    await box(page).fill(SEARCH_QUERY);
+    await expect(page.getByText("In this session", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: /^Claude.*Backoff caps/ }).click();
+    await expect(page).toHaveURL(
+      new RegExp(`/app/sessions/${MULTI_DAY_SESSION.sessionId}\\?q=${SEARCH_QUERY}&entry=\\d+$`),
+    );
+    await expect(marks(page).first()).toBeVisible();
+  });
+
+  test("Shift+Enter searches all sessions", async ({ page }) => {
+    await setupPage(page);
+    const detail = new SessionDetailPage(page);
+    await detail.goto(MULTI_DAY_SESSION.sessionId);
+    await box(page).fill(SEARCH_QUERY);
+    await box(page).press("Shift+Enter");
+    await expect(page).toHaveURL(new RegExp(`/app/search\\?q=${SEARCH_QUERY}$`));
+  });
+
+  test("results for one session can be widened to all of them", async ({ page }) => {
+    await setupPage(page);
+    await page.goto(`/app/search?q=${SEARCH_QUERY}&session=${MULTI_DAY_SESSION.sessionId}`);
+    const chip = page.getByText(`in session ${MULTI_DAY_SESSION.sessionId.slice(0, 8)}`);
+    await expect(chip).toBeVisible();
+    await expect(page.getByText(/match(es)? in this session/)).toBeVisible();
+    await expect(new SearchResultsPage(page).sessionResults).toHaveCount(1);
+    await page.getByTestId("CancelIcon").click();
+    await expect(page).toHaveURL(new RegExp(`/app/search\\?q=${SEARCH_QUERY}$`));
+    await expect(chip).toHaveCount(0);
+  });
+
+  test("elsewhere, Enter still searches all sessions", async ({ page }) => {
+    await setupPage(page);
+    await page.goto("/app/");
+    await box(page).fill(SEARCH_QUERY);
+    await expect(page.getByText(/in this session/i)).toHaveCount(0);
+    await box(page).press("Enter");
+    await expect(page).toHaveURL(new RegExp(`/app/search\\?q=${SEARCH_QUERY}$`));
+  });
+});
