@@ -146,18 +146,32 @@ export interface NavSection {
 /** What the export menu produces: a Markdown download, or a print (and so a PDF). */
 export type ExportFormat = "markdown" | "print";
 
+/** A session on the results page: a list row, and what it was opened with. */
+export interface SearchedSession extends ListSession {
+  /** The first prompt a person typed, on one line. */
+  firstPrompt?: string;
+}
+
+/** A conversation turn a search matched; `snippet` carries the index's marks. */
+export interface SearchedTurn {
+  role: string;
+  snippet: string;
+  timestamp?: string;
+  /** Where the turn is in the session's transcript, when known. */
+  entryIndex?: number;
+}
+
 /** A session the omnibox previews as a search hit. */
 export interface OmniboxHit {
   sessionId: string;
+  timestamp?: string;
   cwd?: string;
   model?: string;
 }
 
-/** A conversation turn the omnibox previews; `snippet` carries the index's marks. */
-export interface OmniboxTurn {
+/** A conversation turn the omnibox previews. */
+export interface OmniboxTurn extends SearchedTurn {
   sessionId: string;
-  snippet: string;
-  role: string;
   cwd?: string;
 }
 

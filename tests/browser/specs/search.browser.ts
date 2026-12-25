@@ -9,6 +9,7 @@
  */
 import { expect, test } from "@playwright/test";
 import {
+  FIRST_PROMPTS,
   MULTI_DAY_SESSION,
   SEARCH_FOLDED_QUERY,
   SEARCH_METADATA_QUERY,
@@ -32,19 +33,25 @@ test.describe("results page", () => {
     await expect(marked).toHaveText(new RegExp(SEARCH_QUERY, "i"));
   });
 
-  test("gives each conversation result its project, time and session", async ({ page }) => {
+  test("says which session each result is from", async ({ page }) => {
     test.skip(LIVE, "asserts fixture metadata");
     await setupPage(page);
     const search = new SearchResultsPage(page);
     await search.goto(SEARCH_QUERY);
 
-    // Turn results are grouped by session. The session group header has the project
-    // name, and each turn result has a timestamp.
-    const firstResult = search.turnResults.first();
-    await expect(firstResult.getByText(/\d{2}:\d{2}/)).toBeVisible();
-    // The session header above the turn should show the project.
-    await expect(page.getByText("beacon-service")).toBeVisible();
-    await expect(page.getByText(MULTI_DAY_SESSION.sessionId.slice(0, 8))).toBeVisible();
+    // One card for the session, with both of its matches inside. A project's sessions
+    // look alike, so the card has to say when it ran and what it was opened with.
+    await expect(search.sessionResults).toHaveCount(1);
+    const card = search.sessionResults.first();
+    await expect(card).toContainText("beacon-service");
+    await expect(card).toContainText(/\w+ 1[34] \w+ \d{2}:\d{2}/);
+    await expect(card).toContainText("4d ago");
+    await expect(card).toContainText(FIRST_PROMPTS[MULTI_DAY_SESSION.sessionId]!);
+    await expect(card).toContainText("24 prompts");
+    await expect(card).toContainText("claude-opus-5[1m]");
+    await expect(card).toContainText("@ build-agent-01");
+    await expect(search.turnResults).toHaveCount(2);
+    await expect(search.turnResults.first()).toContainText(/\d{2}:\d{2}/);
   });
 
   test("says which field a metadata hit matched on", async ({ page }) => {
@@ -73,17 +80,42 @@ test.describe("results page", () => {
 });
 
 test.describe("following a result into its session", () => {
+  test("opens the session at the turn that was clicked, not at its first match", async ({
+    page,
+  }) => {
+    test.skip(LIVE, "fixture-specific transcript");
+    await setupPage(page);
+    const search = new SearchResultsPage(page);
+    await search.goto(SEARCH_QUERY);
+    await search.turnResults.filter({ hasText: "Backoff caps at 30s" }).getByRole("link").click();
+
+    await expect(page).toHaveURL(new RegExp(`\\?q=${SEARCH_QUERY}&entry=8$`));
+    const detail = new SessionDetailPage(page);
+    const match = detail.turnCards.filter({ hasText: "Backoff caps at 30s" });
+    await expect(match.locator("mark").first()).toBeInViewport();
+    // The raw reader numbers its rows, so it shows exactly which entry was opened.
+    await detail.selectReader("Raw");
+    const expanded = page.locator(".MuiAccordionSummary-root[aria-expanded='true']");
+    await expect(expanded).toHaveCount(1);
+    await expect(expanded).toContainText("#8");
+  });
+
+  test("a session that only matched on a field opens at the top", async ({ page }) => {
+    test.skip(LIVE, "depends on what the corpus matches");
+    await setupPage(page);
+    const search = new SearchResultsPage(page);
+    await search.goto("Grep");
+    await search.sessionResults.first().getByRole("link").click();
+    await expect(page).toHaveURL(new RegExp(`/sessions/${MULTI_DAY_SESSION.sessionId}$`));
+  });
+
   test("carries the query, and marks it in the transcript", async ({ page }) => {
     await setupPage(page);
     const search = new SearchResultsPage(page);
     await search.goto(SEARCH_QUERY);
 
-    // Turn results are grouped by session. Click the session group header link
-    // to navigate into the session.
-    await page
-      .getByRole("link", { name: /beacon/ })
-      .first()
-      .click();
+    // The card's own link, above its matches, goes to the best of them.
+    await search.sessionResults.first().getByRole("link").first().click();
     await expect(page).toHaveURL(new RegExp(`/app/sessions/[^?]+\\?q=${SEARCH_QUERY}`));
     await expect(page.getByRole("heading", { name: "Transcript", exact: true })).toBeVisible();
     await expect(marks(page).first()).toBeVisible();
@@ -143,7 +175,7 @@ test.describe("following a result into its session", () => {
     await expect(banner).toBeVisible();
 
     await page.getByTestId("CancelIcon").click();
-    await expect(page).not.toHaveURL(/\?q=/);
+    await expect(page).not.toHaveURL(/\?/);
     await expect(marks(page)).toHaveCount(0);
   });
 

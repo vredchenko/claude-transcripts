@@ -97,9 +97,10 @@ function timeOfDay(iso: string | undefined): string {
  * overflows, which is the only definition that survives a narrow window, a large font
  * or a wall of code. Turns that fit get no control at all.
  */
-function TurnText({ text, query }: { text: string; query?: string }) {
+function TurnText({ text, query, isMatch }: { text: string; query?: string; isMatch: boolean }) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const [expanded, setExpanded] = useState(false);
+  // The turn a search led to opens in full: the match may be below the cut.
+  const [expanded, setExpanded] = useState(isMatch);
   const [overflows, setOverflows] = useState(false);
 
   useEffect(() => {
@@ -119,6 +120,7 @@ function TurnText({ text, query }: { text: string; query?: string }) {
     <Box>
       <Typography
         ref={ref}
+        data-match-text
         variant="body2"
         sx={{
           whiteSpace: "pre-wrap",
@@ -213,7 +215,7 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
             </Tooltip>
           </Stack>
 
-          <TurnText text={node.text} query={query} />
+          <TurnText text={node.text} query={query} isMatch={isMatch} />
 
           {/* Tools the turn itself called. The results are folded into the next run;
               naming the calls here is what connects the prose to it. */}
@@ -246,7 +248,10 @@ function HiddenRun({
   /** Entry index of the search match inside this run, or -1. Opens the run. */
   matchIndex: number;
 }) {
-  const [open, setOpen] = useState(matchIndex >= 0);
+  // Null until the reader opens or shuts it. A run at the end of the loaded pages grows
+  // as the next one arrives, so the match can turn up in a run that is already drawn.
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? matchIndex >= 0;
   const count = hiddenCount(node);
   const summary = summarizeHidden(node);
   const rows = useMemo(() => foldRows(node, toolNames), [node, toolNames]);
@@ -260,7 +265,7 @@ function HiddenRun({
           type="button"
           direction="row"
           spacing={1}
-          onClick={() => setOpen((v) => !v)}
+          onClick={() => setToggled(!open)}
           aria-expanded={open}
           data-testid="timeline-fold"
           aria-label={`${formatCount(count)} folded line${count === 1 ? "" : "s"}: ${summary}`}
@@ -304,7 +309,7 @@ function HiddenRun({
             />
           )}
         </Stack>
-        <Collapse in={open} unmountOnExit>
+        <Collapse in={open} timeout={toggled === null ? 0 : undefined} unmountOnExit>
           <Stack spacing={0.5} sx={{ my: 0.5 }}>
             {rows.map((row) =>
               row.type === "tool" ? (

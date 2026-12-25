@@ -47,18 +47,19 @@ export function kindColor(kind: string): "primary" | "secondary" | "default" | "
  * have scrolled somewhere else deliberately, and yanking them back would be worse than
  * never having scrolled at all.
  *
- * Smooth only if the reader hasn't asked for less motion. An unrequested smooth scroll
- * through a few thousand transcript rows is a vestibular trigger, and it also means the
- * whole page is still moving for a second after load — during which anything the reader
- * (or a test) clicks lands somewhere other than where they aimed. `auto` jumps straight
- * there.
+ * Centres the first marked word, since a long turn can be several screens tall with the
+ * match anywhere in it, and falls back to the row itself. It jumps rather than glides:
+ * the match can be thousands of rows down, and rows above it still settle their height
+ * after the first paint, which would leave a glide heading for where it used to be.
  */
 export function useScrollToMatch(active: boolean) {
   const ref = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     if (!active) return;
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    ref.current?.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    // Preview lines are cut to one line, so a mark there may be out of sight; the last
+    // resort is the row, whose outline shows where the match is.
+    const mark = ref.current?.querySelector("[data-match-text] mark");
+    (mark ?? ref.current)?.scrollIntoView({ block: "center" });
   }, [active]);
   return ref;
 }
@@ -130,6 +131,7 @@ export function TranscriptEntryRow({
       <AccordionDetails>
         <Box
           component="pre"
+          data-match-text
           sx={{
             fontFamily: MONO,
             fontSize: 12,

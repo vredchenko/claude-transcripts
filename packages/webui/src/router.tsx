@@ -17,6 +17,10 @@ const rootRoute = createRootRoute({ component: RootLayout });
 const optionalString = (v: unknown): string | undefined =>
   typeof v === "string" && v ? v : undefined;
 
+/** A 0-based position; anything else in the URL counts as absent. */
+const optionalIndex = (v: unknown): number | undefined =>
+  Number.isInteger(v) && Number(v) >= 0 ? Number(v) : undefined;
+
 /**
  * The list route owns which projection is showing and what it's showing — so a
  * calendar month or an active filter is linkable, and the back button steps through
@@ -40,9 +44,9 @@ const listRoute = createRoute({
 });
 
 /**
- * The detail route carries the search terms that led here (`?q=`), so arriving from a
- * result lands on the matched turn with the terms marked instead of at the top of a
- * five-thousand-entry transcript.
+ * The detail route carries the search terms that led here (`?q=`) and where in the
+ * transcript the match is (`?entry=`), so arriving from a result lands on the matched
+ * turn with the terms marked instead of at the top of a five-thousand-entry transcript.
  */
 const detailRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -50,6 +54,7 @@ const detailRoute = createRoute({
   component: SessionDetailPage,
   validateSearch: (search: Record<string, unknown>): SessionDetailSearch => ({
     q: optionalString(search.q),
+    entry: optionalIndex(search.entry),
   }),
 });
 

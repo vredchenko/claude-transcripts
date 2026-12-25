@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { pageCount, pageNumber, toSearchParams } from "./search-query";
+import type { SearchSession } from "./api/generated";
+import { groupBySession, pageCount, pageNumber, toSearchParams } from "./search-query";
 
 describe("pageNumber", () => {
   test("defaults to 1 and ignores junk", () => {
@@ -41,5 +42,30 @@ describe("pageCount", () => {
 
   test("never returns zero — the pager must not render a zero-page control", () => {
     expect(pageCount({ sessions: 0, turns: 0 }, 20)).toBe(1);
+  });
+});
+
+describe("groupBySession", () => {
+  const session = (sessionId: string) => ({ sessionId }) as SearchSession;
+  const turn = (sessionId: string, snippet: string) => ({ sessionId, snippet, role: "user" });
+
+  test("one entry per session, conversation matches first, each in ranked order", () => {
+    const groups = groupBySession({
+      sessions: [session("a"), session("b"), session("c")],
+      turns: [turn("b", "1"), turn("a", "2"), turn("b", "3")],
+      hits: [
+        { sessionId: "c", matchedIn: ["cwd"] },
+        { sessionId: "a", matchedIn: ["tools"] },
+      ],
+    });
+    expect(groups.map((g) => [g.session.sessionId, g.turns.length, g.matchedIn])).toEqual([
+      ["b", 2, []],
+      ["a", 1, ["tools"]],
+      ["c", 0, ["cwd"]],
+    ]);
+  });
+
+  test("a hit whose session is gone from the store is dropped", () => {
+    expect(groupBySession({ sessions: [], turns: [turn("x", "1")], hits: [] })).toEqual([]);
   });
 });

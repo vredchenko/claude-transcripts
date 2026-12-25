@@ -1,32 +1,26 @@
 /**
  * `/search` — the full results page.
  *
- * Turn hits are grouped by session so the reader sees "3 matches in session X"
- * rather than a flat list. Session hits and turn hits are merged into session
- * groups. Honest counts: when `totals.sessions === 0` but turns exist, the count
- * of distinct session IDs from turns is used instead.
+ * One card per session, whatever matched in it (`groupBySession`): first the sessions
+ * where the words were said, each match a link to that place in the transcript, then the
+ * ones that only matched on a field such as the project directory.
  */
 
 import {
   EmptyState,
   formatCount,
-  formatTimestamp,
   Loading,
-  MarkedSnippet,
   MONO,
-  modelsLabel,
   projectName,
-  roleLabel,
+  SearchResult,
 } from "@claude-transcripts/ui";
 import {
   Box,
   Chip,
-  Divider,
   FormControl,
   InputLabel,
   MenuItem,
   Pagination,
-  Paper,
   Select,
   Stack,
   Typography,
@@ -34,26 +28,20 @@ import {
 } from "@mui/material";
 import { Link, useNavigate, useSearch as useRouterSearch } from "@tanstack/react-router";
 import { useMemo } from "react";
-import { getSearchQueryKey, type TurnHit, useSearch } from "../api/generated";
+import { getSearchQueryKey, useSearch } from "../api/generated";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import {
   type FilterKey,
+  groupBySession,
   PAGE_SIZE,
   pageCount,
   pageNumber,
   type SearchRouteSearch,
+  type SessionResult,
   toSearchParams,
 } from "../search-query";
 
 export type { SearchRouteSearch };
-
-const MATCH_FIELD_LABELS: Record<string, string> = {
-  cwd: "project",
-  model: "model",
-  hostname: "host",
-  endReason: "end reason",
-  tools: "tools",
-};
 
 const FILTERS = [
   { key: "cwd", label: "Project", format: projectName },
@@ -61,6 +49,33 @@ const FILTERS = [
   { key: "hostname", label: "Host" },
   { key: "source", label: "Source" },
 ] as const;
+
+/** One heading and its results; nothing at all when there are none. */
+function ResultSection({
+  title,
+  groups,
+  query,
+  now,
+}: {
+  title: string;
+  groups: SessionResult[];
+  query: string;
+  now: number;
+}) {
+  if (groups.length === 0) return null;
+  return (
+    <Box component="section" aria-label={title}>
+      <Typography variant="overline" color="textSecondary">
+        {title}
+      </Typography>
+      <Stack spacing={1.5}>
+        {groups.map((g) => (
+          <SearchResult key={g.session.sessionId} {...g} query={query} now={now} />
+        ))}
+      </Stack>
+    </Box>
+  );
+}
 
 export function SearchResultsPage() {
   const routeSearch = useRouterSearch({ from: "/search" }) as SearchRouteSearch;
@@ -86,16 +101,7 @@ export function SearchResultsPage() {
       search: (old: SearchRouteSearch) => ({ ...old, [key]: value || undefined, page: undefined }),
     });
 
-  // Group turns by session for display.
-  const turnsBySession = useMemo(() => {
-    const map = new Map<string, TurnHit[]>();
-    for (const t of data?.turns ?? []) {
-      const list = map.get(t.sessionId) ?? [];
-      list.push(t);
-      map.set(t.sessionId, list);
-    }
-    return map;
-  }, [data?.turns]);
+  const groups = useMemo(() => groupBySession(data), [data]);
 
   if (!q) {
     return <EmptyState>Type a query in the search box to explore the corpus.</EmptyState>;
@@ -105,17 +111,14 @@ export function SearchResultsPage() {
     return <EmptyState>Search is unavailable — Meilisearch isn't configured.</EmptyState>;
   }
 
-  const hits = data?.hits ?? [];
-  const turns = data?.turns ?? [];
   const totals = data?.totals ?? { sessions: 0, turns: 0 };
   const facets = data?.facets;
   const pages = pageCount(totals, PAGE_SIZE);
   const activeFilters = FILTERS.filter((f) => routeSearch[f.key]);
 
-  // Honest session count: when the API reports 0 sessions but has turn hits,
-  // count distinct session IDs from the turns.
-  const sessionCount =
-    totals.sessions > 0 ? totals.sessions : new Set(turns.map((t) => t.sessionId)).size;
+  const now = Date.now();
+  const inConversations = groups.filter((g) => g.turns.length > 0);
+  const byField = groups.filter((g) => g.turns.length === 0);
 
   return (
     <Box>
@@ -141,8 +144,9 @@ export function SearchResultsPage() {
         </Link>
       </Stack>
       <Typography variant="body2" color="textSecondary" sx={{ mb: 2 }}>
-        about {formatCount(sessionCount)} session{sessionCount === 1 ? "" : "s"} ·{" "}
-        {formatCount(totals.turns)} turn{totals.turns === 1 ? "" : "s"}
+        about {formatCount(totals.turns)} match{totals.turns === 1 ? "" : "es"} in conversations ·{" "}
+        {formatCount(totals.sessions)} session{totals.sessions === 1 ? "" : "s"} matched by project,
+        model, host or tool
         {isFetching ? " · updating…" : ""}
       </Typography>
 
@@ -184,165 +188,17 @@ export function SearchResultsPage() {
         ))}
       </Stack>
 
-      {hits.length === 0 && turns.length === 0 ? (
+      {groups.length === 0 ? (
         <EmptyState title="No matches">No results for that query.</EmptyState>
       ) : (
         <Stack spacing={3}>
-          {/* Session hits */}
-          {hits.length > 0 && (
-            <Box>
-              <Typography variant="overline" color="textSecondary">
-                Sessions
-              </Typography>
-              <Paper variant="outlined">
-                {hits.map((h, i) => (
-                  <Box key={h.sessionId}>
-                    {i > 0 && <Divider />}
-                    <Box sx={{ p: 1.5 }} data-testid="search-session-result">
-                      <Stack
-                        direction="row"
-                        spacing={1}
-                        sx={{ alignItems: "baseline", flexWrap: "wrap", gap: 0.5 }}
-                      >
-                        <Link
-                          to="/sessions/$id"
-                          params={{ id: h.sessionId }}
-                          search={{ q }}
-                          style={{ color: theme.palette.primary.main, textDecoration: "none" }}
-                        >
-                          <Typography component="span" sx={{ fontWeight: 600 }}>
-                            {projectName(h.cwd ?? "")}
-                          </Typography>
-                        </Link>
-                        <Typography
-                          variant="caption"
-                          color="textSecondary"
-                          sx={{ fontFamily: MONO }}
-                        >
-                          {h.sessionId.slice(0, 8)}
-                        </Typography>
-                        {h.timestamp && (
-                          <Typography variant="caption" color="textSecondary">
-                            {formatTimestamp(h.timestamp)}
-                          </Typography>
-                        )}
-                        {(h.matchedIn ?? []).map((field) => (
-                          <Chip
-                            key={field}
-                            size="small"
-                            variant="outlined"
-                            color="warning"
-                            label={`matched ${MATCH_FIELD_LABELS[field] ?? field}`}
-                            sx={{ height: 18, fontSize: 10 }}
-                          />
-                        ))}
-                      </Stack>
-                      <Typography
-                        variant="caption"
-                        color="textSecondary"
-                        sx={{ display: "block", wordBreak: "break-word" }}
-                      >
-                        {[h.model && modelsLabel(h), h.hostname, h.source]
-                          .filter(Boolean)
-                          .join(" · ")}
-                      </Typography>
-                    </Box>
-                  </Box>
-                ))}
-              </Paper>
-            </Box>
-          )}
-
-          {/* Turn hits grouped by session */}
-          {turnsBySession.size > 0 && (
-            <Box>
-              <Typography variant="overline" color="textSecondary">
-                In conversations
-              </Typography>
-              <Paper variant="outlined">
-                {[...turnsBySession.entries()].map(([sessionId, sessionTurns], gi) => (
-                  <Box key={sessionId}>
-                    {gi > 0 && <Divider sx={{ borderWidth: 2 }} />}
-                    {/* Session group header */}
-                    <Stack
-                      direction="row"
-                      spacing={1}
-                      sx={{
-                        alignItems: "baseline",
-                        px: 1.5,
-                        pt: 1.5,
-                        pb: 0.5,
-                        bgcolor: "action.hover",
-                        flexWrap: "wrap",
-                        gap: 0.5,
-                      }}
-                    >
-                      <Link
-                        to="/sessions/$id"
-                        params={{ id: sessionId }}
-                        search={{ q }}
-                        style={{ color: theme.palette.primary.main, textDecoration: "none" }}
-                      >
-                        <Typography component="span" sx={{ fontWeight: 600 }}>
-                          {projectName(sessionTurns[0]?.cwd ?? "")}
-                        </Typography>
-                      </Link>
-                      <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
-                        {sessionId.slice(0, 8)}
-                      </Typography>
-                      {sessionTurns[0]?.timestamp && (
-                        <Typography variant="caption" color="textSecondary">
-                          {formatTimestamp(sessionTurns[0].timestamp)}
-                        </Typography>
-                      )}
-                      <Chip
-                        size="small"
-                        variant="outlined"
-                        label={`${sessionTurns.length} hit${sessionTurns.length === 1 ? "" : "s"}`}
-                        sx={{ height: 18, fontSize: 10 }}
-                      />
-                    </Stack>
-
-                    {/* Turn hits under this session */}
-                    {sessionTurns.map((t, ti) => (
-                      <Box key={`${sessionId}-${ti}`}>
-                        {ti > 0 && <Divider />}
-                        <Box sx={{ p: 1.5 }} data-testid="search-turn-result">
-                          <Stack
-                            direction="row"
-                            spacing={1}
-                            sx={{ alignItems: "baseline", minWidth: 0 }}
-                          >
-                            {t.timestamp && (
-                              <Typography
-                                variant="caption"
-                                color="textSecondary"
-                                sx={{ fontFamily: MONO, flexShrink: 0 }}
-                              >
-                                {formatTimestamp(t.timestamp).slice(11)}
-                              </Typography>
-                            )}
-                            <Chip
-                              size="small"
-                              label={roleLabel(t.role)}
-                              sx={{ height: 18, fontSize: 10, flexShrink: 0 }}
-                            />
-                            <Typography
-                              variant="body2"
-                              sx={{ minWidth: 0, overflowWrap: "anywhere" }}
-                            >
-                              <MarkedSnippet snippet={t.snippet} />
-                            </Typography>
-                          </Stack>
-                        </Box>
-                      </Box>
-                    ))}
-                  </Box>
-                ))}
-              </Paper>
-            </Box>
-          )}
-
+          <ResultSection title="In conversations" groups={inConversations} query={q} now={now} />
+          <ResultSection
+            title="Matched by project, model, host or tool"
+            groups={byField}
+            query={q}
+            now={now}
+          />
           {pages > 1 && (
             <Pagination
               count={pages}

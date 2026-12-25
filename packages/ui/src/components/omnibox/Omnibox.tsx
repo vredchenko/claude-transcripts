@@ -37,7 +37,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { projectName, roleLabel } from "../../format";
+import { projectName, roleLabel, rowTime } from "../../format";
 import { COMMANDS, type CommandDef } from "../../omnibox/commands";
 import {
   isKnownOperator,
@@ -182,8 +182,9 @@ export function Omnibox({
       } else {
         const hits = results?.hits ?? [];
         const turns = results?.turns ?? [];
-        const openSession = (sessionId: string) =>
-          submit({ kind: "session", query: trimmed, sessionId, q: trimmed });
+        const openSession = (sessionId: string, at: { q?: string; entry?: number } = {}) =>
+          submit({ kind: "session", query: trimmed, sessionId, ...at });
+        const now = Date.now();
         out.push({
           items: [
             {
@@ -209,8 +210,9 @@ export function Omnibox({
               primary: projectName(h.cwd),
               secondary: (
                 <span style={{ fontFamily: MONO, fontSize: 11 }}>
-                  {h.sessionId.slice(0, 8)}
-                  {h.model ? ` · ${h.model}` : ""}
+                  {[h.timestamp && rowTime(h.timestamp, now), h.sessionId.slice(0, 8), h.model]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </span>
               ),
               onSelect: () => openSession(h.sessionId),
@@ -233,7 +235,18 @@ export function Omnibox({
                   <MarkedSnippet snippet={t.snippet} />
                 </Box>
               ),
-              onSelect: () => openSession(t.sessionId),
+              secondary: (
+                <span style={{ fontFamily: MONO, fontSize: 11 }}>
+                  {[
+                    projectName(t.cwd),
+                    t.timestamp && rowTime(t.timestamp, now),
+                    t.sessionId.slice(0, 8),
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </span>
+              ),
+              onSelect: () => openSession(t.sessionId, { q: trimmed, entry: t.entryIndex }),
             })),
           });
         }

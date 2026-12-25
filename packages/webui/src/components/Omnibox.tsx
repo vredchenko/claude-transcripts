@@ -44,7 +44,7 @@ export function Omnibox() {
           void navigate({
             to: "/sessions/$id",
             params: { id: target.sessionId },
-            search: { q: target.q },
+            search: { q: target.q, entry: target.entry },
           });
           break;
         case "search":

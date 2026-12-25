@@ -1,7 +1,9 @@
 import { baseModelId, HIGHLIGHT_PRE } from "@claude-transcripts/shared";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
-import { indexName } from "../config";
+import { dbName, indexName } from "../config";
 import type { AppContext } from "../context";
+import { createActiveDurationCache } from "../storage/active-duration";
+import { viewQueries } from "../storage/couch";
 import {
   LIVE_TURNS_INDEX_KEY,
   LIVE_TURNS_INDEX_SETTINGS,
@@ -13,7 +15,14 @@ import {
   toSessionSearchDoc,
   toTurnSearchDocs,
 } from "../storage/meili";
-import { liveClassifier, rebuildIndex } from "../storage/turn-tiers";
+import { entryIndexes, type FirstPromptCache, firstPrompts } from "../storage/search-context";
+import { liveClassifier, rebuildIndex, sessionFilter } from "../storage/turn-tiers";
+import {
+  matchesAttributes,
+  readSessions,
+  SessionSummarySchema,
+  withActiveDurations,
+} from "./sessions";
 import { validationHook } from "./validation";
 
 const ErrorSchema = z.object({ error: z.string() }).openapi("ApiError");
@@ -97,8 +106,25 @@ const TurnHitSchema = z
     snippet: z.string(),
     timestamp: z.string().optional(),
     cwd: z.string().optional(),
+    /**
+     * Where the turn is in its session's transcript, so a reader can open the session
+     * there: the `offset` `GET /api/sessions/{id}/transcript` serves it at. Absent when
+     * it couldn't be worked out.
+     */
+    entryIndex: z.number().optional().openapi({
+      description:
+        "Position in the session's transcript, 0-based: the offset GET /api/sessions/{id}/transcript serves this turn at. Absent when it couldn't be worked out.",
+    }),
   })
   .openapi("TurnHit");
+
+/** A session with a hit on this page: its list row, and the prompt it was opened with. */
+const SearchSessionSchema = SessionSummarySchema.extend({
+  firstPrompt: z.string().optional().openapi({
+    description:
+      "The first prompt a person typed in the session, on one line, cut to 240 characters. Absent when none is recorded.",
+  }),
+}).openapi("SearchSession");
 
 const SearchResponseSchema = z
   .object({
@@ -106,6 +132,12 @@ const SearchResponseSchema = z
     hits: z.array(SearchHitSchema),
     /** Conversation-content matches (turn text; content chunks only). */
     turns: z.array(TurnHitSchema),
+    /**
+     * Every session `hits` and `turns` refer to, once each: what a results page needs to
+     * tell them apart. A session the index still names but the store no longer has is
+     * missing here.
+     */
+    sessions: z.array(SearchSessionSchema),
     query: z.string(),
     /** false when Meilisearch is disabled/unconfigured — the UI can say so. */
     enabled: z.boolean(),
@@ -188,9 +220,9 @@ const searchRoute = createRoute({
       model: z
         .string()
         .optional()
-        .openapi({ description: "Exact model id, any the session used (sessions only)." }),
-      hostname: z.string().optional().openapi({ description: "Exact hostname (sessions only)." }),
-      source: z.string().optional().openapi({ description: "Exact provenance (sessions only)." }),
+        .openapi({ description: "Exact model id, any the session used." }),
+      hostname: z.string().optional().openapi({ description: "Exact hostname." }),
+      source: z.string().optional().openapi({ description: "Exact provenance (`source`)." }),
     }),
   },
   responses: {
@@ -213,6 +245,8 @@ const searchRoute = createRoute({
  */
 export function searchRoutes(ctx: AppContext) {
   const app = new OpenAPIHono({ defaultHook: validationHook });
+  const activeCache = createActiveDurationCache();
+  const promptCache: FirstPromptCache = new Map();
   const route = app as unknown as {
     openapi: (r: unknown, h: (c: any) => unknown) => void;
   };
@@ -222,12 +256,9 @@ export function searchRoutes(ctx: AppContext) {
     const { limit, offset, cwd, model, hostname, source } = query;
     const q = (query.q ?? "").trim();
 
-    // Only `sessions` carries these attributes; the turns index has cwd alone. Filter
-    // each index by what it actually holds rather than sending Meilisearch a filter on
-    // a field it doesn't know, which is an error rather than an empty result.
     const eq = (attr: string, value?: string) =>
       value ? `${attr} = ${JSON.stringify(value)}` : null;
-    const sessionFilter = [
+    const metadataFilter = [
       eq("cwd", cwd),
       // Any model the session used. `model` alone covers documents indexed before
       // `models` existed, which carry only the first one.
@@ -239,12 +270,12 @@ export function searchRoutes(ctx: AppContext) {
       eq("hostname", hostname),
       eq("source", source),
     ].filter((f): f is string => f !== null);
-    const turnFilter = [eq("cwd", cwd)].filter((f): f is string => f !== null);
 
     if (!q) {
       return c.json({
         hits: [],
         turns: [],
+        sessions: [],
         query: "",
         enabled: ctx.meili.enabled,
         totals: { sessions: 0, turns: 0 },
@@ -252,11 +283,22 @@ export function searchRoutes(ctx: AppContext) {
       });
     }
 
+    // The turns index has no model, host or source, and Meilisearch rejects a filter on a
+    // field it doesn't know. Those three are looked up in the session index and passed on
+    // as the sessions that have them.
+    const turnFilter = [eq("cwd", cwd)].filter((f): f is string => f !== null);
+    if (model || hostname || source) {
+      const having = (await readSessions(ctx)).filter((s) =>
+        matchesAttributes(s, { model, hostname, source }),
+      );
+      turnFilter.push(sessionFilter(having.map((s) => s.sessionId)));
+    }
+
     const [sessionRes, turnRes, facets] = await Promise.all([
       ctx.meili.search(indexName(ctx.config, SESSIONS_INDEX_KEY), q, {
         limit,
         offset,
-        filter: sessionFilter,
+        filter: metadataFilter,
         // Highlighted so the result can say *why* this session matched. A metadata
         // hit is otherwise indistinguishable from any other row in the list — the
         // query touched one of these fields, and the reader can't tell which.
@@ -298,12 +340,31 @@ export function searchRoutes(ctx: AppContext) {
       seen.add(id);
       return true;
     });
-    const turns = turnHits.map((h: any) => ({
+    const db = ctx.couch.db("sessions");
+    const ids = [
+      ...new Set([...turnHits, ...sessionRes.hits].map((h: any) => String(h.sessionId))),
+    ];
+    const queries = viewQueries(ctx.couch.url, dbName(ctx.config, "sessions"));
+    const [positions, prompts, found] = await Promise.all([
+      entryIndexes(
+        queries,
+        turnHits.map((h: any) => ({ id: String(h.id), sessionId: String(h.sessionId) })),
+      ),
+      firstPrompts(queries, ids, promptCache),
+      ids.length ? readSessions(ctx, ids) : [],
+    ]);
+    const sessions = (await withActiveDurations(found, ctx, db, activeCache)).map((s) => ({
+      ...s,
+      firstPrompt: prompts.get(s.sessionId),
+    }));
+
+    const turns = turnHits.map((h: any, i: number) => ({
       sessionId: h.sessionId,
       role: h.role ?? "other",
       snippet: h._formatted?.text ?? h.text ?? "",
       timestamp: h.timestamp,
       cwd: h.cwd,
+      entryIndex: positions[i],
     }));
 
     // `_formatted` is Meilisearch's bookkeeping and would be noise in the response;
@@ -316,6 +377,7 @@ export function searchRoutes(ctx: AppContext) {
     return c.json({
       hits,
       turns,
+      sessions,
       query: q,
       enabled: ctx.meili.enabled,
       totals: { sessions: sessionRes.estimatedTotalHits, turns: turnRes.estimatedTotalHits },
