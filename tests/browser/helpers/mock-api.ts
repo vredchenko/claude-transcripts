@@ -30,6 +30,7 @@ import {
   SEARCH_TURN_HITS,
   SESSIONS,
   type Session,
+  type TranscriptEntry,
   transcriptFor,
 } from "../fixtures/corpus";
 
@@ -90,6 +91,10 @@ export interface MockApiOptions {
   sessions?: Session[];
   /** Override `userSettings.sessionListPageSize`, so a short corpus still pages. */
   sessionListPageSize?: number;
+  /** Override `userSettings.transcriptAutoLoadMax`, so a short transcript reaches it. */
+  transcriptAutoLoadMax?: number;
+  /** Serve this transcript for every session. The array may grow while the page is open. */
+  transcript?: TranscriptEntry[];
 }
 
 /**
@@ -142,16 +147,15 @@ export async function announceChange(page: Page, ...sessionIds: string[]): Promi
  */
 export async function mockApi(page: Page, options: MockApiOptions = {}): Promise<void> {
   const sessions = options.empty ? [] : (options.sessions ?? SESSIONS);
-  const blueprint =
-    options.sessionListPageSize === undefined
-      ? APP_BLUEPRINT
-      : {
-          ...APP_BLUEPRINT,
-          userSettings: {
-            ...APP_BLUEPRINT.userSettings,
-            sessionListPageSize: options.sessionListPageSize,
-          },
-        };
+  const { sessionListPageSize, transcriptAutoLoadMax } = options;
+  const blueprint = {
+    ...APP_BLUEPRINT,
+    userSettings: {
+      ...APP_BLUEPRINT.userSettings,
+      ...(sessionListPageSize === undefined ? {} : { sessionListPageSize }),
+      ...(transcriptAutoLoadMax === undefined ? {} : { transcriptAutoLoadMax }),
+    },
+  };
 
   await mockChanges(page);
 
@@ -223,7 +227,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
         }
         const limit = intParam(url, "limit", 100);
         const offset = intParam(url, "offset", 0);
-        const entries = transcriptFor(found.sessionId);
+        const entries = options.transcript ?? transcriptFor(found.sessionId);
         const page_ = entries.slice(offset, offset + limit);
         return json(route, {
           entries: page_,
@@ -239,11 +243,13 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
         const found = findSession(decodeURIComponent(turns[1]!));
         if (!found) return json(route, { error: "Session not found" }, 404);
         const role = url.searchParams.get("role");
-        const matching = transcriptFor(found.sessionId).filter(
+        const matching = (options.transcript ?? transcriptFor(found.sessionId)).filter(
           (e) => e.text && (!role || e.role === role),
         );
+        const limit = intParam(url, "limit", 500);
+        const offset = intParam(url, "offset", 0);
         return json(route, {
-          turns: matching.map((e) => ({
+          turns: matching.slice(offset, offset + limit).map((e) => ({
             role: e.role,
             timestamp: e.timestamp ?? "",
             text: e.text ?? "",
@@ -252,7 +258,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
             isError: e.isError ?? false,
           })),
           totalCount: matching.length,
-          hasMore: false,
+          hasMore: offset + limit < matching.length,
           role: role ?? null,
         });
       }

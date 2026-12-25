@@ -3,7 +3,9 @@ import {
   type QueryClient,
   type QueryKey,
   useInfiniteQuery,
+  useQueryClient,
 } from "@tanstack/react-query";
+import { useCallback, useState } from "react";
 import { useUserSettings } from "../api/blueprint";
 import {
   getGetSessionTranscriptQueryKey,
@@ -64,6 +66,12 @@ export async function refreshTranscriptTail(client: QueryClient, key: QueryKey):
       return;
     }
 
+    // A further page being fetched will be added to the pages as they were when it was
+    // asked for, which would undo this. Drop it; the reader asks for it again.
+    const grew =
+      fresh.totalCount !== last.totalCount || fresh.entries.length !== last.entries.length;
+    if (grew) await client.cancelQueries({ queryKey: key, exact: true });
+
     let replaced = false;
     client.setQueryData<InfiniteData<TranscriptResponse, number>>(key, (current) => {
       // Another page arrived while we were asking. It starts where the old last page
@@ -74,6 +82,51 @@ export async function refreshTranscriptTail(client: QueryClient, key: QueryKey):
     });
     if (replaced) return;
   }
+}
+
+/** An end of the transcript to load from. */
+export type TranscriptEnd = "start" | "end";
+
+/** Where the page after the last loaded one starts; undefined at the end. */
+export function nextOffset(
+  last: TranscriptResponse,
+  _pages: TranscriptResponse[],
+  offset: number,
+): number | undefined {
+  // `hasMore` is per page and the transcript may still be growing: go by what we hold.
+  const end = offset + last.entries.length;
+  return last.entries.length > 0 && end < last.totalCount ? end : undefined;
+}
+
+/**
+ * Replace the loaded pages with the ones at one end of the transcript, so the latest
+ * turns of a long session are one step away rather than behind everything before them.
+ *
+ * What is loaded stays one contiguous run of pages that grows both ways, so
+ * {@link refreshTranscriptTail} works on it unchanged. Its first offset is always a
+ * multiple of the page size, which is what lets the page before it be a whole one.
+ */
+export async function moveTranscriptWindow(
+  client: QueryClient,
+  key: TranscriptKey,
+  to: TranscriptEnd,
+): Promise<void> {
+  const [, , pageSize, sessionId] = key;
+  const read = (offset: number, limit = pageSize) =>
+    getSessionTranscript(sessionId, { offset, limit });
+
+  let pageParams = [0];
+  if (to === "end") {
+    const known = client.getQueryData<InfiniteData<TranscriptResponse, number>>(key);
+    const total = known?.pages.at(-1)?.totalCount ?? (await read(0, 1)).totalCount;
+    const last = Math.floor(Math.max(total - 1, 0) / pageSize) * pageSize;
+    // The last page may hold a single entry, so take the one before it as well.
+    pageParams = last > 0 ? [last - pageSize, last] : [0];
+  }
+  const pages = await Promise.all(pageParams.map((offset) => read(offset)));
+  // A page still on its way belongs to the run being replaced.
+  await client.cancelQueries({ queryKey: key, exact: true });
+  client.setQueryData<InfiniteData<TranscriptResponse, number>>(key, { pages, pageParams });
 }
 
 /**
@@ -87,39 +140,64 @@ export async function refreshTranscriptTail(client: QueryClient, key: QueryKey):
  * paging asks for each block once and lets the cache keep it.
  *
  * The page size is deployment config (`userSettings.transcriptPageSize`).
+ *
+ * It starts at the beginning of the transcript; `moveTo` starts over from either end.
  */
 export function useInfiniteTranscript(sessionId: string) {
   const { transcriptPageSize: pageSize } = useUserSettings();
 
-  const query = useInfiniteQuery<TranscriptResponse>({
+  const client = useQueryClient();
+  /** `moveTo("end")` was the last move: keep up with new entries whatever else is loaded. */
+  const [movedToEnd, setMovedToEnd] = useState(false);
+
+  const query = useInfiniteQuery({
     queryKey: transcriptKey(sessionId, pageSize),
     queryFn: ({ pageParam }) =>
-      getSessionTranscript(sessionId, { offset: pageParam as number, limit: pageSize }),
+      getSessionTranscript(sessionId, { offset: pageParam, limit: pageSize }),
     initialPageParam: 0,
-    // `hasMore` is per-page and the gateway also reports `totalCount`; count what we
-    // hold rather than trusting a flag computed against a corpus that may still be
-    // growing under a live session.
-    getNextPageParam: (lastPage, allPages) => {
-      const loaded = allPages.reduce((n, p) => n + p.entries.length, 0);
-      if (lastPage.entries.length === 0) return undefined;
-      return loaded < lastPage.totalCount ? loaded : undefined;
-    },
+    getNextPageParam: nextOffset,
+    getPreviousPageParam: (_first, _pages, offset: number) =>
+      offset > 0 ? Math.max(offset - pageSize, 0) : undefined,
     enabled: Boolean(sessionId),
   });
 
   // The newest answer: earlier pages keep the total as it was when they were read.
   const latest = query.data?.pages.at(-1);
   const entries = query.data?.pages.flatMap((p) => p.entries) ?? [];
+  /** Transcript position of `entries[0]`. */
+  const start = (query.data?.pageParams[0] as number | undefined) ?? 0;
+  const followsEnd = movedToEnd || start > 0;
+
+  const { hasNextPage } = query;
+  const loaded = query.data !== undefined;
+  /** Resolves to whether the loaded pages were replaced. */
+  const moveTo = useCallback(
+    async (to: TranscriptEnd) => {
+      const there = to === "end" ? loaded && (!hasNextPage || followsEnd) : start === 0;
+      if (!there) await moveTranscriptWindow(client, transcriptKey(sessionId, pageSize), to);
+      setMovedToEnd(to === "end");
+      return !there;
+    },
+    [client, sessionId, pageSize, loaded, hasNextPage, followsEnd, start],
+  );
 
   return {
     entries,
+    start,
+    /** The loaded pages reach the end of the transcript and should go on doing so. */
+    followsEnd,
+    moveTo,
     totalCount: latest?.totalCount ?? 0,
     /** Which store answered — `chunks` is live and still growing, `s3` is finalised. */
     source: latest?.source,
     hasNextPage: query.hasNextPage,
+    hasPreviousPage: query.hasPreviousPage,
     fetchNextPage: query.fetchNextPage,
+    fetchPreviousPage: query.fetchPreviousPage,
+    /** A new object whenever the loaded pages change. */
+    loadedPages: query.data,
     isFetching: query.isFetching,
-    isFetchingNextPage: query.isFetchingNextPage,
+    isFetchingMore: query.isFetchingNextPage || query.isFetchingPreviousPage,
     isPending: query.isPending,
     isError: query.isError,
     error: query.error,

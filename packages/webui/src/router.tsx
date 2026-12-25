@@ -50,6 +50,7 @@ const detailRoute = createRoute({
   component: SessionDetailPage,
   validateSearch: (search: Record<string, unknown>): SessionDetailSearch => ({
     q: optionalString(search.q),
+    order: search.order === "newest" ? "newest" : undefined,
   }),
 });
 

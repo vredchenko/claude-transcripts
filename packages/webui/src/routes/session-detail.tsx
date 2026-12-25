@@ -4,7 +4,8 @@
  * Identity bar: back link, project name, 8-char id + copy, status, an "Open in…" menu
  * of links to the raw data, export.
  * Metadata strip: horizontal scroll row of fields.
- * Transcript section: speaker filter toggle (Both/User/Claude) + transcript viewer.
+ * Transcript section: speaker filter (Both/User/Claude), order and reader toggles +
+ * transcript viewer.
  */
 
 import {
@@ -26,6 +27,7 @@ import {
   StatusChip,
   statusTime,
   type TranscriptMode,
+  type TranscriptOrder,
   totalTools,
 } from "@claude-transcripts/ui";
 import {
@@ -56,6 +58,8 @@ type SpeakerFilter = "all" | "user" | "assistant";
 /** Query-string state this route owns. */
 export interface SessionDetailSearch {
   q?: string;
+  /** Latest entries first; absent for the default, oldest first. */
+  order?: "newest";
 }
 
 /** One labelled fact in the metadata strip. Omitted entirely if value is falsy. */
@@ -136,7 +140,7 @@ function OpenInMenu({ links }: { links: NavLink[] }) {
 
 export function SessionDetailPage() {
   const { id } = useParams({ from: "/sessions/$id" });
-  const { q } = useRouterSearch({ from: "/sessions/$id" }) as SessionDetailSearch;
+  const { q, order = "oldest" } = useRouterSearch({ from: "/sessions/$id" }) as SessionDetailSearch;
   const query = q?.trim() || undefined;
   const { data: session, isPending, isError, error } = useGetSession(id);
   const { data: model } = useAppBlueprint();
@@ -302,13 +306,19 @@ export function SessionDetailPage() {
                   color="warning"
                   variant="outlined"
                   label={`matches for "${query}"`}
-                  onDelete={() => navigate({ to: "/sessions/$id", params: { id }, search: {} })}
+                  onDelete={() =>
+                    navigate({
+                      to: "/sessions/$id",
+                      params: { id },
+                      search: (prev) => ({ ...prev, q: undefined }),
+                    })
+                  }
                 />
               )}
             </Stack>
-            {/* Both controls on one row. The reader toggle only applies to the full
+            {/* The controls share a row where they fit. The reader toggle only applies to the full
                 transcript, so it's disabled while one speaker is showing. */}
-            <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
+            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }}>
               <ToggleButtonGroup
                 size="small"
                 exclusive
@@ -319,6 +329,25 @@ export function SessionDetailPage() {
                 <ToggleButton value="all">Both</ToggleButton>
                 <ToggleButton value="user">User</ToggleButton>
                 <ToggleButton value="assistant">Claude</ToggleButton>
+              </ToggleButtonGroup>
+              <ToggleButtonGroup
+                size="small"
+                exclusive
+                value={order}
+                onChange={(_e, v: TranscriptOrder | null) =>
+                  v &&
+                  navigate({
+                    to: "/sessions/$id",
+                    params: { id },
+                    search: (prev) => ({ ...prev, order: v === "newest" ? v : undefined }),
+                    replace: true,
+                    resetScroll: false,
+                  })
+                }
+                aria-label="entry order"
+              >
+                <ToggleButton value="oldest">Earliest first</ToggleButton>
+                <ToggleButton value="newest">Latest first</ToggleButton>
               </ToggleButtonGroup>
               <ToggleButtonGroup
                 size="small"
@@ -334,9 +363,21 @@ export function SessionDetailPage() {
             </Stack>
           </Stack>
           {speaker !== "all" ? (
-            <SessionSpeakerTurns sessionId={session.sessionId} role={speaker} query={query} />
+            <SessionSpeakerTurns
+              key={`${session.sessionId}:${speaker}`}
+              sessionId={session.sessionId}
+              role={speaker}
+              query={query}
+              order={order}
+            />
           ) : session.hasTranscript ? (
-            <TranscriptView sessionId={session.sessionId} query={query} mode={mode} />
+            <TranscriptView
+              key={session.sessionId}
+              sessionId={session.sessionId}
+              query={query}
+              mode={mode}
+              order={order}
+            />
           ) : (
             <Typography color="textSecondary" variant="body2">
               No transcript was stored for this session.

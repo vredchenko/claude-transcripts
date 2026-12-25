@@ -17,5 +17,7 @@ export const AssistantTurns: Story = { args: { turns: ASSISTANT_TURNS, role: "as
 export const SearchHighlight: Story = { args: { query: "ingest" } };
 /** More turns exist than came back. */
 export const Truncated: Story = { args: { hasMore: true } };
+/** Latest first, on a session with more turns than one answer holds. */
+export const NewestFirst: Story = { args: { order: "newest", start: 500 } };
 /** Logged without full-content chunks: nothing to split. */
 export const Empty: Story = { args: { turns: [] } };

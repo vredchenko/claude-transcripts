@@ -20,9 +20,11 @@ import {
   formatTally,
   type HiddenNode,
   hiddenCount,
+  inOrder,
   rowIndices,
   summarizeHidden,
   type TimelineNode,
+  type TranscriptOrder,
   type TurnNode,
 } from "../../transcript-timeline";
 import { TermHighlight } from "../HighlightedText";
@@ -47,6 +49,9 @@ const SPINE_SX = {
     bottom: 0,
     width: "2px",
     bgcolor: "divider",
+    // Left in, the browser takes the spine for what is being read, and since its top
+    // never moves, lets turns added above push the text down (scroll anchoring).
+    overflowAnchor: "none",
   },
 } as const;
 
@@ -144,29 +149,43 @@ function TurnText({ text, query }: { text: string; query?: string }) {
   );
 }
 
-/** "12m later" between turns, so a pause in the conversation is visible as one. */
-function Elapsed({ ms }: { ms: number }) {
+/**
+ * "12m later" between turns, so a pause in the conversation is visible as one. Read
+ * newest first, the line sits under the turn and leads to an older one: "12m earlier".
+ */
+function Elapsed({ ms, order }: { ms: number; order: TranscriptOrder }) {
   return (
     <Typography
       variant="caption"
       color="textSecondary"
-      sx={{ display: "block", fontStyle: "italic", mb: 0.5 }}
+      sx={{ display: "block", fontStyle: "italic", [order === "newest" ? "mt" : "mb"]: 0.5 }}
     >
-      {formatDuration(ms)} later
+      {formatDuration(ms)} {order === "newest" ? "earlier" : "later"}
     </Typography>
   );
 }
 
-function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; isMatch: boolean }) {
+function TurnCard({
+  node,
+  query,
+  isMatch,
+  order,
+}: {
+  node: TurnNode;
+  query?: string;
+  isMatch: boolean;
+  order: TranscriptOrder;
+}) {
   const theme = useTheme();
   const ref = useScrollToMatch(isMatch);
   const isUser = node.speaker === "user";
+  const elapsed = node.sincePrevMs !== undefined && node.sincePrevMs >= GAP_FLOOR_MS && (
+    <Elapsed ms={node.sincePrevMs} order={order} />
+  );
 
   return (
     <Box ref={ref} data-testid="timeline-turn" data-speaker={node.speaker}>
-      {node.sincePrevMs !== undefined && node.sincePrevMs >= GAP_FLOOR_MS && (
-        <Elapsed ms={node.sincePrevMs} />
-      )}
+      {order === "oldest" && elapsed}
       <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
         <Marker variant={node.speaker} />
         <Box
@@ -208,7 +227,7 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
                 index is still there for whoever is cross-referencing the raw view. */}
             <Tooltip title={`Line #${node.index} in the raw view`}>
               <Typography variant="caption" color="textSecondary" sx={{ fontFamily: MONO }}>
-                turn {formatCount(node.number)}
+                {node.number === undefined ? `#${node.index}` : `turn ${formatCount(node.number)}`}
               </Typography>
             </Tooltip>
           </Stack>
@@ -226,6 +245,7 @@ function TurnCard({ node, query, isMatch }: { node: TurnNode; query?: string; is
           )}
         </Box>
       </Stack>
+      {order === "newest" && elapsed}
     </Box>
   );
 }
@@ -239,17 +259,19 @@ function HiddenRun({
   toolNames,
   query,
   matchIndex,
+  order,
 }: {
   node: HiddenNode;
   toolNames: Map<string, string>;
   query?: string;
   /** Entry index of the search match inside this run, or -1. Opens the run. */
   matchIndex: number;
+  order: TranscriptOrder;
 }) {
   const [open, setOpen] = useState(matchIndex >= 0);
   const count = hiddenCount(node);
   const summary = summarizeHidden(node);
-  const rows = useMemo(() => foldRows(node, toolNames), [node, toolNames]);
+  const rows = useMemo(() => inOrder(foldRows(node, toolNames), order), [node, toolNames, order]);
 
   return (
     <Stack direction="row" spacing={1.5} sx={{ alignItems: "flex-start" }}>
@@ -336,6 +358,7 @@ export function TranscriptTimeline({
   toolNames,
   query,
   firstMatch,
+  order = "oldest",
 }: {
   nodes: TimelineNode[];
   /** Tool names by call id, across the whole transcript (see `toolNamesById`). */
@@ -343,16 +366,18 @@ export function TranscriptTimeline({
   query?: string;
   /** Entry index the search sent us to, or -1. */
   firstMatch: number;
+  order?: TranscriptOrder;
 }) {
   return (
     <Stack spacing={1} sx={SPINE_SX} data-testid="transcript-timeline">
-      {nodes.map((node) =>
+      {inOrder(nodes, order).map((node) =>
         node.type === "turn" ? (
           <TurnCard
             key={`t${node.index}`}
             node={node}
             query={query}
             isMatch={node.index === firstMatch}
+            order={order}
           />
         ) : (
           <HiddenRun
@@ -361,6 +386,7 @@ export function TranscriptTimeline({
             toolNames={toolNames}
             query={query}
             matchIndex={node.entries.some((e) => e.index === firstMatch) ? firstMatch : -1}
+            order={order}
           />
         ),
       )}

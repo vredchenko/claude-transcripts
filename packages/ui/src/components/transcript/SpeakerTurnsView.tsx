@@ -2,6 +2,7 @@ import { Box, Button, Chip, Stack, Typography, useTheme } from "@mui/material";
 import { appHref, useUiBridge } from "../../bridge";
 import { formatCount, formatTimestamp, roleLabel } from "../../format";
 import { MONO } from "../../theme";
+import { inOrder, type TranscriptOrder } from "../../transcript-timeline";
 import type { SpeakerTurn, TranscriptRole } from "../../types";
 import { TermHighlight } from "../HighlightedText";
 import { EmptyState } from "../states";
@@ -16,12 +17,18 @@ export function SpeakerTurnsView({
   role,
   query,
   hasMore = false,
+  start = 0,
+  order = "oldest",
 }: {
   turns: SpeakerTurn[];
   role: TranscriptRole;
   query?: string;
   /** More turns exist than were returned: the list is cut short. */
   hasMore?: boolean;
+  /** Position of `turns[0]` among this speaker's turns; above 0, earlier ones are left out. */
+  start?: number;
+  /** Which end is at the top. `turns` is oldest first either way. */
+  order?: TranscriptOrder;
 }) {
   const theme = useTheme();
   const { Link } = useUiBridge();
@@ -52,12 +59,12 @@ export function SpeakerTurnsView({
       <Typography variant="body2" color="textSecondary" sx={{ mb: 1 }}>
         {formatCount(turns.length)} turn{turns.length === 1 ? "" : "s"} by{" "}
         {role === "user" ? "you" : roleLabel(role)}
-        {hasMore ? " (truncated)" : ""}
+        {start > 0 ? " (the latest; earlier ones left out)" : hasMore ? " (truncated)" : ""}
       </Typography>
       <Stack spacing={1}>
-        {turns.map((turn, i) => (
+        {inOrder([...turns.entries()], order).map(([i, turn]) => (
           <Box
-            key={i}
+            key={start + i}
             sx={{
               border: 1,
               borderColor: "divider",
