@@ -6,7 +6,7 @@ import {
   QueryObserver,
 } from "@tanstack/react-query";
 import { getSessionTranscript, type TranscriptResponse } from "./api/generated";
-import { transcriptKey } from "./hooks/useInfiniteTranscript";
+import { moveTranscriptWindow, nextOffset, transcriptKey } from "./hooks/useInfiniteTranscript";
 import {
   type Changed,
   createRefresher,
@@ -124,10 +124,7 @@ describe("a running transcript", () => {
       queryKey: key,
       queryFn: ({ pageParam }) => getSessionTranscript("a", { offset: pageParam, limit: PAGE }),
       initialPageParam: 0,
-      getNextPageParam: (last: TranscriptResponse, all: TranscriptResponse[]) => {
-        const count = all.reduce((n, p) => n + p.entries.length, 0);
-        return count < last.totalCount ? count : undefined;
-      },
+      getNextPageParam: nextOffset,
       staleTime: Number.POSITIVE_INFINITY,
     }).subscribe(() => {});
     const held = () => client.getQueryData<InfiniteData<TranscriptResponse, number>>(key)!;
@@ -161,6 +158,65 @@ describe("a running transcript", () => {
     await refreshChanged(client, ["a"]);
     expect(offsets).toEqual([3, 5]);
     expect(texts()).toEqual(["0", "1", "2", "3", "4", "5", "6", "7"]);
+  });
+
+  test("a transcript moved to its end holds the last pages, and still follows growth", async () => {
+    const { client, state, offsets, held, texts } = serve(3, 10);
+    // It only knows of 3 entries, all of them loaded, until the refresh.
+    await refreshChanged(client, ["a"]);
+    await moveTranscriptWindow(client, key, "end");
+    expect(held().pageParams).toEqual([6, 9]);
+    expect(texts()).toEqual(["6", "7", "8", "9"]);
+
+    state.total = 11;
+    offsets.length = 0;
+    await refreshChanged(client, ["a"]);
+    expect(offsets).toEqual([9]);
+    expect(texts()).toEqual(["6", "7", "8", "9", "10"]);
+
+    // Another store taking over re-reads the pages held, not the ones from the start.
+    state.source = "s3";
+    offsets.length = 0;
+    await refreshChanged(client, ["a"]);
+    expect(offsets).toEqual([9, 6, 9]);
+
+    await moveTranscriptWindow(client, key, "start");
+    expect(texts()).toEqual(["0", "1", "2"]);
+  });
+
+  test("a new entry isn't lost to an earlier page that was still loading", async () => {
+    const { client, state, held, texts } = serve(3, 10);
+    await refreshChanged(client, ["a"]);
+    await moveTranscriptWindow(client, key, "end");
+    state.total = 11;
+    state.during = () => {
+      state.during = () => {};
+      void observer.fetchPreviousPage();
+    };
+    const observer = new InfiniteQueryObserver(client, {
+      queryKey: key,
+      queryFn: async ({ pageParam }) => {
+        const body = await getSessionTranscript("a", { offset: pageParam, limit: 3 });
+        await Bun.sleep(20);
+        return body;
+      },
+      initialPageParam: 0,
+      getNextPageParam: nextOffset,
+      getPreviousPageParam: (_f: TranscriptResponse, _p: TranscriptResponse[], offset: number) =>
+        offset > 0 ? offset - 3 : undefined,
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    observer.subscribe(() => {});
+    await refreshChanged(client, ["a"]);
+    await Bun.sleep(40);
+    expect(texts().slice(-2)).toEqual(["9", "10"]);
+    expect(held().pages.at(-1)?.totalCount).toBe(11);
+  });
+
+  test("moving to the end of one that fits a page loads it from the start", async () => {
+    const { client, held } = serve(3, 3);
+    await moveTranscriptWindow(client, key, "end");
+    expect(held().pageParams).toEqual([0]);
   });
 });
 

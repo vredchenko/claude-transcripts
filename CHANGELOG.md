@@ -20,6 +20,11 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   Search results don't refresh by themselves; running the same search again fetches them
   anew. The header's refresh button and "loaded … ago" label are gone, having nothing
   left to do.
+- **Read a session from either end.** Arrows in the corner of a session's page jump to its
+  first or latest entry, and an **Earliest first / Latest first** toggle turns the
+  transcript around (`?order=newest` in the URL). Both work on sessions of any length
+  without loading everything in between: the reader starts over from that end. After a jump
+  to the bottom, the page follows a running session until you scroll up.
 
 ## [0.17.0] — 2026-12-25
 

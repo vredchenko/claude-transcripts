@@ -35,7 +35,7 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
 | `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Recent searches and saved filters (localStorage). The omnibox itself, its parser and `>` commands are in the UI library; `components/Omnibox.tsx` feeds it. |
-| `hooks/` | Infinite paging for the list and transcript, the scroll sentinel, and `useLiveUpdates`, mounted once in the shell. |
+| `hooks/` | Infinite paging for the list and transcript (one contiguous run of pages that can start over from either end, `moveTranscriptWindow`), the scroll sentinel, jumping to the page's ends and staying there (`usePageEnds`), holding the reader's place in browsers without scroll anchoring (`useKeepPlace`), and `useLiveUpdates`, mounted once in the shell. |
 
 `dev/` (beside `src/`) finds the webapi to proxy to.
 

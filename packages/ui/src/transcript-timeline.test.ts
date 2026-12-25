@@ -106,6 +106,12 @@ describe("buildTimeline", () => {
     ]);
   });
 
+  it("keeps transcript positions, and leaves turns unnumbered, when it starts partway", () => {
+    const nodes = buildTimeline(entries, { start: 500 });
+    expect(nodes.map((n) => n.index)).toEqual([500, 501, 502, 506]);
+    expect(turns(nodes).map((t) => t.number)).toEqual([undefined, undefined, undefined]);
+  });
+
   it("collapses each run of non-dialogue into one node", () => {
     const runs = hidden(buildTimeline(entries));
     expect(runs).toHaveLength(1);

@@ -27,6 +27,7 @@ export { SessionsCalendar } from "./components/sessions/SessionsCalendar";
 export { SessionsList, SessionsListHeader } from "./components/sessions/SessionsList";
 export * from "./components/states";
 export { TokenUsageChips } from "./components/TokenUsageChips";
+export { JumpControls, type JumpControlsProps } from "./components/transcript/JumpControls";
 export { SpeakerTurnsView } from "./components/transcript/SpeakerTurnsView";
 export { ToolCallRow } from "./components/transcript/ToolCallRow";
 export * from "./components/transcript/TranscriptEntryRow";

@@ -157,6 +157,18 @@ export class SessionDetailPage {
     await this.speakerFilter.getByRole("button", { name: label }).click();
   }
 
+  async selectOrder(label: "Earliest first" | "Latest first"): Promise<void> {
+    await this.page
+      .getByRole("group", { name: "entry order" })
+      .getByRole("button", { name: label })
+      .click();
+  }
+
+  /** The corner arrow to one end of the transcript. */
+  jumpTo(end: "latest" | "earliest"): Locator {
+    return this.page.getByRole("button", { name: `Jump to the ${end} entry` });
+  }
+
   /**
    * The button that appears once the reader has auto-loaded as far as it will go on
    * its own. There is no "load more" any more — scrolling and background prefetch

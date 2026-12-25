@@ -35,15 +35,17 @@ export interface Tally {
 /** One dialogue turn: something a person or Claude actually said. */
 export interface TurnNode {
   type: "turn";
-  /** Position in the entries array — the `#n` the raw view labels the row with. */
+  /** Position in the transcript — the `#n` the raw view labels the row with. */
   index: number;
   /**
    * 1-based position among the dialogue turns: what the card is labelled with, and
    * the same count the "N turns" readout gives. The entry index runs several times
    * faster — most lines aren't turns — so a session of 164 turns had cards numbered
    * #8 and #32 and #1,190, which read as a different, larger count.
+   * Absent when the entries start partway in: the turns before them aren't loaded, so
+   * they can't be counted.
    */
-  number: number;
+  number?: number;
   speaker: Speaker;
   /** Display text: the turn's text with `<system-reminder>` blocks removed. */
   text: string;
@@ -137,6 +139,8 @@ export interface TimelineOptions {
    * and a run made of nothing else disappears. Indices are the originals throughout.
    */
   hideInternal?: boolean;
+  /** Transcript position of the first entry, when the ones before it aren't loaded. */
+  start?: number;
 }
 
 /**
@@ -148,7 +152,7 @@ export interface TimelineOptions {
  */
 export function buildTimeline(
   entries: TranscriptEntry[],
-  { hideInternal = false }: TimelineOptions = {},
+  { hideInternal = false, start = 0 }: TimelineOptions = {},
 ): TimelineNode[] {
   const nodes: TimelineNode[] = [];
   let pending: { index: number; entry: TranscriptEntry }[] = [];
@@ -169,7 +173,8 @@ export function buildTimeline(
     });
   };
 
-  entries.forEach((entry, index) => {
+  entries.forEach((entry, i) => {
+    const index = start + i;
     if (!isDialogue(entry)) {
       if (!(hideInternal && isInternal(entry))) pending.push({ index, entry });
       return;
@@ -178,12 +183,12 @@ export function buildTimeline(
     const turn: TurnNode = {
       type: "turn",
       index,
-      number: ++turnCount,
       speaker: entry.role === "user" ? "user" : "assistant",
       text: stripSystemReminders(entry.text ?? ""),
       tools: tally((entry.toolUses ?? []).map((t) => t.name)),
       sidechain: entry.isSidechain === true,
     };
+    if (start === 0) turn.number = ++turnCount;
     if (entry.timestamp) turn.timestamp = entry.timestamp;
     const since = elapsed(prevTurnAt, entry.timestamp);
     if (since !== undefined) turn.sincePrevMs = since;
@@ -193,6 +198,14 @@ export function buildTimeline(
 
   flush();
   return nodes;
+}
+
+/** Which end of the transcript is drawn at the top. */
+export type TranscriptOrder = "oldest" | "newest";
+
+/** The items in the order they are drawn, from transcript order. */
+export function inOrder<T>(items: T[], order: TranscriptOrder): T[] {
+  return order === "newest" ? items.toReversed() : items;
 }
 
 /** `Read ×3` / `Bash`. A count of one is noise. */

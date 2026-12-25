@@ -2,7 +2,14 @@ import { matchesQuery } from "@claude-transcripts/shared";
 import { Box, Button, FormControlLabel, Stack, Switch, Typography } from "@mui/material";
 import { type Ref, useMemo, useState } from "react";
 import { formatCount } from "../../format";
-import { buildTimeline, countTurns, isInternal, toolNamesById } from "../../transcript-timeline";
+import {
+  buildTimeline,
+  countTurns,
+  inOrder,
+  isInternal,
+  type TranscriptOrder,
+  toolNamesById,
+} from "../../transcript-timeline";
 import type { TranscriptEntry, TranscriptSource } from "../../types";
 import { EmptyState } from "../states";
 import { TranscriptEntryRow } from "./TranscriptEntryRow";
@@ -20,7 +27,7 @@ export type TranscriptMode = "timeline" | "raw";
 
 /** Where paging stands. The app does the paging; the reader only reports on it. */
 export interface TranscriptPaging {
-  /** The transcript has entries not loaded yet. */
+  /** The transcript has entries not loaded yet, before or after the loaded ones. */
   hasNextPage: boolean;
   /** A page is on its way. */
   isFetchingNextPage: boolean;
@@ -47,9 +54,12 @@ function entryMatches(entry: TranscriptEntry, query: string | undefined): boolea
 export function TranscriptReader({
   entries,
   totalCount,
+  start = 0,
   source,
   mode,
+  order = "oldest",
   query,
+  seekMatch = true,
   paging,
   onLoadRest,
   sentinelRef,
@@ -57,9 +67,15 @@ export function TranscriptReader({
   entries: TranscriptEntry[];
   /** Entries in the whole transcript, loaded or not. */
   totalCount: number;
+  /** Transcript position of `entries[0]`; above 0, the entries before it aren't loaded. */
+  start?: number;
   source?: TranscriptSource;
   mode: TranscriptMode;
+  /** Which end of the transcript is at the top. `entries` is oldest first either way. */
+  order?: TranscriptOrder;
   query?: string;
+  /** Go to the first match. False once the reader has gone elsewhere by themselves. */
+  seekMatch?: boolean;
   paging: TranscriptPaging;
   /** "Load the remaining N entries": lift the auto-load ceiling. */
   onLoadRest?: () => void;
@@ -70,15 +86,16 @@ export function TranscriptReader({
   /** Show Claude Code's bookkeeping lines in the timeline's folds. The raw view always does. */
   const [showInternal, setShowInternal] = useState(false);
 
-  /** Index of the first entry containing the query, or -1. */
+  /** Transcript position of the first entry containing the query, or -1. */
   const firstMatch = useMemo(() => {
-    if (!query) return -1;
-    return entries.findIndex((entry) => entryMatches(entry, query));
-  }, [entries, query]);
+    if (!query || !seekMatch) return -1;
+    const i = entries.findIndex((entry) => entryMatches(entry, query));
+    return i === -1 ? -1 : start + i;
+  }, [entries, query, seekMatch, start]);
 
   const nodes = useMemo(
-    () => buildTimeline(entries, { hideInternal: !showInternal }),
-    [entries, showInternal],
+    () => buildTimeline(entries, { hideInternal: !showInternal, start }),
+    [entries, showInternal, start],
   );
   const internalCount = useMemo(() => entries.filter(isInternal).length, [entries]);
   const toolNames = useMemo(() => toolNamesById(entries), [entries]);
@@ -107,6 +124,15 @@ export function TranscriptReader({
   const remaining = Math.max(totalCount - entries.length, 0);
   /** Stopped short of the end because the ceiling was reached, not because we're done. */
   const capped = hasNextPage && !mayAutoLoad && !isFetchingNextPage;
+  /** The entries not loaded belong above the ones on screen, rather than below. */
+  const restAbove = start > 0 === (order === "oldest") && hasNextPage;
+  const loadRest = capped && (
+    <Box sx={{ textAlign: "center", ...(restAbove ? { mb: 2 } : { mt: 2 }) }}>
+      <Button variant="outlined" onClick={onLoadRest}>
+        Load the remaining {formatCount(remaining)} entr{remaining === 1 ? "y" : "ies"}
+      </Button>
+    </Box>
+  );
 
   return (
     <Box>
@@ -129,7 +155,8 @@ export function TranscriptReader({
           {/* Which store answered: `chunks` means this is readable mid-session and will
                 keep growing; `s3` means the session's finalised transcript. */}
           {source === "chunks" ? " · live from chunks" : " · from stored transcript"}
-          {query && firstMatch === -1 && searchStatus}
+          {start > 0 && ` · from entry #${formatCount(start)}`}
+          {query && seekMatch && firstMatch === -1 && searchStatus}
         </Typography>
         {mode === "timeline" && internalCount > 0 && (
           <FormControlLabel
@@ -157,25 +184,31 @@ export function TranscriptReader({
         </EmptyState>
       )}
 
+      {restAbove && loadRest}
+
       {mode === "timeline" ? (
         <TranscriptTimeline
           nodes={nodes}
           toolNames={toolNames}
           query={query}
           firstMatch={firstMatch}
+          order={order}
         />
       ) : (
         <Stack spacing={0.5} data-testid="transcript-raw">
-          {entries.map((entry, i) => (
-            // Transcript order is append-only + stable, so the index is a valid key.
-            <TranscriptEntryRow
-              key={i}
-              entry={entry}
-              index={i}
-              query={query}
-              isFirstMatch={i === firstMatch}
-            />
-          ))}
+          {inOrder(
+            entries.map((entry, i) => (
+              // A transcript is append-only, so an entry's position in it is a valid key.
+              <TranscriptEntryRow
+                key={start + i}
+                entry={entry}
+                index={start + i}
+                query={query}
+                isFirstMatch={start + i === firstMatch}
+              />
+            )),
+            order,
+          )}
         </Stack>
       )}
 
@@ -183,7 +216,8 @@ export function TranscriptReader({
           reaches it a little before the actual end of the entries. */}
       <div ref={sentinelRef} style={{ height: 1 }} />
 
-      {isFetchingNextPage && (
+      {/* Only below: coming and going above, it would nudge what is being read. */}
+      {isFetchingNextPage && !restAbove && (
         <Typography
           variant="caption"
           color="textSecondary"
@@ -193,13 +227,7 @@ export function TranscriptReader({
         </Typography>
       )}
 
-      {capped && (
-        <Box sx={{ textAlign: "center", mt: 2 }}>
-          <Button variant="outlined" onClick={onLoadRest}>
-            Load the remaining {formatCount(remaining)} entr{remaining === 1 ? "y" : "ies"}
-          </Button>
-        </Box>
-      )}
+      {!restAbove && loadRest}
     </Box>
   );
 }

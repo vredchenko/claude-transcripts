@@ -91,6 +91,16 @@ the full transcript in one of two readers:
   `<system-reminder>` blocks are hidden from turn text.
 - **Raw**: every stored entry on one line, expanding to its text or JSON.
 
+**Earliest first / Latest first** sets which way it reads, in every view. Latest first
+turns the entries inside an opened fold around too, and is kept in the URL
+(`?order=newest`), so it can be bookmarked. A session opens earliest first, at the top.
+
+The **↑ / ↓** arrows in the corner jump to either end. In a long session the end you jump
+to is loaded first and the rest follows from there; until all of it is loaded, turns show
+their entry number (`#5991`) instead of a turn number. After jumping to the bottom of a
+running session the page stays with it as turns arrive, until you scroll up, click or
+type.
+
 Entries load in blocks of `userSettings.transcriptPageSize` as you scroll and in the
 background while the tab is visible. After `userSettings.transcriptAutoLoadMax`
 entries a button offers to load the rest. Arriving from a search result opens the

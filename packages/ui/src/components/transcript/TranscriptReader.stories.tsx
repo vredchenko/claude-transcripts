@@ -29,6 +29,9 @@ type Story = StoryObj<typeof meta>;
 export const Timeline: Story = {};
 /** Every stored line in order, the way the recording has it. */
 export const Raw: Story = { args: { mode: "raw" } };
+/** Latest first: turns, folds and the gaps between them all run backwards. */
+export const NewestFirst: Story = { args: { order: "newest" } };
+export const RawNewestFirst: Story = { args: { mode: "raw", order: "newest" } };
 /** Tools that worked, failed and ran long, folded under the prompt; the fold says "1 error". */
 export const ToolCalls: Story = { args: { entries: TOOL_RUN, totalCount: TOOL_RUN.length } };
 /** A subagent's turns carry a "subagent" chip. */
@@ -56,6 +59,14 @@ export const LoadTheRestCeiling: Story = {
   args: {
     totalCount: 12_345,
     source: "chunks",
+    paging: { hasNextPage: true, isFetchingNextPage: false, mayAutoLoad: false },
+  },
+};
+/** Jumped to the end of a long session: positions stay the transcript's, and the rest is above. */
+export const LoadedFromTheEnd: Story = {
+  args: {
+    start: 12_000,
+    totalCount: 12_000 + CONVERSATION.length,
     paging: { hasNextPage: true, isFetchingNextPage: false, mayAutoLoad: false },
   },
 };
