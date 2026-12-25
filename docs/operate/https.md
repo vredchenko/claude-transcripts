@@ -53,6 +53,9 @@ writing to this instance needs the same credentials: `webapi.auth` (`user:passwo
 in its runtime config ([hook-setup.md](../start/hook-setup.md)), or `auth` on a mirror
 ([mirrors.md](mirrors.md)).
 
+To show an instance to the public instead, with no login, use a read-only allowlist and
+made-up sessions only: [a public demo](../../deploy/vm/demo/README.md).
+
 **LAN only** — no public DNS, so Caddy signs the certificate with its own local CA:
 
 ```caddyfile

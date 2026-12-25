@@ -106,6 +106,13 @@ Pass it as user-data to any provider that runs cloud-init on an Ubuntu LTS image
 about 14 KB, under the common 16 KB limit. The instance's services stay on its loopback,
 so reach the web UI with `ssh -L 7650:127.0.0.1:7650 ubuntu@<host>`.
 
+On an arm64 machine, `--mode omnibus` builds the image instead of pulling it, because
+releases publish it for amd64 only. Allow 8 GB of memory and 10 minutes or more. The
+`compose` mode needs amd64.
+
+To put an instance on the internet for anyone to look at, follow
+[A public demo](demo/README.md).
+
 On an Ubuntu machine you already have, run the setup script directly:
 
 ```bash

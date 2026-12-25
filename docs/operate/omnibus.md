@@ -20,7 +20,7 @@ docker run -d --name claude-transcripts \
 ```
 
 Releases publish it to GHCR as `vX.Y.Z`, `latest` and `<short-sha>`, linux/amd64 only.
-To build it from a checkout instead:
+On an arm64 machine, build it from a checkout instead (CI builds and boots it on both):
 
 ```bash
 bun run omnibus:build     # → claude-transcripts-omnibus:local

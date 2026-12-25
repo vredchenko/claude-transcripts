@@ -8,14 +8,6 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
-## [0.17.0] — 2026-12-25
-
-A catch-up briefing when you come back to a project, the git state each session starts
-in, and refreshed images. There is no migration to run. The catch-up and the git record
-need the CLI and the webapi from this release: update the CLI on each machine you record
-from. The backing images keep their tags, so pull them again to pick up the security
-fixes below.
-
 ### Added
 
 - **A demo VM, defined in code** (`deploy/vm/`). `vm.sh up --ssh-key <key.pub>` boots a
@@ -27,6 +19,22 @@ fixes below.
   omnibus container (`--mode omnibus`), then runs `doctor`. `ssh`, `tunnel` (the web UI on
   the host), `logs`, `console`, `status`, `down` and `destroy` cover the rest. `render`
   prints the user-data for a cloud VM, and `setup.sh` also runs on any Ubuntu LTS machine.
+- **A public, read-only demo, and the omnibus on Arm** (`deploy/vm/demo/`). A guide for a
+  small cloud VM, six made-up sessions to load with `backfill`, and a Caddyfile that puts
+  HTTPS in front and lets through only the reads the web UI makes. `setup.sh --mode
+  omnibus` now works on arm64 machines: releases publish the image for amd64 only, so it
+  builds the release there instead, and CI builds and boots the image on Arm.
+
+## [0.17.0] — 2026-12-25
+
+A catch-up briefing when you come back to a project, the git state each session starts
+in, and refreshed images. There is no migration to run. The catch-up and the git record
+need the CLI and the webapi from this release: update the CLI on each machine you record
+from. The backing images keep their tags, so pull them again to pick up the security
+fixes below.
+
+### Added
+
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
   print the rc line for your login shell (`$SHELL`) when it doesn't load
   `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it

@@ -208,6 +208,19 @@ wait_healthy() {
   done
 }
 
+# Releases publish the omnibus for amd64 only, and docker pulls it on an Arm machine all
+# the same (with a warning), to fail at run time. Build that release here instead, from
+# the repository at its tag: the Dockerfile supports both architectures.
+build_if_foreign_arch() {
+  local image="$1" want have
+  want="$(docker version -f '{{.Server.Arch}}')"
+  have="$(docker image inspect -f '{{.Architecture}}' "$image")"
+  [ "$want" != "$have" ] || return 0
+  note "the image is $have and this machine is $want; building $CT_VERSION here (10 minutes or more)"
+  OMNIBUS_TAG="$image" OMNIBUS_GIT_REF="$CT_VERSION" docker buildx bake \
+    "https://github.com/$REPO.git#$CT_VERSION" -f deploy/omnibus/docker-bake.hcl --load omnibus
+}
+
 case "$MODE" in
   none)
     step "claude transcripts: skipped (--mode none)"
@@ -236,6 +249,7 @@ case "$MODE" in
     image="$OMNIBUS_IMAGE:$CT_VERSION"
     note "pulling $image"
     docker pull -q "$image"
+    build_if_foreign_arch "$image"
     # Recreating on the same volume is the omnibus's upgrade path; provisioning re-runs
     # and changes nothing that exists.
     if omnibus_present; then docker rm -f "$OMNIBUS_NAME" >/dev/null; fi
