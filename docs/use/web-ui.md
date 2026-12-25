@@ -9,9 +9,8 @@ a desktop or a phone, see [HTTPS and installing the web UI](../operate/https.md)
 
 Open pages follow the recording: the session list, the calendar and an open session
 update by themselves, usually within a few seconds of something being recorded. Search
-results don't; search again for newer matches. A tab in the background stops updating
-and catches up when you return to it. The header shows how old the data on screen is,
-and ⟳ refetches it.
+results don't; run the search again (**Shift+Enter** in the omnibox) for newer matches. A
+tab in the background stops updating and catches up when you return to it.
 
 ## Sessions
 

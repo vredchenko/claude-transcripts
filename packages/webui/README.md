@@ -33,7 +33,7 @@ bun run build         # → packages/webui/dist/, served via CT_STATIC_DIR
 | `api/blueprint.ts` | Hand-written `useAppBlueprint` for `/api/blueprint`, which is not in the OpenAPI spec. |
 | `live-updates.ts` | Live refresh: holds `GET /api/changes` open while the tab is visible and refetches the queries a change affects, at most every 2 s. An open transcript re-reads only its last page (`refreshTranscriptTail`). |
 | `routes/` | `root`, `sessions-list` (`/`), `session-detail` (`/sessions/$id`), `search-results` (`/search`). |
-| `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint, the query cache and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
+| `components/` | Components tied to the app's data and routes; `AppHeader.tsx` fills the library's header and menus from the blueprint and the omnibox. The theme and drawing-only components, the sessions list, calendar, transcript readers and header among them, are in [`packages/ui`](../ui/README.md). |
 | `omnibox/` | Recent searches and saved filters (localStorage). The omnibox itself, its parser and `>` commands are in the UI library; `components/Omnibox.tsx` feeds it. |
 | `hooks/` | Infinite paging for the list and transcript, the scroll sentinel, and `useLiveUpdates`, mounted once in the shell. |
 

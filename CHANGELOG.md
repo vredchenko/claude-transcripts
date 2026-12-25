@@ -17,7 +17,9 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   were just written to, fed by the change follower the webapi already runs. Behind a
   reverse proxy, Traefik (k3s' default) and Caddy need no changes, unless you have turned
   response buffering on ([details](docs/operate/https.md#live-refresh-behind-a-proxy)).
-  Search results don't refresh by themselves.
+  Search results don't refresh by themselves; running the same search again fetches them
+  anew. The header's refresh button and "loaded … ago" label are gone, having nothing
+  left to do.
 - **Shell completion is easier to find and set up.** `install`, `setup` and `doctor` now
   print the rc line for your login shell (`$SHELL`) when it doesn't load
   `claude-transcripts completions` yet. They still never edit an rc file. In `doctor` it

@@ -75,7 +75,7 @@ way: forward everything to `127.0.0.1:7650`, unchanged paths.
 The web UI refreshes from `/api/changes`, a response that stays open and sends a line
 whenever something is recorded ([webapi.md](../reference/webapi.md#live-changes)). A
 proxy that collects a whole response before passing it on would wait for an end that
-never comes. The web UI still works then, but only updates when you press ⟳ or reload.
+never comes. The web UI still works then, but only updates when you reload the page.
 
 | Proxy | What to do |
 |---|---|
