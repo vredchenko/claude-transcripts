@@ -123,6 +123,7 @@ export function ToolCallRow({
         <Collapse in={open} unmountOnExit>
           <Box
             component="pre"
+            data-match-text
             sx={{
               fontFamily: MONO,
               fontSize: 12,

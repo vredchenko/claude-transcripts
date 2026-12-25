@@ -191,7 +191,14 @@ export interface TurnHit {
   snippet: string;
   timestamp?: string;
   cwd?: string;
+  /** Position in the session's transcript, 0-based: the offset GET /api/sessions/{id}/transcript serves this turn at. Absent when it couldn't be worked out. */
+  entryIndex?: number;
 }
+
+export type SearchSession = SessionSummary & {
+  /** The first prompt a person typed in the session, on one line, cut to 240 characters. Absent when none is recorded. */
+  firstPrompt?: string;
+};
 
 export interface SearchTotals {
   sessions: number;
@@ -208,6 +215,7 @@ export interface SearchFacets {
 export interface SearchResponse {
   hits: SearchHit[];
   turns: TurnHit[];
+  sessions: SearchSession[];
   query: string;
   enabled: boolean;
   totals: SearchTotals;
@@ -638,12 +646,14 @@ export type SearchParams = {
   offset?: number | null;
   /** Exact project directory. Applies to sessions and turns. */
   cwd?: string;
-  /** Exact model id, any the session used (sessions only). */
+  /** Exact model id, any the session used. */
   model?: string;
-  /** Exact hostname (sessions only). */
+  /** Exact hostname. */
   hostname?: string;
-  /** Exact provenance (sessions only). */
+  /** Exact provenance (`source`). */
   source?: string;
+  /** Search inside one session, by its full id: returns only its turns, with no session hits or facets. */
+  session?: string;
 };
 
 export type MigrateUpBody = {

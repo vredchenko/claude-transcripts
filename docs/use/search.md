@@ -19,9 +19,14 @@ Other transcript lines (attachments, system entries) are not indexed.
 ## Where to search
 
 **Web UI.** Type in the omnibox and press Enter, or Shift+Enter to search whatever you
-typed. The results page is paged and can be narrowed by project, model, host and
-provenance; all of that state is in the URL. Opening a turn hit lands on the matching
-entry in the transcript with the terms highlighted.
+typed. On a session's page, Enter finds the words in that session and Shift+Enter
+searches all of them ([the omnibox](web-ui.md#the-omnibox)). The results page shows one card per session, conversation matches first. Each
+card says when the session ran, the prompt it was opened with, its duration, size, model
+and host, then lists the matching turns. Clicking a turn opens the session at that entry,
+with the terms highlighted; clicking the prompt opens it at the best match. A session
+that matched only on its metadata opens at the top. Results are paged and can be narrowed
+by project, model, host and provenance; all of that state is in the URL, and so is the
+place in a transcript (`?q=…&entry=…`), so either can be bookmarked or shared.
 
 **Terminal.**
 
@@ -33,13 +38,16 @@ claude-transcripts search deploy --json                 # the API response, for 
 ```
 
 **API.** `GET /api/search?q=…` with the same filters (`cwd`, `model`, `hostname`,
-`source`, plus `limit` and `offset`).
+`source`, plus `limit` and `offset`). Each turn carries `entryIndex`, the `offset` at
+which `GET /api/sessions/{id}/transcript` returns it, and `sessions` describes every
+session the page refers to, with its `firstPrompt`. `session=<full id>`
+searches inside one session and returns only its turns.
 
 ## Filters
 
-Filters are exact matches. `cwd` narrows both lists to one project directory. `model`,
-`hostname` and `source` narrow the session list only: turns carry their project and
-nothing else.
+Filters are exact matches, and each narrows both lists: `cwd` to one project directory,
+`model` to sessions that used it at any point, `hostname` to one machine and `source` to
+one provenance.
 
 ## How fresh it is
 

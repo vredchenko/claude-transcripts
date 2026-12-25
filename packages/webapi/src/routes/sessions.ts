@@ -44,7 +44,7 @@ const TokenUsageSchema = z
 
 const SessionStatusSchema = z.enum(["ended", "running", "incomplete"]).openapi("SessionStatus");
 
-const SessionSummarySchema = z
+export const SessionSummarySchema = z
   .object({
     sessionId: z.string(),
     timestamp: z.string(),
@@ -424,6 +424,24 @@ function sameDir(a: string, b: string): boolean {
   return stripTrailingSlashes(a) === stripTrailingSlashes(b);
 }
 
+/** The attributes both the session list and search filter on. */
+export interface SessionAttributes {
+  cwd?: string;
+  model?: string;
+  hostname?: string;
+  source?: string;
+}
+
+/** Does a session have every one of these attributes? An absent one matches anything. */
+export function matchesAttributes(s: SessionSummary, want: SessionAttributes): boolean {
+  return (
+    (!want.cwd || sameDir(s.cwd, want.cwd)) &&
+    (!want.hostname || s.hostname === want.hostname) &&
+    (!want.model || usedModel(s, want.model)) &&
+    (!want.source || s.source === want.source)
+  );
+}
+
 /** Did the session work anywhere in `root`'s tree — its first cwd, or any it moved to? */
 function workedUnder(session: SessionSummary, root: string): boolean {
   return [session.cwd, ...(session.cwds ?? [])].some((d) => isUnderDir(d, root));
@@ -678,7 +696,7 @@ export function spanOffsets(spans: [number, number][], startMs: number): [number
  * memo needs: append-only docs mean an ended session's answer never changes, and a
  * running one recomputes as its activity moves.
  */
-async function withActiveDurations(
+export async function withActiveDurations(
   sessions: SessionSummary[],
   ctx: AppContext,
   db: any,
@@ -702,6 +720,38 @@ async function withActiveDurations(
   });
 }
 
+/**
+ * Every session as the list shows it, unsorted, or only those in `ids`.
+ *
+ * Grouped, the aggregate view costs ~20 ms per session *every time* — its JavaScript
+ * reduce can't be served from CouchDB's stored btree reductions, so the whole corpus
+ * goes back through the query server on each request (8 s at 463 sessions, #107). The
+ * index answers the same question from memory, patched per session off the change feed.
+ * It is a cache, so when it is cold or its last load failed we ask CouchDB directly and
+ * simply pay the old price.
+ */
+export async function readSessions(ctx: AppContext, ids?: string[]): Promise<SessionSummary[]> {
+  const db = ctx.couch.db("sessions");
+  let rows: { key: unknown; value: unknown }[];
+  if (ctx.sessionIndex.ready) {
+    rows = ids
+      ? ids.map((id) => ({ key: id, value: ctx.sessionIndex.get(id) }))
+      : ctx.sessionIndex.rows();
+  } else {
+    const keys = ids ? { keys: ids } : {};
+    const res = await db.view("session_index", "aggregate", { group: true, reduce: true, ...keys });
+    rows = res.rows as { key: unknown; value: unknown }[];
+  }
+  const now = Date.now();
+  const windowMs = liveWindowMs(ctx.config);
+  const out: SessionSummary[] = [];
+  for (const { key, value } of rows) {
+    const agg = value as SessionAggregate | undefined;
+    if (isRealSession(agg)) out.push(aggregateToSummary(String(key), agg, now, windowMs));
+  }
+  return out;
+}
+
 export function sessionRoutes(ctx: AppContext) {
   // Loosely typed so CouchDB's `any` docs don't fight the OpenAPI return types.
   const app = new OpenAPIHono({ defaultHook: validationHook });
@@ -716,31 +766,12 @@ export function sessionRoutes(ctx: AppContext) {
     const { limit, skip, from, to, cwd, under, hostname, model, source, status } =
       c.req.valid("query");
     const db = ctx.couch.db("sessions");
-    // One aggregate row per session (ended + running + incomplete), grouped by
-    // session_id, then sorted + paginated in memory.
-    //
-    // Grouped, that view costs ~20 ms per session *every time* — its JavaScript
-    // reduce can't be served from CouchDB's stored btree reductions, so the whole
-    // corpus goes back through the query server on each request (8 s at 463
-    // sessions, #107). The index answers the same question from memory, patched
-    // per session off the change feed. It is a cache, so when it is cold or its
-    // last load failed we ask CouchDB directly and simply pay the old price.
-    const rows = ctx.sessionIndex.ready
-      ? ctx.sessionIndex.rows()
-      : (await db.view("session_index", "aggregate", { group: true, reduce: true })).rows;
-    const now = Date.now();
-    const windowMs = liveWindowMs(ctx.config);
-    const all: SessionSummary[] = rows
-      .filter((r: any) => isRealSession(r.value))
-      .map((r: any) => aggregateToSummary(String(r.key), r.value, now, windowMs));
+    const all = await readSessions(ctx);
     const windowed = all.filter(
       (s) =>
         overlapsRange(s, from, to) &&
-        (!cwd || sameDir(s.cwd, cwd)) &&
+        matchesAttributes(s, { cwd, model, hostname, source }) &&
         (!under || workedUnder(s, under)) &&
-        (!hostname || s.hostname === hostname) &&
-        (!model || usedModel(s, model)) &&
-        (!source || s.source === source) &&
         (!status || s.status === status),
     );
     windowed.sort((a, b) => orderKey(b).localeCompare(orderKey(a)));

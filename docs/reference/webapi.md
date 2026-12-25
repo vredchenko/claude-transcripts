@@ -108,7 +108,10 @@ session), and turns split in two — `liveTurns` for running sessions and `turns
 archive, for ended ones ([ADR 0032](../design/decisions/0032-live-and-archive-turn-indexes.md)).
 A turn doc is one user, assistant or tool-result turn; other transcript lines aren't
 indexed. `GET /api/search` queries both turn indexes as one federated search
-(Meilisearch 1.10+). All three are derived from CouchDB and kept current two ways:
+(Meilisearch 1.10+). A turn doc holds no model, host or source, so those filters reach
+the turn indexes as a list of matching session ids. The response's `entryIndex`,
+`sessions` and `firstPrompt` are read from CouchDB and the session index per request, so
+they need no reindex. All three indexes are derived from CouchDB and kept current two ways:
 
 - the `_changes` follower indexes every write, whether it came through the ingest
   routes or from the hook. It buffers changes and flushes every

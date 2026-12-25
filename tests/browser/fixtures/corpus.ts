@@ -312,6 +312,7 @@ export interface SearchTurnHit {
   snippet: string;
   timestamp?: string;
   cwd?: string;
+  entryIndex?: number;
 }
 
 /** `q=retry` — a content query: it hits turn text and nothing in session metadata. */
@@ -351,6 +352,7 @@ export const SEARCH_TURN_HITS: SearchTurnHit[] = [
     snippet: "Can you add a retry policy to the beacon publisher? It drops messages under load.",
     timestamp: iso(-4 * DAY - 2 * HOUR),
     cwd: MULTI_DAY_SESSION.cwd,
+    entryIndex: 3,
   },
   {
     sessionId: MULTI_DAY_SESSION.sessionId,
@@ -359,6 +361,7 @@ export const SEARCH_TURN_HITS: SearchTurnHit[] = [
       "Backoff caps at 30s. A retry policy this aggressive would otherwise amplify an outage.",
     timestamp: iso(-3 * DAY),
     cwd: MULTI_DAY_SESSION.cwd,
+    entryIndex: 8,
   },
   {
     sessionId: SESSIONS[4]!.sessionId,
@@ -368,6 +371,12 @@ export const SEARCH_TURN_HITS: SearchTurnHit[] = [
     cwd: SESSIONS[4]!.cwd,
   },
 ];
+
+/** What each session was opened with, as `/api/search` reports it. */
+export const FIRST_PROMPTS: Record<string, string> = {
+  [MULTI_DAY_SESSION.sessionId]:
+    "Can you add a retry policy to the beacon publisher? It drops messages under load.",
+};
 
 export const SEARCH_FACETS = {
   cwd: ["/srv/projects/atlas", "/srv/projects/beacon-service", "/srv/projects/tiny-tool"],

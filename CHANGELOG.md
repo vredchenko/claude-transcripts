@@ -8,6 +8,33 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **Search inside the session you are reading.** On a session's page the header box now
+  offers both places to look: Enter goes to the best match in this session, Shift+Enter
+  searches all sessions. The dropdown lists this session's matches apart from the others', with a
+  link to all of them on the results page. `GET /api/search` takes `session=<id>` for the
+  same.
+
+### Changed
+
+- **Search results you can tell apart.** The web UI's results page shows one card per
+  session with its date, the prompt it was opened with, duration, size, model and host,
+  and the matching turns under it. Sessions that matched only on their project, model,
+  host or tools come after the ones where the words were said. The omnibox's preview
+  shows project and time too.
+- **Clicking a search result opens the session at that match**, however far in it is.
+  It used to open at the first entry containing any one of the words, and the matches
+  themselves weren't links. The place is in the URL (`?q=…&entry=…`).
+- `GET /api/search` returns `entryIndex` on each turn hit (its offset in the session's
+  transcript) and `sessions`, a row of metadata with the opening prompt for every session
+  on the page. No reindex is needed.
+
+### Fixed
+
+- The model, host and source filters now narrow conversation matches in search, not only
+  the session list.
+
 ## [0.17.0] — 2026-12-25
 
 A catch-up briefing when you come back to a project, the git state each session starts

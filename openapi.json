@@ -431,6 +431,12 @@
               "$ref": "#/components/schemas/TurnHit"
             }
           },
+          "sessions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchSession"
+            }
+          },
           "query": {
             "type": "string"
           },
@@ -444,7 +450,7 @@
             "$ref": "#/components/schemas/SearchFacets"
           }
         },
-        "required": ["hits", "turns", "query", "enabled", "totals", "facets"]
+        "required": ["hits", "turns", "sessions", "query", "enabled", "totals", "facets"]
       },
       "SearchHit": {
         "type": "object",
@@ -517,9 +523,29 @@
           },
           "cwd": {
             "type": "string"
+          },
+          "entryIndex": {
+            "type": "number",
+            "description": "Position in the session's transcript, 0-based: the offset GET /api/sessions/{id}/transcript serves this turn at. Absent when it couldn't be worked out."
           }
         },
         "required": ["sessionId", "role", "snippet"]
+      },
+      "SearchSession": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SessionSummary"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "firstPrompt": {
+                "type": "string",
+                "description": "The first prompt a person typed in the session, on one line, cut to 240 characters. Absent when none is recorded."
+              }
+            }
+          }
+        ]
       },
       "SearchTotals": {
         "type": "object",
@@ -2108,31 +2134,41 @@
           {
             "schema": {
               "type": "string",
-              "description": "Exact model id, any the session used (sessions only)."
+              "description": "Exact model id, any the session used."
             },
             "required": false,
-            "description": "Exact model id, any the session used (sessions only).",
+            "description": "Exact model id, any the session used.",
             "name": "model",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
-              "description": "Exact hostname (sessions only)."
+              "description": "Exact hostname."
             },
             "required": false,
-            "description": "Exact hostname (sessions only).",
+            "description": "Exact hostname.",
             "name": "hostname",
             "in": "query"
           },
           {
             "schema": {
               "type": "string",
-              "description": "Exact provenance (sessions only)."
+              "description": "Exact provenance (`source`)."
             },
             "required": false,
-            "description": "Exact provenance (sessions only).",
+            "description": "Exact provenance (`source`).",
             "name": "source",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "Search inside one session, by its full id: returns only its turns, with no session hits or facets."
+            },
+            "required": false,
+            "description": "Search inside one session, by its full id: returns only its turns, with no session hits or facets.",
+            "name": "session",
             "in": "query"
           }
         ],

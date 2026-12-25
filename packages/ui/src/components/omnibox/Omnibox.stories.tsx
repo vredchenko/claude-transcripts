@@ -11,7 +11,9 @@ import {
   RESULTS,
   SAVED,
   SEARCH_OFF,
+  SESSION,
   SESSION_ID_QUERY,
+  SESSION_NO_MATCHES,
   TEXT_QUERY,
 } from "../../stories/omnibox-fixtures";
 import { Omnibox, type OmniboxProps } from "./Omnibox";
@@ -72,6 +74,16 @@ export const Searching: Story = { args: { query: TEXT_QUERY, searching: true } }
 export const NoMatches: Story = { args: { query: TEXT_QUERY, results: NO_RESULTS } };
 /** No search index configured: the box says so instead of searching. */
 export const SearchOff: Story = { args: { query: TEXT_QUERY, results: SEARCH_OFF } };
+/** On a session's page: Enter finds in this session, Shift+Enter searches them all. */
+export const InSession: Story = {
+  args: { query: TEXT_QUERY, results: RESULTS, session: SESSION },
+};
+/** Nothing in this session, but other sessions match. */
+export const InSessionNoMatches: Story = {
+  args: { query: TEXT_QUERY, results: RESULTS, session: SESSION_NO_MATCHES },
+};
+/** A date phrase on a session's page: Enter still filters, and finding the word is offered. */
+export const InSessionDate: Story = { args: { query: "today", session: SESSION_NO_MATCHES } };
 /** `cwd:`, `model:` and `host:` filters, each a chip; Enter narrows the session list. */
 export const FilterChips: Story = { args: { query: FILTERS_QUERY } };
 /** An operator it doesn't know is marked, and left out when Enter filters. */

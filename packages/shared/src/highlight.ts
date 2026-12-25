@@ -114,9 +114,18 @@ function escapeRegExp(term: string): string {
  * fine, but for overlapping terms like `retry retrying` the shorter one would eat the
  * start of the longer and leave a ragged tail highlighted separately. Sorting by
  * length makes the greedy alternation prefer the fuller match.
+ *
+ * Quotes ask the index for a phrase; they are not part of the words to find.
  */
 function queryTerms(query: string): string[] {
-  const terms = [...new Set(query.trim().toLowerCase().split(/\s+/).filter(Boolean))];
+  const terms = [
+    ...new Set(
+      query
+        .toLowerCase()
+        .split(/[\s"]+/)
+        .filter(Boolean),
+    ),
+  ];
   return terms.sort((a, b) => b.length - a.length);
 }
 

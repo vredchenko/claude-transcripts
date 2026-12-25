@@ -56,3 +56,35 @@ export async function couchFetch(
   }
   return fetch(url, { ...init, headers });
 }
+
+/** One row of a view response. */
+export interface ViewRow {
+  key?: unknown;
+  value?: unknown;
+}
+
+/** Runs several queries on one view in one request: a list of rows per query, in order. */
+export type ViewQueries = (
+  design: string,
+  view: string,
+  queries: Record<string, unknown>[],
+) => Promise<ViewRow[][]>;
+
+/**
+ * {@link ViewQueries} against one database. Not through nano: it posts `queries` to the
+ * view itself, which CouchDB 3 answers with a 400; the endpoint is the view's `/queries`.
+ */
+export function viewQueries(couchUrl: string, database: string): ViewQueries {
+  return async (design, view, queries) => {
+    if (queries.length === 0) return [];
+    const path = `/${encodeURIComponent(database)}/_design/${design}/_view/${view}/queries`;
+    const res = await couchFetch(couchUrl, path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ queries }),
+    });
+    if (!res.ok) throw new Error(`${path} returned ${res.status}`);
+    const body = (await res.json()) as { results: { rows: ViewRow[] }[] };
+    return body.results.map((r) => r.rows);
+  };
+}

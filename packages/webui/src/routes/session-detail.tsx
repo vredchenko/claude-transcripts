@@ -55,7 +55,10 @@ type SpeakerFilter = "all" | "user" | "assistant";
 
 /** Query-string state this route owns. */
 export interface SessionDetailSearch {
+  /** Search words to mark in the transcript. */
   q?: string;
+  /** Transcript position (0-based) of the match to open at. */
+  entry?: number;
 }
 
 /** One labelled fact in the metadata strip. Omitted entirely if value is falsy. */
@@ -136,7 +139,7 @@ function OpenInMenu({ links }: { links: NavLink[] }) {
 
 export function SessionDetailPage() {
   const { id } = useParams({ from: "/sessions/$id" });
-  const { q } = useRouterSearch({ from: "/sessions/$id" }) as SessionDetailSearch;
+  const { q, entry } = useRouterSearch({ from: "/sessions/$id" }) as SessionDetailSearch;
   const query = q?.trim() || undefined;
   const { data: session, isPending, isError, error } = useGetSession(id);
   const { data: model } = useAppBlueprint();
@@ -336,7 +339,15 @@ export function SessionDetailPage() {
           {speaker !== "all" ? (
             <SessionSpeakerTurns sessionId={session.sessionId} role={speaker} query={query} />
           ) : session.hasTranscript ? (
-            <TranscriptView sessionId={session.sessionId} query={query} mode={mode} />
+            <TranscriptView
+              // The match is opened as its row is first drawn, so another one needs a
+              // fresh reader.
+              key={`${entry ?? ""} ${query ?? ""}`}
+              sessionId={session.sessionId}
+              query={query}
+              targetEntry={entry}
+              mode={mode}
+            />
           ) : (
             <Typography color="textSecondary" variant="body2">
               No transcript was stored for this session.

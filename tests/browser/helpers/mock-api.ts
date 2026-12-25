@@ -19,6 +19,7 @@ import { HIGHLIGHT_POST, HIGHLIGHT_PRE, INITIAL_DESIGNS } from "@claude-transcri
 import type { Page, Route } from "@playwright/test";
 import {
   APP_BLUEPRINT,
+  FIRST_PROMPTS,
   SEARCH_FACETS,
   SEARCH_SESSION_HITS,
   SEARCH_TURN_HITS,
@@ -213,6 +214,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
           return json(route, {
             hits: [],
             turns: [],
+            sessions: [],
             query: q,
             enabled: false,
             totals: { sessions: 0, turns: 0 },
@@ -223,6 +225,7 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
           return json(route, {
             hits: [],
             turns: [],
+            sessions: [],
             query: "",
             enabled: true,
             totals: { sessions: 0, turns: 0 },
@@ -233,6 +236,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
         // engine, but it is honest about which fixture rows a query should reach.
         const needle = q.toLowerCase();
         const cwd = url.searchParams.get("cwd");
+        // One session's turns only: no session hits, no facets, as the gateway answers.
+        const session = url.searchParams.get("session");
         /** Which of a session hit's fields contain the query — the real `matchedIn`. */
         const matchedIn = (h: (typeof SEARCH_SESSION_HITS)[number]): string[] =>
           (
@@ -248,20 +253,30 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
             .map(([field]) => field);
 
         const hits = SEARCH_SESSION_HITS.filter(
-          (h) => (!cwd || h.cwd === cwd) && matchedIn(h).length > 0,
+          (h) => !session && (!cwd || h.cwd === cwd) && matchedIn(h).length > 0,
         ).map((h) => ({ ...h, matchedIn: matchedIn(h) }));
         const turnHits = SEARCH_TURN_HITS.filter(
-          (t) => (!cwd || t.cwd === cwd) && t.snippet.toLowerCase().includes(needle),
+          (t) =>
+            (!session || t.sessionId === session) &&
+            (!cwd || t.cwd === cwd) &&
+            t.snippet.toLowerCase().includes(needle),
         ).map((t) => ({ ...t, snippet: markMatches(t.snippet, q) }));
         const limit = intParam(url, "limit", 20);
         const offset = intParam(url, "offset", 0);
+        const hitPage = hits.slice(offset, offset + limit);
+        const turnPage = turnHits.slice(offset, offset + limit);
+        const matched = new Set([...hitPage, ...turnPage].map((h) => h.sessionId));
         return json(route, {
-          hits: hits.slice(offset, offset + limit),
-          turns: turnHits.slice(offset, offset + limit),
+          hits: hitPage,
+          turns: turnPage,
+          sessions: SESSIONS.filter((s) => matched.has(s.sessionId)).map((s) => ({
+            ...s,
+            firstPrompt: FIRST_PROMPTS[s.sessionId],
+          })),
           query: q,
           enabled: true,
           totals: { sessions: hits.length, turns: turnHits.length },
-          facets: SEARCH_FACETS,
+          facets: session ? { cwd: [], model: [], hostname: [], source: [] } : SEARCH_FACETS,
         });
       }
 

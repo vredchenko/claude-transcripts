@@ -41,8 +41,9 @@ function entryMatches(entry: TranscriptEntry, query: string | undefined): boolea
  * readout above them, and what to do about the rest.
  *
  * Given a `query` — set when the reader arrived from a search result — it also marks
- * the matching terms and opens and scrolls to the first matching entry, and says so
- * when the match isn't among the entries loaded yet.
+ * the matching terms, and opens and scrolls to the match: the entry `targetEntry` names,
+ * or without one the first entry containing any of the terms. It says so when the match
+ * isn't among the entries loaded yet.
  */
 export function TranscriptReader({
   entries,
@@ -50,6 +51,7 @@ export function TranscriptReader({
   source,
   mode,
   query,
+  targetEntry,
   paging,
   onLoadRest,
   sentinelRef,
@@ -60,6 +62,8 @@ export function TranscriptReader({
   source?: TranscriptSource;
   mode: TranscriptMode;
   query?: string;
+  /** Transcript position of the entry the reader came for. */
+  targetEntry?: number;
   paging: TranscriptPaging;
   /** "Load the remaining N entries": lift the auto-load ceiling. */
   onLoadRest?: () => void;
@@ -70,11 +74,14 @@ export function TranscriptReader({
   /** Show Claude Code's bookkeeping lines in the timeline's folds. The raw view always does. */
   const [showInternal, setShowInternal] = useState(false);
 
-  /** Index of the first entry containing the query, or -1. */
-  const firstMatch = useMemo(() => {
+  /** Does the transcript have the entry we were sent to? Not if it was re-imported shorter. */
+  const target = targetEntry !== undefined && targetEntry < totalCount ? targetEntry : undefined;
+  /** Index of the entry to open and scroll to, or -1. */
+  const match = useMemo(() => {
+    if (target !== undefined) return target < entries.length ? target : -1;
     if (!query) return -1;
     return entries.findIndex((entry) => entryMatches(entry, query));
-  }, [entries, query]);
+  }, [entries, query, target]);
 
   const nodes = useMemo(
     () => buildTimeline(entries, { hideInternal: !showInternal }),
@@ -129,7 +136,7 @@ export function TranscriptReader({
           {/* Which store answered: `chunks` means this is readable mid-session and will
                 keep growing; `s3` means the session's finalised transcript. */}
           {source === "chunks" ? " · live from chunks" : " · from stored transcript"}
-          {query && firstMatch === -1 && searchStatus}
+          {query && match === -1 && searchStatus}
         </Typography>
         {mode === "timeline" && internalCount > 0 && (
           <FormControlLabel
@@ -158,12 +165,7 @@ export function TranscriptReader({
       )}
 
       {mode === "timeline" ? (
-        <TranscriptTimeline
-          nodes={nodes}
-          toolNames={toolNames}
-          query={query}
-          firstMatch={firstMatch}
-        />
+        <TranscriptTimeline nodes={nodes} toolNames={toolNames} query={query} firstMatch={match} />
       ) : (
         <Stack spacing={0.5} data-testid="transcript-raw">
           {entries.map((entry, i) => (
@@ -173,7 +175,7 @@ export function TranscriptReader({
               entry={entry}
               index={i}
               query={query}
-              isFirstMatch={i === firstMatch}
+              isFirstMatch={i === match}
             />
           ))}
         </Stack>

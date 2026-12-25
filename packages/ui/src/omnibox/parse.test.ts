@@ -54,6 +54,15 @@ describe("omniboxTarget", () => {
     expect(omniboxTarget("  ", NOW)).toBeUndefined();
   });
 
+  it("looks for free text in the session on screen, and nothing else", () => {
+    expect(omniboxTarget(" flaky test ", NOW, true)).toEqual({ kind: "find", query: "flaky test" });
+    // A half-typed date phrase is still free text.
+    expect(omniboxTarget("tod", NOW, true)).toEqual({ kind: "find", query: "tod" });
+    expect(omniboxTarget("model:opus", NOW, true)?.kind).toBe("filter");
+    expect(omniboxTarget("today", NOW, true)?.kind).toBe("filter");
+    expect(omniboxTarget("abcd1234", NOW, true)?.kind).toBe("session");
+  });
+
   it("knows the help's operators and the list's own, and nothing else", () => {
     for (const key of ["project", "cwd", "host", "model", "source", "errors"]) {
       expect(isKnownOperator(key)).toBe(true);

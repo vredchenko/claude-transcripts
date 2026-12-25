@@ -62,9 +62,23 @@ export function useUiBridge(): UiBridge {
   return useContext(BridgeContext);
 }
 
+/** A search match inside a session: the words to mark, and the transcript entry to open. */
+export interface SearchMatchRef {
+  q?: string;
+  /** 0-based position in the transcript. */
+  entry?: number;
+}
+
 /** Paths of the app's pages, for {@link UiLinkProps.href} and {@link UiBridge.navigate}. */
 export const appHref = {
   /** The sessions list, the app's home page. */
   sessions: () => "/",
-  session: (id: string) => `/sessions/${encodeURIComponent(id)}`,
+  /** One session; `at` opens it at a search match rather than at the top. */
+  session: (id: string, at: SearchMatchRef = {}) => {
+    const params = new URLSearchParams();
+    if (at.q) params.set("q", at.q);
+    if (at.entry !== undefined) params.set("entry", String(at.entry));
+    const search = params.toString();
+    return `/sessions/${encodeURIComponent(id)}${search ? `?${search}` : ""}`;
+  },
 };
