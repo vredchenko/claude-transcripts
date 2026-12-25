@@ -1,6 +1,6 @@
+import { serveStatic } from "@hono/bun";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { apiReference } from "@scalar/hono-api-reference";
-import { serveStatic } from "hono/bun";
 import { etag } from "hono/etag";
 import { cacheControlFor, compression, isSpaAssetPath } from "./caching";
 import { dbName } from "./config";
