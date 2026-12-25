@@ -1,6 +1,7 @@
 import type { AppBlueprint } from "@claude-transcripts/shared";
 import type { Config } from "./config";
 import type { BlobStore } from "./storage/blob-store";
+import type { ChangeBroadcast } from "./storage/change-broadcast";
 import type { CouchHandles } from "./storage/couch";
 import type { Meili } from "./storage/meili";
 import type { SessionIndex } from "./storage/session-index";
@@ -35,6 +36,8 @@ export interface AppContext {
    * callers check `ready` and fall back to querying CouchDB when it is false.
    */
   sessionIndex: SessionIndex;
+  /** announces the sessions each change batch touched, to the `/api/changes` streams */
+  changes: ChangeBroadcast;
   /** what boot-time store provisioning did — reported by `/health` */
   boot: BootStatus;
 }

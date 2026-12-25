@@ -6,6 +6,7 @@
  */
 
 import { type OmniboxTarget, Omnibox as OmniboxView } from "@claude-transcripts/ui";
+import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useState } from "react";
 import { useAppBlueprint } from "../api/blueprint";
@@ -20,6 +21,7 @@ export function Omnibox() {
   const [recentSearches, setRecentSearches] = useState(getRecentSearches);
   const [savedFilters] = useState(getSavedFilters);
   const navigate = useNavigate();
+  const client = useQueryClient();
   const { data: model } = useAppBlueprint();
 
   useEffect(() => {
@@ -48,11 +50,14 @@ export function Omnibox() {
           });
           break;
         case "search":
+          // Asking again means asking for what is new, and the same query is the same URL:
+          // navigating alone would show the cached answer.
+          void client.invalidateQueries({ queryKey: getSearchQueryKey() });
           void navigate({ to: "/search", search: { q: target.query } });
           break;
       }
     },
-    [navigate],
+    [client, navigate],
   );
 
   return (

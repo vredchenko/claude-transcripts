@@ -39,6 +39,7 @@ export const ROUTES: RouteDef[] = [
   { path: "/api/s3/*", serves: "read-only S3 proxy" },
   { path: "/api/fossil/*", serves: "read-only Fossil JSON API proxy" },
   { path: "/api/sessions", serves: "session list / detail / transcript / turns" },
+  { path: "/api/changes", serves: "server-sent events naming sessions as they change" },
   { path: "/api/turns", serves: "turns across all sessions, time-ordered by speaker" },
   { path: "/api/search", serves: "full-text search over sessions + conversation content" },
   {

@@ -32,6 +32,21 @@ test.describe("results page", () => {
     await expect(marked).toHaveText(new RegExp(SEARCH_QUERY, "i"));
   });
 
+  test("running the same search again asks for it again", async ({ page }) => {
+    await setupPage(page);
+    const search = new SearchResultsPage(page);
+    await search.goto(SEARCH_QUERY);
+    await expect(search.summaryLine).toBeVisible();
+    // Typed first, so the box's own preview request is out of the way.
+    await search.searchFromHeader(SEARCH_QUERY);
+    await page.waitForLoadState("networkidle");
+
+    const again = page.waitForRequest((r) => new URL(r.url()).searchParams.get("limit") !== "8");
+    await page.getByRole("textbox", { name: "Omnibox" }).press("Shift+Enter");
+    expect(new URL((await again).url()).searchParams.get("q")).toBe(SEARCH_QUERY);
+    await expect(search.turnResults.first()).toBeVisible();
+  });
+
   test("gives each conversation result its project, time and session", async ({ page }) => {
     test.skip(LIVE, "asserts fixture metadata");
     await setupPage(page);

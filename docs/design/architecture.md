@@ -27,7 +27,8 @@ Scope is Claude Code only, not agent sessions in general
   ([ADR 0016](decisions/0016-webapi-is-the-io-gateway.md)).
 - **Derived state follows CouchDB.** The webapi follows CouchDB's `_changes` feed to
   keep the search indexes and its in-memory session index current, so every write —
-  from whichever ingest route — becomes searchable on one path.
+  from whichever ingest route — becomes searchable on one path. The same feed drives
+  `GET /api/changes`, the event stream the webui refreshes from.
 - **Provisioning** (`install`, `provision`) creates databases and buckets directly, on
   the stack it brings up. `setup` touches no store: it writes a client config naming
   the webapi.

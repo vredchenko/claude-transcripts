@@ -13,6 +13,8 @@ export * from "./git-snapshot";
 // marks and the webui reads them: the two must agree on the delimiters, and a
 // constant in one package that the other retypes is a contract waiting to drift.
 export * from "./highlight";
+// The live-refresh event stream: the webapi writes it, the webui reads it.
+export * from "./live-changes";
 export * from "./migrations";
 // Session → Markdown / printable HTML. Shared so a CLI export can reuse the webui's.
 export * from "./session-export";

@@ -7,7 +7,6 @@ export * from "./activity";
 export * from "./bridge";
 export { ActivityStrip, projectColour } from "./components/ActivityStrip";
 export { MarkedSnippet, TermHighlight } from "./components/HighlightedText";
-export * from "./components/nav/DataFreshness";
 export * from "./components/nav/ExportMenu";
 export * from "./components/nav/Header";
 export * from "./components/nav/HeaderMenus";

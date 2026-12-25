@@ -1,6 +1,7 @@
 import { Box, Container } from "@mui/material";
 import { Outlet } from "@tanstack/react-router";
 import { AppHeader } from "../components/AppHeader";
+import { useLiveUpdates } from "../hooks/useLiveUpdates";
 import { WebuiBridge } from "../ui-bridge";
 
 /**
@@ -12,6 +13,7 @@ import { WebuiBridge } from "../ui-bridge";
  * messages) keeps a readable measure where it's drawn, not here.
  */
 export function RootLayout() {
+  useLiveUpdates();
   return (
     <WebuiBridge>
       <Box sx={{ minHeight: "100vh", bgcolor: "background.default" }}>

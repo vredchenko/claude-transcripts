@@ -1,6 +1,5 @@
 import { Box, InputBase } from "@mui/material";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { NOW } from "../../stories/fixtures";
 import {
   ABOUT_LINKS,
   DATABASE_VIEWS,
@@ -9,7 +8,6 @@ import {
   TITLE,
   VERSION,
 } from "../../stories/nav-fixtures";
-import { DataFreshness } from "./DataFreshness";
 import { Header } from "./Header";
 import { AboutMenu, DatabaseViewChips, DevMenu, ServicesMenu } from "./HeaderMenus";
 import { SettingsMenu } from "./SettingsMenu";
@@ -38,7 +36,6 @@ function SearchBox() {
 function Controls() {
   return (
     <>
-      <DataFreshness lastLoaded={NOW - 2 * 60_000} now={NOW} onRefresh={() => {}} />
       <ServicesMenu
         groups={SERVICE_GROUPS}
         renderDatabaseViews={(_db, onClose) => (
@@ -54,7 +51,7 @@ function Controls() {
 
 /**
  * The app's top bar: the title and version link home, the search box sits in the
- * middle, the freshness label, menus and settings on the right. Below `sm` the toolbar
+ * middle, menus and settings on the right. Below `sm` the toolbar
  * wraps and the search takes a row of its own.
  */
 const meta = {

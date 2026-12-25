@@ -77,7 +77,9 @@ exposure is your decision, not the base's. Two ways:
   The rest are for the admin UIs and for running the CLI's admin commands against the
   cluster with the repo-root `.env` defaults (`COUCHDB_PORT=7652`, …).
 - **Ingress** — `overlays/ingress/` is a starting point (k3s' Traefik picks it up with
-  no class set). Put it on a network you trust; a tailnet works well.
+  no class set). Put it on a network you trust; a tailnet works well. Traefik passes the
+  web UI's live refresh through as is; for other controllers see
+  [Live refresh behind a proxy](../../docs/operate/https.md#live-refresh-behind-a-proxy).
 
 ## One-time Garage bootstrap
 

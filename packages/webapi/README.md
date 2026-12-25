@@ -28,12 +28,13 @@ file is not an error.
 | `index.ts` | Entry point: loads config, opens the CouchDB and S3 handles, ensures the schema, serves the app. |
 | `server.ts` | Builds the Hono app: the routes, `/health`, and the static mounts (`/app`, `/docs`, `/cli/download`, `/downloads/`). |
 | `config.ts`, `context.ts` | Runtime config (`config/` plus the environment), and the boot outcome `/health` reports. |
-| `routes/` | `sessions`, `search`, `ingest`, `migrate` (typed, in the spec); `proxy` (CouchDB, S3, Fossil), `blueprint`, `manifest` (plain); `validation` shapes request-validation failures like every other error. |
+| `routes/` | `sessions`, `search`, `ingest`, `migrate` (typed, in the spec); `proxy` (CouchDB, S3, Fossil), `changes` (the live event stream), `blueprint`, `manifest` (plain); `validation` shapes request-validation failures like every other error. |
 | `storage/couch.ts` | `db(key)` opens a database by its logical key in `couchdb.databases`. |
 | `storage/s3-blob-store.ts`, `storage/blob-store.ts` | Blob access; path-style addressing. Writes only via `PUT /api/ingest/{id}/transcript` and `DELETE /api/ingest/{id}?blobs=true`. Never creates the bucket. |
 | `storage/ensure.ts` | Boot, idempotent: system databases, every configured database, pending migrations, the Mango index on `type`, then the session index and the change follower. |
 | `storage/migrations.ts` | The migration engine's CouchDB writes (the CLI drives migrations through the webapi). |
 | `storage/changes-follower.ts` | Follows `_changes` and keeps the session index and the search indexes current from it; starts the reconcile sweep. |
+| `storage/change-broadcast.ts` | Passes the sessions each batch touched to the open `/api/changes` streams, so browsers share the one `_changes` feed. |
 | `storage/search-buffer.ts`, `storage/turn-tiers.ts`, `storage/meili.ts` | Batching the feed's search work; the live and archive turn indexes and how turns move between them; the fetch-based Meilisearch client. |
 | `storage/session-index.ts`, `storage/active-duration.ts` | The in-memory session list, and active time per session. |
 | `storage/reconcile-sweep.ts` | Finalising sessions that never fired `SessionEnd`. |

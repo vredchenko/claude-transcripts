@@ -12,6 +12,7 @@ response shapes for the typed `/api` routes are in the OpenAPI spec, browsable a
 | `/api/sessions`, `/api/sessions/{id}` | Session list (filters, paging) and detail. |
 | `/api/sessions/{id}/transcript` | The transcript, from chunk docs or S3, whichever covers more ([webapi.md](webapi.md#transcripts)). |
 | `/api/sessions/{id}/turns` | One session's turns, optionally one speaker (`?role=`). Empty without full-content chunks. |
+| `/api/changes` | Server-sent events naming sessions as they are written to ([webapi.md](webapi.md#live-changes)). |
 | `/api/turns` | One speaker's turns across all sessions in time order (`role`, `from`, `to`, `limit`, `skip`). |
 | `/api/search` | Full-text search: session metadata hits and conversation-turn hits. Returns `enabled: false` when Meilisearch is off or unreachable. |
 | `POST /api/search/reindex` | Clear and rebuild both search indexes from CouchDB. |

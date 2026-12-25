@@ -8,6 +8,19 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **The web UI refreshes itself while sessions are recorded.** The session list, the
+  calendar and an open session (its transcript included) update within a few seconds of a
+  write, without a reload; a background tab pauses and catches up when shown. It is driven
+  by a new route, `GET /api/changes`, a server-sent event stream naming the sessions that
+  were just written to, fed by the change follower the webapi already runs. Behind a
+  reverse proxy, Traefik (k3s' default) and Caddy need no changes, unless you have turned
+  response buffering on ([details](docs/operate/https.md#live-refresh-behind-a-proxy)).
+  Search results don't refresh by themselves; running the same search again fetches them
+  anew. The header's refresh button and "loaded … ago" label are gone, having nothing
+  left to do.
+
 ## [0.17.0] — 2026-12-25
 
 A catch-up briefing when you come back to a project, the git state each session starts

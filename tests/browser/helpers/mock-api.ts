@@ -15,7 +15,13 @@
  *
  * Specs that want the real thing skip all of this — see `LIVE` in `./app.ts`.
  */
-import { HIGHLIGHT_POST, HIGHLIGHT_PRE, INITIAL_DESIGNS } from "@claude-transcripts/shared";
+import {
+  HIGHLIGHT_POST,
+  HIGHLIGHT_PRE,
+  INITIAL_DESIGNS,
+  SESSIONS_CHANGED_EVENT,
+  type SessionsChanged,
+} from "@claude-transcripts/shared";
 import type { Page, Route } from "@playwright/test";
 import {
   APP_BLUEPRINT,
@@ -87,6 +93,48 @@ export interface MockApiOptions {
 }
 
 /**
+ * Replace the page's `EventSource` with one that connects at once and says nothing until
+ * {@link announceChange} does. Request interception can only answer with a complete
+ * body, which an `EventSource` takes for a dropped connection.
+ */
+async function mockChanges(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    class FakeEventSource extends EventTarget {
+      static readonly CLOSED = 2;
+      readyState = 1;
+      onopen: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      private readonly relay = (e: Event) => {
+        const { type, data } = (e as CustomEvent<{ type: string; data: string }>).detail;
+        this.dispatchEvent(new MessageEvent(type, { data }));
+      };
+      constructor() {
+        super();
+        window.addEventListener("mock-change", this.relay);
+        setTimeout(() => this.onopen?.());
+      }
+      close() {
+        this.readyState = FakeEventSource.CLOSED;
+        window.removeEventListener("mock-change", this.relay);
+      }
+    }
+    window.EventSource = FakeEventSource as unknown as typeof EventSource;
+  });
+}
+
+/** Send the page what `GET /api/changes` sends when these sessions are written to. */
+export async function announceChange(page: Page, ...sessionIds: string[]): Promise<void> {
+  const data: SessionsChanged = { sessionIds };
+  await page.evaluate(
+    (detail) => window.dispatchEvent(new CustomEvent("mock-change", { detail })),
+    {
+      type: SESSIONS_CHANGED_EVENT,
+      data: JSON.stringify(data),
+    },
+  );
+}
+
+/**
  * Install the fake webapi on `page`. Call before the first navigation.
  *
  * Unmatched `/api/**` paths get a 404 rather than falling through to the network: a
@@ -104,6 +152,8 @@ export async function mockApi(page: Page, options: MockApiOptions = {}): Promise
             sessionListPageSize: options.sessionListPageSize,
           },
         };
+
+  await mockChanges(page);
 
   // Matched by pathname prefix, not by a `**/api/**` glob: the app's own source
   // includes `src/api/generated.ts`, which such a glob happily swallows — the dev

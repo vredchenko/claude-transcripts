@@ -52,17 +52,19 @@ export function TranscriptView({
     source,
     hasNextPage,
     fetchNextPage,
+    isFetching,
     isFetchingNextPage,
     isPending,
     isError,
     error,
   } = useInfiniteTranscript(sessionId);
 
-  /** May we pull another page without being asked? */
-  const mayAutoLoad =
-    hasNextPage === true &&
-    !isFetchingNextPage &&
-    (unbounded || entries.length < transcriptAutoLoadMax);
+  /**
+   * May we pull another page without being asked? Not while any fetch is running: during
+   * a full re-read, asking for the next page would cancel it.
+   */
+  const belowCeiling = unbounded || entries.length < transcriptAutoLoadMax;
+  const mayAutoLoad = hasNextPage === true && !isFetching && belowCeiling;
 
   const sentinelRef = useIntersectionObserver(() => fetchNextPage(), mayAutoLoad);
 
@@ -98,7 +100,12 @@ export function TranscriptView({
       source={source}
       mode={mode}
       query={query}
-      paging={{ hasNextPage: hasNextPage === true, isFetchingNextPage, mayAutoLoad }}
+      paging={{
+        hasNextPage: hasNextPage === true,
+        isFetchingNextPage,
+        // What the reader shows depends on the ceiling, not on whether a fetch is running.
+        mayAutoLoad: hasNextPage === true && belowCeiling,
+      }}
       onLoadRest={loadRest}
       sentinelRef={sentinelRef}
     />
