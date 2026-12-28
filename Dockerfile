@@ -10,7 +10,7 @@
 # The base is pinned by digest, so a build is reproducible and a re-pushed tag can't
 # change what ships. Dependabot moves the digest (.github/dependabot.yml); both
 # `FROM oven/bun` lines name the same one.
-FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS deps
+FROM oven/bun:1@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS deps
 WORKDIR /app
 COPY package.json bun.lock* bunfig.toml tsconfig.base.json ./
 COPY packages ./packages
@@ -50,7 +50,7 @@ RUN bun build --compile packages/cli/src/cli.tsx \
       --outfile /out/claude-transcripts
 
 # ── runtime: compose the built artifacts into a slim image ──────────────────
-FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS runtime
+FROM oven/bun:1@sha256:01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8 AS runtime
 WORKDIR /app
 # Patch the base OS packages. The published base image lags behind Debian security
 # updates by however long since its last rebuild, and those CVEs are counted against
