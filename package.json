@@ -62,14 +62,14 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "@resvg/resvg-js": "^2.6.2",
     "@types/bun": "latest",
     "@types/svg2ttf": "^5.0.3",
     "lefthook": "^2.3.3",
-    "orval": "^8.53.0",
+    "orval": "^8.55.0",
     "svg2ttf": "^6.1.0",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "yaml": "^2.9.1"
   }
 }
