@@ -17,12 +17,10 @@ import { liveWindowMs } from "../config";
 import type { AppContext } from "../context";
 import { sessionStatus } from "../routes/sessions";
 import { type IndexSettings, type Meili, toTurnSearchDocs } from "./meili";
+import type { SessionStore } from "./session-store";
 
 /** Documents per Meilisearch request — keeps a big rebuild off one huge payload. */
 export const INDEX_BATCH = 1000;
-
-/** Sessions per CouchDB lookup. */
-const KEYS_BATCH = 100;
 
 /**
  * Do this session's turns belong in the live index? An unknown session counts as live:
@@ -50,11 +48,10 @@ export function liveClassifier(
 
 /**
  * These sessions' rollups: from the in-memory session index when it is warm (no round
- * trip), else from the aggregate view directly.
+ * trip), else from the store directly.
  */
 export async function sessionAggregates(
   ctx: AppContext,
-  db: any,
   ids: string[],
 ): Promise<Map<string, SessionAggregate | undefined>> {
   const out = new Map<string, SessionAggregate | undefined>();
@@ -63,15 +60,8 @@ export async function sessionAggregates(
     for (const id of ids) out.set(id, ctx.sessionIndex.get(id));
     return out;
   }
-  for (let i = 0; i < ids.length; i += KEYS_BATCH) {
-    const res = await db.view("session_index", "aggregate", {
-      group: true,
-      reduce: true,
-      keys: ids.slice(i, i + KEYS_BATCH),
-    });
-    for (const row of res.rows as any[]) {
-      if (row?.value) out.set(String(row.key), row.value);
-    }
+  for (const row of await ctx.store.aggregates(ids)) {
+    if (row.value) out.set(String(row.key), row.value);
   }
   return out;
 }
@@ -81,17 +71,13 @@ export async function sessionAggregates(
  * CouchDB. The store, not the live index, is the source: the live index may be missing
  * rows from a failed flush, and promotion is the moment to put that right.
  */
-export async function loadSessionTurns(db: any, ids: string[]): Promise<Record<string, unknown>[]> {
+export async function loadSessionTurns(
+  store: SessionStore,
+  ids: string[],
+): Promise<Record<string, unknown>[]> {
   const out: Record<string, unknown>[] = [];
   for (const id of ids) {
-    const res = await db.view("chunks", "by_session", {
-      startkey: [id],
-      endkey: [id, {}],
-      include_docs: true,
-    });
-    for (const row of res.rows as any[]) {
-      if (row?.doc?.type === "chunk") out.push(...toTurnSearchDocs(row.doc));
-    }
+    for (const doc of await store.chunks(id)) out.push(...toTurnSearchDocs(doc));
   }
   return out;
 }

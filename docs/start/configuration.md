@@ -83,6 +83,7 @@ The committed template:
 
 | Key | Meaning |
 |-----|---------|
+| `storage` | Where sessions are kept: `server` (CouchDB and S3; the default, also when the key is missing) or `folder` ([history-folder.md](../operate/history-folder.md)). |
 | `system.logging.chunk` | Mid-session chunk flush: after this many transcript entries or this many ms, whichever first ([mid-flight-chunking.md](../design/mid-flight-chunking.md)). |
 | `system.sessions.liveWindowMs` | A session with no `SessionEnd` counts as `running` for this long after its last event (2 h), then `incomplete`. A recency heuristic; there is no heartbeat. A reconciled session that later records activity reads as `running` again until its own `SessionEnd` replaces the reconciled summary. `86400000`, the old template default, is read as unset; to keep a 24 h window, write any other value, such as `86400001`. |
 | `system.sessions.reconcile` | The webapi's sweep that finalises sessions which never fired `SessionEnd` ([tools.md](../operate/tools.md#reconcile)): every `intervalMs` (1 h) it runs `claude-transcripts reconcile` on up to `batchSize` (50) sessions that read as `incomplete`. `follower: false` turns it off; `reconcile` by hand still works. Needs the CLI next to the webapi: the app image ships it (`CT_CLI_BIN`), a checkout uses the workspace's. |

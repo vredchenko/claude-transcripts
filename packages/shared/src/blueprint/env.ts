@@ -60,6 +60,13 @@ export const ENV_VARS: EnvVarDef[] = [
   { name: "CT_STATIC_DIR", scope: "host", description: "prebuilt SPA dir (prod image only)" },
 
   {
+    name: "CT_DATA_DIR",
+    scope: "host",
+    description:
+      "history folder when `storage` is `folder` (default: claude-transcripts/history in the XDG data dir)",
+  },
+
+  {
     name: "COUCHDB_URL",
     scope: "endpoint",
     description: "full CouchDB base URL; wins over COUCHDB_HOST/PORT (https + path prefix OK)",

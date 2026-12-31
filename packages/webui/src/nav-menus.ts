@@ -199,7 +199,7 @@ export function sessionLinks(
 
   if (s.hasTranscript && model?.stores?.buckets?.sessions) {
     links.push({
-      label: "Transcript (S3)",
+      label: model.storage === "folder" ? "Transcript" : "Transcript (S3)",
       href: `/api/s3/sessions/${encodeURIComponent(id)}/transcript.jsonl`,
       external: true,
     });

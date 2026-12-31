@@ -81,6 +81,9 @@ export function proxyRoutes(ctx: AppContext) {
     if (!readOnly(c.req.method)) {
       return c.json({ error: "Read-only proxy: writes go through /api endpoints" }, 405);
     }
+    if (!ctx.couch) {
+      return c.json({ error: "This instance keeps its history in a folder, not CouchDB" }, 404);
+    }
     const path = c.req.path.replace(/^\/api\/couch/, "");
     // `couchFetch` moves the URL's credentials into a header — `fetch` won't send
     // userinfo, so passing ctx.couch.url straight through proxies an ANONYMOUS

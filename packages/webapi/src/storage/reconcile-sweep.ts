@@ -23,7 +23,7 @@ import { followerCliArgs } from "@claude-transcripts/shared";
 import { type Config, liveWindowMs, reconcileSettings } from "../config";
 import type { AppContext } from "../context";
 import { isRealSession, sessionStatus } from "../routes/sessions";
-import type { SessionIndexRow } from "./session-index";
+import type { AggregateRow } from "./session-store";
 
 /** The action this sweep starts. */
 const ACTION = "reconcile-session";
@@ -50,7 +50,7 @@ export type CliRunner = (argv: string[]) => Promise<RunResult>;
 
 /** The sessions to finalise now: incomplete, not failed before, oldest activity first. */
 export function staleSessionIds(
-  rows: SessionIndexRow[],
+  rows: AggregateRow[],
   opts: { nowMs: number; windowMs: number; limit: number; skip: Set<string> },
 ): string[] {
   return rows

@@ -96,7 +96,7 @@ interface HealthResponse {
   ok?: boolean;
   version?: string;
   startedAt?: string;
-  stores?: { couch?: { ok?: boolean; error?: string; provisioningError?: string } };
+  stores?: Record<string, { ok?: boolean; error?: string; provisioningError?: string }>;
 }
 
 /** GET /health, tolerating an older server that predates the stores field. */
@@ -210,15 +210,15 @@ export async function runDoctor(argv: string[]): Promise<number> {
   const health = await probeHealth();
   if (health) {
     console.log(`doctor: webapi version ${health.version}${startedSuffix(health)}`);
-    const couch = health.stores?.couch;
-    if (couch && !couch.ok) {
-      console.error(`doctor: STORE NOT READY — ${couch.error ?? "CouchDB unavailable"}`);
-      if (couch.provisioningError) {
-        console.error(`doctor: boot-time provisioning failed — ${couch.provisioningError}`);
+    const down = Object.values(health.stores ?? {}).find((s) => !s.ok);
+    if (down) {
+      console.error(`doctor: STORE NOT READY — ${down.error ?? "store unavailable"}`);
+      if (down.provisioningError) {
+        console.error(`doctor: boot-time provisioning failed — ${down.provisioningError}`);
       }
       console.error(
         "doctor: fix the store first (is CouchDB up? do the credentials match?), " +
-          "then restart the webapi so it can create the databases.",
+          "then restart the webapi so it can set it up.",
       );
       return 1;
     }

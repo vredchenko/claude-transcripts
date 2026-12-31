@@ -67,6 +67,15 @@ jobs:
       # build — which is exactly how v0.0.2's image came not to publish.
       - run: bun run build:docs
       - run: bun run test
+      # The end-to-end suite, on the storage that needs no servers. Against CouchDB and
+      # S3 it needs the stack, so it runs locally.
+      - name: end to end, history in a folder
+        run: |
+          CT_DATA_DIR="$RUNNER_TEMP/history" bun packages/cli/src/cli.tsx serve --storage folder --port 7650 &
+          server=$!
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused -o /dev/null http://127.0.0.1:7650/health
+          CT_WEBAPI_URL=http://127.0.0.1:7650 bun run test:e2e
+          kill "$server"
 
   # The Bun version the manifests claim to support, actually tried.
   #

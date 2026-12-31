@@ -8,7 +8,7 @@ exports[`toCompletions bash script matches its snapshot 1`] = `
 # Does flag \`cmd:--flag\` ($1) take a value?
 _claude_transcripts_valued() {
   case "$1" in
-    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|serve:--port|serve:--host|serve:--storage|serve:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -35,6 +35,7 @@ _claude_transcripts_flags() {
     setup) printf '%s' "--check --no-hook --project --webapi --help --version" ;;
     provision) printf '%s' "--webapi --help --version" ;;
     stack) printf '%s' "--app --volumes --webapi --help --version" ;;
+    serve) printf '%s' "--port --host --storage --webapi --help --version" ;;
     sessions) printf '%s' "--limit --cwd --model --hostname --source --from --to --json --webapi --help --version" ;;
     search) printf '%s' "--limit --offset --cwd --model --hostname --source --json --webapi --help --version" ;;
     turns) printf '%s' "--role --from --to --limit --skip --json --webapi --help --version" ;;
@@ -70,7 +71,7 @@ _claude_transcripts() {
     if [[ $cur == -* ]]; then
       COMPREPLY=($(compgen -W "--help --version" -- "$cur"))
     else
-      COMPREPLY=($(compgen -W "install uninstall setup provision stack sessions search turns catchup backfill export import migrate reindex reconcile doctor compat hook statusline completions" -- "$cur"))
+      COMPREPLY=($(compgen -W "install uninstall setup provision stack serve sessions search turns catchup backfill export import migrate reindex reconcile doctor compat hook statusline completions" -- "$cur"))
     fi
     return 0
   fi
@@ -117,7 +118,7 @@ exports[`toCompletions zsh script matches its snapshot 1`] = `
 
 _claude_transcripts_valued() {
   case $1 in
-    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
+    (install:--port-base|install:--webapi|uninstall:--webapi|setup:--webapi|provision:--webapi|stack:--webapi|serve:--port|serve:--host|serve:--storage|serve:--webapi|sessions:--limit|sessions:--cwd|sessions:--model|sessions:--hostname|sessions:--source|sessions:--from|sessions:--to|sessions:--webapi|search:--limit|search:--offset|search:--cwd|search:--model|search:--hostname|search:--source|search:--webapi|turns:--role|turns:--from|turns:--to|turns:--limit|turns:--skip|turns:--webapi|catchup:--cwd|catchup:--scope|catchup:--since|catchup:--sources|catchup:--related|catchup:--exclude|catchup:--limit|catchup:--webapi|backfill:--dir|backfill:--host|backfill:--actor|backfill:--chunk-size|backfill:--session|backfill:--webapi|export:--since|export:--session|export:--webapi|import:--webapi|migrate:--to|migrate:--steps|migrate:--webapi|reindex:--webapi|reconcile:--webapi|doctor:--webapi|compat:--cc-version|compat:--webapi|hook:--session|hook:--transcript|hook:--cwd|hook:--at|hook:--source|hook:--webapi|statusline:--webapi|completions:--webapi) return 0 ;;
   esac
   return 1
 }
@@ -139,11 +140,12 @@ _claude_transcripts_choices() {
 _claude_transcripts_flags() {
   reply=()
   case $1 in
-    (install) reply=('--port-base:first port of the block' '--meili-key:generate a Meilisearch master key' '--no-hook:skip Claude Code registration' '--no-statusline:register the hook but not the statusline' '--no-app:skip the app container (run the webapi yourself)' '--no-prune:keep superseded app images' '--skip-preflight:continue past failed preflight checks' '--yes:no prompts; take documented defaults' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
+    (install) reply=('--port-base:first port of the block' '--meili-key:generate a Meilisearch master key' '--no-hook:skip Claude Code registration' '--no-statusline:register the hook but not the statusline' '--no-app:skip the app container (run \`serve\` yourself)' '--no-prune:keep superseded app images' '--skip-preflight:continue past failed preflight checks' '--yes:no prompts; take documented defaults' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (uninstall) reply=('--purge:also delete recorded history (destructive)' '--yes:skip the confirmation prompt' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (setup) reply=('--check:verify an existing install (read-only)' '--no-hook:write the config only (no registration)' '--project:per-repo registration (placeholder — not built)' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (provision) reply=('--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (stack) reply=('--app:include the app container' '--volumes:with \`down\`: delete the data volumes too' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
+    (serve) reply=('--port:port to listen on (default: $WEBAPI_PORT)' '--host:address to listen on (default: $WEBAPI_HOST, else loopback)' '--storage:server (CouchDB and S3) or folder (files on this machine), instead of the configured one' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (sessions) reply=('--limit:rows to list (default 50) / transcript entries to preview (default 30)' '--cwd:only this project directory' '--model:only this model' '--hostname:only this host' '--source:only this provenance (live | backfill | …)' '--from:only sessions overlapping at/after this ISO instant' '--to:only sessions overlapping at/before this ISO instant' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (search) reply=('--limit:results per section (default: the webapi'\\''s)' '--offset:skip this many results (paging)' '--cwd:only this project directory' '--model:only this model' '--hostname:only this host' '--source:only this provenance (live | backfill | …)' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
     (turns) reply=('--role:only this speaker' '--from:all sessions: only turns at/after this ISO instant' '--to:all sessions: only turns at/before this ISO instant' '--limit:turns to show' '--skip:skip this many (paging)' '--json:print the webapi response as JSON instead of a table' '--webapi:webapi base URL (default: $CT_WEBAPI_URL)' '--help:show help for a command (alias: -h)' '--version:print the CLI version (alias: -V)') ;;
@@ -171,6 +173,7 @@ _claude_transcripts() {
     'setup:Register the hook + write its config (it writes only through the webapi)'
     'provision:Create the CouchDB databases and the Garage bucket + key'
     'stack:Control the container stack'
+    'serve:Run the webapi, web UI and docs in this process, without the app container'
     'sessions:List / inspect sessions (via the webapi)'
     'search:Search the corpus'
     'turns:Speaker-split turns: one session, or one speaker across all sessions'
@@ -290,6 +293,7 @@ complete -c claude-transcripts -n _claude_transcripts_at_command -a uninstall -d
 complete -c claude-transcripts -n _claude_transcripts_at_command -a setup -d 'Register the hook + write its config (it writes only through the webapi)'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a provision -d 'Create the CouchDB databases and the Garage bucket + key'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a stack -d 'Control the container stack'
+complete -c claude-transcripts -n _claude_transcripts_at_command -a serve -d 'Run the webapi, web UI and docs in this process, without the app container'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a sessions -d 'List / inspect sessions (via the webapi)'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a search -d 'Search the corpus'
 complete -c claude-transcripts -n _claude_transcripts_at_command -a turns -d 'Speaker-split turns: one session, or one speaker across all sessions'
@@ -312,7 +316,7 @@ complete -c claude-transcripts -n '_claude_transcripts_in install' -l port-base 
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l meili-key -d 'generate a Meilisearch master key'
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l no-hook -d 'skip Claude Code registration'
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l no-statusline -d 'register the hook but not the statusline'
-complete -c claude-transcripts -n '_claude_transcripts_in install' -l no-app -d 'skip the app container (run the webapi yourself)'
+complete -c claude-transcripts -n '_claude_transcripts_in install' -l no-app -d 'skip the app container (run \`serve\` yourself)'
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l no-prune -d 'keep superseded app images'
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l skip-preflight -d 'continue past failed preflight checks'
 complete -c claude-transcripts -n '_claude_transcripts_in install' -l yes -d 'no prompts; take documented defaults'
@@ -343,6 +347,13 @@ complete -c claude-transcripts -n '_claude_transcripts_in stack' -l volumes -d '
 complete -c claude-transcripts -n '_claude_transcripts_in stack' -l webapi -x -d 'webapi base URL (default: $CT_WEBAPI_URL)'
 complete -c claude-transcripts -n '_claude_transcripts_in stack' -l help -d 'show help for a command (alias: -h)'
 complete -c claude-transcripts -n '_claude_transcripts_in stack' -l version -d 'print the CLI version (alias: -V)'
+
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l port -x -d 'port to listen on (default: $WEBAPI_PORT)'
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l host -x -d 'address to listen on (default: $WEBAPI_HOST, else loopback)'
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l storage -x -d 'server (CouchDB and S3) or folder (files on this machine), instead of the configured one'
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l webapi -x -d 'webapi base URL (default: $CT_WEBAPI_URL)'
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l help -d 'show help for a command (alias: -h)'
+complete -c claude-transcripts -n '_claude_transcripts_in serve' -l version -d 'print the CLI version (alias: -V)'
 
 complete -c claude-transcripts -n '_claude_transcripts_in sessions' -l limit -x -d 'rows to list (default 50) / transcript entries to preview (default 30)'
 complete -c claude-transcripts -n '_claude_transcripts_in sessions' -l cwd -x -d 'only this project directory'

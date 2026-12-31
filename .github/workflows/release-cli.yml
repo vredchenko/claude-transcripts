@@ -15,6 +15,7 @@ on:
     paths:
       - .github/workflows/release-cli.yml
       - install.sh
+      - scripts/build-cli.ts
       - scripts/smoke-cli-binary.sh
       - packages/shared/src/blueprint/cli-targets.ts
   workflow_dispatch:
@@ -43,6 +44,10 @@ jobs:
       - id: version
         run: echo "version=v$(jq -r .version packages/cli/package.json)" >> "$GITHUB_OUTPUT"
 
+      # Embedded in every binary, for `claude-transcripts serve`.
+      - name: Build the web UI and docs
+        run: bun run build && bun run build:docs
+
       - name: Cross-compile binaries
         run: |
           set -euo pipefail
@@ -50,11 +55,9 @@ jobs:
           # gen:cli-build-targets:start — generated from cli-targets.ts; do not edit
           targets="bun-linux-x64 bun-linux-x64-baseline bun-linux-x64-musl bun-linux-x64-musl-baseline bun-linux-arm64 bun-linux-arm64-musl bun-darwin-x64 bun-darwin-arm64"
           # gen:cli-build-targets:end
-          # --splitting keeps Ink out of the entry chunk; without it piped stdout is
-          # truncated (#146). Still one self-contained binary.
           for t in $targets; do
             plat="${t#bun-}"
-            bun build --compile --splitting --target="$t" packages/cli/src/cli.tsx \
+            bun run scripts/build-cli.ts --target "$t" \
               --outfile "out/claude-transcripts-$plat"
           done
           (cd out && for f in claude-transcripts-*; do sha256sum "$f" > "$f.sha256"; done)

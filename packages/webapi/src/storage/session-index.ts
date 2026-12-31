@@ -31,27 +31,7 @@
  *   reported by `/health` so staleness is visible rather than inferred.
  */
 import type { SessionAggregate } from "@claude-transcripts/shared";
-
-/**
- * How many sessions to re-read in one view request. Matches the batch used for
- * active durations: it bounds request and response size, not the number of trips.
- */
-const BATCH = 100;
-
-/** The slice of a CouchDB database handle this module uses — see the tests' fake. */
-export interface AggregateView {
-  view(
-    design: string,
-    name: string,
-    params: Record<string, unknown>,
-  ): Promise<{ rows: { key?: unknown; value?: unknown }[] }>;
-}
-
-/** One session's row, in the shape the view returns it. */
-export interface SessionIndexRow {
-  key: string;
-  value: SessionAggregate;
-}
+import type { AggregateRow, SessionStore } from "./session-store";
 
 /** What `/health` reports, so a stale or broken index is visible. */
 export interface SessionIndexStatus {
@@ -69,7 +49,7 @@ export interface SessionIndexStatus {
 
 export interface SessionIndex {
   /** Every session's row. Empty when not ready — check {@link SessionIndex.ready} first. */
-  rows(): SessionIndexRow[];
+  rows(): AggregateRow[];
   /** One session's aggregate, or undefined when this index has never seen it. */
   get(sessionId: string): SessionAggregate | undefined;
   /** True once a full load has succeeded. */
@@ -87,7 +67,7 @@ function aggregateOf(row: { key?: unknown; value?: unknown }): SessionAggregate 
   return value !== null && typeof value === "object" ? (value as SessionAggregate) : null;
 }
 
-export function createSessionIndex(db: AggregateView): SessionIndex {
+export function createSessionIndex(store: Pick<SessionStore, "aggregates">): SessionIndex {
   const sessions = new Map<string, SessionAggregate>();
   let ready = false;
   let loadedAt: string | undefined;
@@ -97,11 +77,11 @@ export function createSessionIndex(db: AggregateView): SessionIndex {
   let loading: Promise<void> | null = null;
 
   async function readAll(): Promise<void> {
-    const res = await db.view("session_index", "aggregate", { group: true, reduce: true });
+    const rows = await store.aggregates();
     // Build beside the live map and swap: a load that throws half way through must
     // leave the previous answer intact rather than a partial one.
     const next = new Map<string, SessionAggregate>();
-    for (const row of res.rows ?? []) {
+    for (const row of rows) {
       const value = aggregateOf(row);
       if (value) next.set(String(row.key), value);
     }
@@ -143,25 +123,16 @@ export function createSessionIndex(db: AggregateView): SessionIndex {
     async refresh(sessionIds) {
       // Nothing to patch into: the pending full load will pick these up anyway.
       if (!ready || sessionIds.length === 0) return;
-      const unique = [...new Set(sessionIds)];
-      for (let i = 0; i < unique.length; i += BATCH) {
-        const keys = unique.slice(i, i + BATCH);
-        try {
-          const res = await db.view("session_index", "aggregate", {
-            group: true,
-            reduce: true,
-            keys,
-          });
-          for (const row of res.rows ?? []) {
-            const value = aggregateOf(row);
-            if (value) sessions.set(String(row.key), value);
-          }
-        } catch (err) {
-          // A missed patch is staleness for one session until the next periodic
-          // reload — never a reason to stop following the feed.
-          console.error("[session-index] refresh failed (will reconcile on reload):", err);
-          return;
+      try {
+        for (const row of await store.aggregates([...new Set(sessionIds)])) {
+          const value = aggregateOf(row);
+          if (value) sessions.set(String(row.key), value);
         }
+      } catch (err) {
+        // A missed patch is staleness for one session until the next periodic
+        // reload — never a reason to stop following the feed.
+        console.error("[session-index] refresh failed (will reconcile on reload):", err);
+        return;
       }
       updatedAt = new Date().toISOString();
     },

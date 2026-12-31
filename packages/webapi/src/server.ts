@@ -1,4 +1,4 @@
-import { serveStatic } from "@hono/bun";
+import { existsSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { apiReference } from "@scalar/hono-api-reference";
 import { etag } from "hono/etag";
@@ -6,16 +6,18 @@ import { cacheControlFor, compression, isSpaAssetPath } from "./caching";
 import { dbName } from "./config";
 import type { AppContext } from "./context";
 import { blueprintRoutes } from "./routes/blueprint";
+import { exportRoutes } from "./routes/export";
 import { ingestRoutes } from "./routes/ingest";
 import { manifestRoutes } from "./routes/manifest";
 import { migrateRoutes } from "./routes/migrate";
 import { proxyRoutes } from "./routes/proxy";
 import { searchRoutes } from "./routes/search";
 import { sessionRoutes } from "./routes/sessions";
-import { couchFetch } from "./storage/couch";
+import { staticFiles } from "./static-files";
+import { type CouchHandles, couchFetch } from "./storage/couch";
 
 /** Store status for `/health`: is the sessions database actually there, now? */
-async function checkCouch(ctx: AppContext) {
+async function checkCouch(ctx: AppContext, couch: CouchHandles) {
   const database = dbName(ctx.config, "sessions");
   const base = {
     database,
@@ -25,7 +27,7 @@ async function checkCouch(ctx: AppContext) {
     ...(ctx.boot.error ? { provisioningError: ctx.boot.error } : {}),
   };
   try {
-    const res = await couchFetch(ctx.couch.url, `/${encodeURIComponent(database)}`, {
+    const res = await couchFetch(couch.url, `/${encodeURIComponent(database)}`, {
       method: "HEAD",
       signal: AbortSignal.timeout(2000),
     });
@@ -38,9 +40,14 @@ async function checkCouch(ctx: AppContext) {
           : `CouchDB returned ${res.status}`;
     return { ok: false, ...base, error: why };
   } catch (err) {
-    // Never surface ctx.couch.url — it carries credentials.
+    // Never surface couch.url — it carries credentials.
     return { ok: false, ...base, error: `CouchDB unreachable: ${(err as Error).message}` };
   }
+}
+
+function checkFolder(path: string) {
+  const ok = existsSync(path);
+  return { ok, path, ...(ok ? {} : { error: `${path} does not exist` }) };
 }
 
 export function buildServer(ctx: AppContext) {
@@ -77,13 +84,18 @@ export function buildServer(ctx: AppContext) {
    * reports "ok" and only reveals the truth as a 500 on the first write.
    */
   app.get("/health", async (c) => {
-    const couch = await checkCouch(ctx);
+    // A folder that can't be opened stops the start-up, so a running webapi has one,
+    // unless it was moved or unmounted since.
+    const stores = ctx.couch
+      ? { couch: await checkCouch(ctx, ctx.couch) }
+      : { folder: checkFolder(ctx.config.storage.folder) };
+    const ok = Object.values(stores).every((s) => s.ok);
     return c.json({
-      ok: couch.ok,
-      status: couch.ok ? "ok" : "degraded",
+      ok,
+      status: ok ? "ok" : "degraded",
       version: ctx.blueprint.identity.version,
       startedAt: ctx.boot.startedAt,
-      stores: { couch },
+      stores,
       // Reported because a stale session index is otherwise invisible: the list keeps
       // answering, just with an older set. `ready: false` means it is cold or its last
       // load failed and the list is querying CouchDB directly — slow, but correct.
@@ -95,6 +107,7 @@ export function buildServer(ctx: AppContext) {
   // introspection, under /api.
   app.route("/api", sessionRoutes(ctx));
   app.route("/api", ingestRoutes(ctx));
+  app.route("/api", exportRoutes(ctx));
   app.route("/api", searchRoutes(ctx));
   app.route("/api", proxyRoutes(ctx));
   app.route("/api", blueprintRoutes(ctx));
@@ -113,9 +126,9 @@ export function buildServer(ctx: AppContext) {
   // doesn't shadow /api or /app.
   app.route("/", manifestRoutes(ctx));
 
-  // Serve the built webui SPA at /app in production (CT_STATIC_DIR set).
-  const staticDir = ctx.config.webapi.staticDir;
-  if (staticDir) {
+  // Serve the built webui SPA at /app in production (CT_STATIC_DIR set, or embedded).
+  const webui = ctx.config.webapi.staticDir ?? ctx.embedded?.webui;
+  if (webui) {
     // An ETag only pays for itself where the client will actually revalidate. The
     // hashed assets are served `immutable` for a year and never will, so hashing
     // 670 KB of bundle on every request would buy a header nobody sends back — the
@@ -126,15 +139,16 @@ export function buildServer(ctx: AppContext) {
     );
     app.use(
       "/app/*",
-      serveStatic({
-        root: staticDir,
+      staticFiles(webui, {
         rewriteRequestPath: (p) => p.replace(/^\/app/, ""),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("spa", path)),
       }),
     );
     app.get("/app", (c) => c.redirect("/app/"));
     app.get("/app/*", async () => {
-      const index = Bun.file(`${staticDir}/index.html`);
+      const index = Bun.file(
+        typeof webui === "string" ? `${webui}/index.html` : (webui["index.html"] ?? ""),
+      );
       return new Response(await index.bytes(), {
         headers: {
           "content-type": "text/html; charset=utf-8",
@@ -145,19 +159,19 @@ export function buildServer(ctx: AppContext) {
     });
   }
 
-  // Serve the prebuilt static docs at /docs in production (CT_DOCS_DIR set). The
+  // Serve the prebuilt static docs at /docs in production (CT_DOCS_DIR set, or
+  // embedded). The
   // docs are rendered from docs/*.md by scripts/build-docs.ts and baked into the
   // combined image (containers.md); the webui links here.
-  const docsDir = ctx.config.webapi.docsDir;
-  if (docsDir) {
+  const docs = ctx.config.webapi.docsDir ?? ctx.embedded?.docs;
+  if (docs) {
     app.get("/docs", (c) => c.redirect("/docs/"));
     // Nothing in the docs build is content-hashed, so every page revalidates —
     // which an ETag turns into a 304 instead of a re-download.
     app.use("/docs/*", etag());
     app.use(
       "/docs/*",
-      serveStatic({
-        root: docsDir,
+      staticFiles(docs, {
         rewriteRequestPath: (p) => p.replace(/^\/docs\/?/, "/"),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("docs", path)),
       }),
@@ -189,8 +203,7 @@ export function buildServer(ctx: AppContext) {
     app.use("/downloads/*", etag());
     app.use(
       "/downloads/*",
-      serveStatic({
-        root: downloadsDir,
+      staticFiles(downloadsDir, {
         rewriteRequestPath: (p) => p.replace(/^\/downloads\/?/, "/"),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("downloads", path)),
       }),

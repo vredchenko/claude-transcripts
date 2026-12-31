@@ -31,6 +31,8 @@ export interface RecallConfigFile {
 
 export interface AppConfigFile {
   app?: { name?: string };
+  /** Where sessions are kept: `server` (CouchDB and S3, the default) or `folder` (ADR 0040). */
+  storage?: "server" | "folder";
   system: {
     logging: { chunk: { maxEntriesPerChunk: number; flushIntervalMs: number } };
     /**
@@ -479,6 +481,8 @@ export interface AppBlueprint {
   identity: AppIdentity;
   services: ServiceDef[];
   stores: StoreModel;
+  /** Which backend the webapi keeps sessions in. */
+  storage: "server" | "folder";
   hooks: HookTypeDef[];
   actions: ActionDef[];
   bindings: HookActionBinding[];

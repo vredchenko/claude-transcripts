@@ -3,6 +3,9 @@
   "version": "0.17.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./start": "./src/start.ts"
+  },
   "scripts": {
     "dev": "bun run --env-file=../../.env --watch src/index.ts",
     "start": "bun run --env-file=../../.env src/index.ts",

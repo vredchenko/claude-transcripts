@@ -10,17 +10,19 @@
  */
 
 import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
 import {
   type AppConfigFile,
   DEFAULT_IDLE_THRESHOLD_MS,
   resolveCouchUrl,
+  resolveStorage,
+  type StorageKind,
   stripTrailingSlashes,
+  usesMeilisearch,
 } from "@claude-transcripts/shared";
 
-const env = process.env;
-
-const CONFIG_DIR = env.CT_CONFIG_DIR ?? join(import.meta.dir, "../../../config");
+const CONFIG_DIR = process.env.CT_CONFIG_DIR ?? join(import.meta.dir, "../../../config");
 
 /** Read the raw config file (live `config.json`, else the committed template). */
 export function loadAppConfigFile(): AppConfigFile {
@@ -30,8 +32,6 @@ export function loadAppConfigFile(): AppConfigFile {
   return JSON.parse(readFileSync(path, "utf8")) as AppConfigFile;
 }
 
-const appConfig = loadAppConfigFile();
-
 export interface Config {
   webapi: {
     host: string;
@@ -40,6 +40,11 @@ export interface Config {
     docsDir?: string;
     cliBin?: string;
     downloadsDir?: string;
+  };
+  storage: {
+    kind: StorageKind;
+    /** The history folder. Only used, and only created, when `kind` is `folder`. */
+    folder: string;
   };
   couchdb: {
     /** Base URL, credential-free (from `COUCHDB_URL`, else `COUCHDB_HOST`/`PORT`). */
@@ -102,7 +107,17 @@ export interface Config {
  */
 export const DEFAULT_LIVE_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h
 
-export function loadConfig(): Config {
+/** Where `storage: "folder"` keeps history: `CT_DATA_DIR`, else beside other apps' data. */
+export function historyFolder(env: Record<string, string | undefined>): string {
+  if (env.CT_DATA_DIR) return resolve(env.CT_DATA_DIR);
+  const data = env.XDG_DATA_HOME?.trim() || join(homedir(), ".local", "share");
+  return join(data, "claude-transcripts", "history");
+}
+
+export function loadConfig(
+  appConfig: AppConfigFile = loadAppConfigFile(),
+  env: Record<string, string | undefined> = process.env,
+): Config {
   return {
     webapi: {
       host: env.WEBAPI_HOST ?? "127.0.0.1",
@@ -112,6 +127,7 @@ export function loadConfig(): Config {
       cliBin: env.CT_CLI_BIN || undefined,
       downloadsDir: env.CT_DOWNLOADS_DIR || undefined,
     },
+    storage: { kind: resolveStorage(appConfig), folder: historyFolder(env) },
     couchdb: {
       url: resolveCouchUrl(env),
       user: env.COUCHDB_USER || undefined,
@@ -129,7 +145,7 @@ export function loadConfig(): Config {
     meili: {
       host: env.MEILI_HOST ?? "http://127.0.0.1:7656",
       apiKey: env.MEILI_API_KEY || undefined,
-      enabled: appConfig.features.meilisearch === true,
+      enabled: usesMeilisearch(appConfig, env),
       // Namespaced like the databases and buckets, and defaulted for configs written
       // before this key existed — those deployments keep working and adopt the
       // namespaced names on their next `reindex` (ADR 0028).

@@ -3,4 +3,5 @@ export * from "./designs";
 export * from "./registry";
 export * from "./runner";
 export * from "./session-index";
+export * from "./speaker-split";
 export * from "./types";

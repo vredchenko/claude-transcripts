@@ -6,7 +6,7 @@
  * Deregisters the hook, stops the stack, and removes the generated config and written
  * assets. **History survives** — it lives in bind mounts under `<deployDir>/data/`, and
  * losing it to a routine uninstall would be unforgivable, so that one directory is left
- * in place. So is the hook config: it carries the machine's own settings (mirrors, a
+ * in place, as is the history folder of an instance that keeps files (`storage: "folder"`). So is the hook config: it carries the machine's own settings (mirrors, a
  * hand-set webapi URL) that the next `install` merges forward. `--purge` deletes both,
  * and only with an explicit confirmation.
  *
@@ -48,7 +48,7 @@ function removeDeployDir(deployDir: string, purge: boolean): void {
 async function confirmPurge(auto: boolean): Promise<boolean> {
   if (auto) return true;
   process.stdout.write(
-    "\nuninstall: --purge DELETES ALL RECORDED HISTORY (CouchDB + S3 data).\n" +
+    "\nuninstall: --purge DELETES ALL RECORDED HISTORY (CouchDB + S3 data, history folder).\n" +
       "Type 'delete my history' to confirm: ",
   );
   const line = (await new Response(Bun.stdin.stream()).text()).trim();
@@ -105,9 +105,14 @@ export async function runUninstall(argv: string[]): Promise<number> {
 
   if (purge) {
     rmSync(paths.appConfig, { force: true });
+    // Only the default place: a folder named with CT_DATA_DIR is the user's own.
+    rmSync(paths.historyDir, { recursive: true, force: true });
     console.log("uninstall: purged history and app config");
   } else {
     console.log(`uninstall: history kept in ${dataDir}`);
+    if (existsSync(paths.historyDir)) {
+      console.log(`uninstall: history kept in ${paths.historyDir}`);
+    }
     console.log(`uninstall: ${paths.hookConfig} and ${paths.appConfig} left in place`);
     console.log("uninstall: re-run with --purge to delete the data too");
   }

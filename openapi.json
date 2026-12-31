@@ -416,6 +416,25 @@
         },
         "required": ["ok", "id", "deleted"]
       },
+      "ExportPage": {
+        "type": "object",
+        "properties": {
+          "docs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {
+                "nullable": true
+              }
+            }
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["docs", "next"]
+      },
       "SearchResponse": {
         "type": "object",
         "properties": {
@@ -2048,6 +2067,70 @@
                     }
                   },
                   "required": ["error"]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/export/docs": {
+      "get": {
+        "operationId": "exportDocs",
+        "summary": "Every event, summary and chunk doc, a page at a time",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "description": "`next` from the previous page."
+            },
+            "required": false,
+            "description": "`next` from the previous page.",
+            "name": "after",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "exclusiveMinimum": true,
+              "maximum": 1000,
+              "default": 500,
+              "description": "Page size. A page can hold fewer docs and not be the last."
+            },
+            "required": false,
+            "description": "Page size. A page can hold fewer docs and not be the last.",
+            "name": "limit",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }

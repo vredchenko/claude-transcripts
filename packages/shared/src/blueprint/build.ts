@@ -7,6 +7,7 @@ import { HOOK_TYPES } from "./hooks";
 import { resolveRecall } from "./recall";
 import { ROUTES } from "./routes";
 import { SERVICES } from "./services";
+import { folderInstance, resolveStorage, usesMeilisearch } from "./storage";
 import { TOPOLOGY } from "./topology";
 import type { AppBlueprint, AppConfigFile, EnvLike, ServiceDef } from "./types";
 import { resolveUserSettings } from "./user-settings";
@@ -80,7 +81,11 @@ function resolveRepositories(config: AppConfigFile): Record<string, string> {
 export function buildAppBlueprint(config: AppConfigFile, env: EnvLike = {}): AppBlueprint {
   const version = APP_VERSION;
 
-  const services: ServiceDef[] = SERVICES.map((s) => ({
+  const storage = resolveStorage(config);
+  const onFolder = storage === "folder";
+  const meilisearch = usesMeilisearch(config, env);
+
+  const resolved: ServiceDef[] = SERVICES.map((s) => ({
     ...s,
     resolvedPorts: (s.ports ?? []).map((p) => ({
       internal: p.internal,
@@ -88,6 +93,9 @@ export function buildAppBlueprint(config: AppConfigFile, env: EnvLike = {}): App
       label: p.label,
     })),
   }));
+  const { services, topology } = onFolder
+    ? folderInstance(resolved, TOPOLOGY, meilisearch)
+    : { services: resolved, topology: TOPOLOGY };
 
   return {
     identity: {
@@ -99,18 +107,19 @@ export function buildAppBlueprint(config: AppConfigFile, env: EnvLike = {}): App
     },
     services,
     stores: {
-      databases: { ...config.couchdb.databases },
+      databases: onFolder ? {} : { ...config.couchdb.databases },
       buckets: { ...config.s3.buckets },
-      indexes: { ...config.meilisearch?.indexes },
-      repositories: resolveRepositories(config),
+      indexes: onFolder && !meilisearch ? {} : { ...config.meilisearch?.indexes },
+      repositories: onFolder ? {} : resolveRepositories(config),
     },
+    storage,
     hooks: HOOK_TYPES,
     actions: ACTIONS,
     bindings: BINDINGS,
     routes: ROUTES,
-    topology: TOPOLOGY,
+    topology,
     env: ENV_VARS,
-    features: config.features,
+    features: onFolder ? { ...config.features, meilisearch } : config.features,
     servicesMenu: buildServicesMenu(services, config.servicesMenu),
     system: config.system,
     recall: resolveRecall(config.recall, env),

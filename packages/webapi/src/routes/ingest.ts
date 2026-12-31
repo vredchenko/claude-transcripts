@@ -226,42 +226,28 @@ export function ingestRoutes(ctx: AppContext) {
     openapi: (r: unknown, h: (c: any) => unknown) => void;
   };
 
-  // Idempotent upsert: a session's summary has a stable id, so re-ingest carries
-  // the current _rev forward rather than 409-conflicting.
+  // Idempotent upsert: a session has one summary, and a re-ingest replaces it.
   route.openapi(summaryRoute, async (c: any) => {
-    const doc = c.req.valid("json");
-    const id: string = doc._id ?? `summary:${doc.session_id}`;
-    const db = ctx.couch.db("sessions");
-    let rev: string | undefined;
-    try {
-      rev = (await db.get(id))._rev;
-    } catch (err: any) {
-      if (err?.statusCode !== 404) throw err;
-    }
     // No search indexing here: the change follower sees this write like any other and
     // indexes it in its next batch. Indexing here too wrote every doc twice (#231).
-    await db.insert(rev ? { ...doc, _id: id, _rev: rev } : { ...doc, _id: id });
-    return c.json({ ok: true, id, updated: rev !== undefined });
+    const { id, updated } = await ctx.store.putSummary(c.req.valid("json"));
+    return c.json({ ok: true, id, updated });
   });
 
-  // Append-only: event docs get CouchDB-assigned ids (no _id in the body).
+  // Append-only: event docs get their ids from the store (no _id in the body).
   route.openapi(eventsRoute, async (c: any) => {
     const { docs } = c.req.valid("json");
     if (!docs.length) return c.json({ ok: true, inserted: 0 });
-    const res = await ctx.couch.db("sessions").bulk({ docs });
-    const inserted = Array.isArray(res) ? res.filter((r: any) => !r.error).length : docs.length;
-    return c.json({ ok: true, inserted });
+    return c.json({ ok: true, inserted: await ctx.store.addEvents(docs) });
   });
 
-  // Chunk docs carry stable ids (chunk:<id>:<byte_start>), so a re-ingest just
-  // conflicts — treated as already-present (append-only, byte-faithful).
+  // Chunk docs carry stable ids (chunk:<id>:<byte_start>), so a re-ingest
+  // finds them already present (append-only, byte-faithful).
   route.openapi(chunksRoute, async (c: any) => {
     const { docs } = c.req.valid("json");
     if (!docs.length) return c.json({ ok: true, inserted: 0 });
-    const res = await ctx.couch.db("sessions").bulk({ docs });
     // Turns reach search through the change follower, as for the summary route above.
-    const inserted = Array.isArray(res) ? res.filter((r: any) => !r.error).length : docs.length;
-    return c.json({ ok: true, inserted });
+    return c.json({ ok: true, inserted: await ctx.store.addChunks(docs) });
   });
 
   // Transcript bytes live in S3 only (ADR 0014), under <id>/transcript.jsonl.
@@ -295,53 +281,12 @@ export function ingestRoutes(ctx: AppContext) {
 
   route.openapi(highWaterRoute, async (c: any) => {
     const id = c.req.param("id");
-    // `by_session` is keyed [id, byte_start]; read backwards for the furthest chunk.
-    // `descending` swaps the bounds, so start high and end low.
-    const res = await ctx.couch.db("sessions").view("chunks", "by_session", {
-      startkey: [id, {}],
-      endkey: [id],
-      descending: true,
-      limit: 1,
-    });
-    const end = Number((res.rows as any[])[0]?.value?.byte_end ?? 0);
-    return c.json({ id, bytes: Number.isFinite(end) && end > 0 ? end : 0 });
+    return c.json({ id, bytes: await ctx.store.chunkReach(id) });
   });
 
   route.openapi(resetRoute, async (c: any) => {
     const id = c.req.param("id");
-    const db = ctx.couch.db("sessions");
-
-    /** Every doc a `<design>/by_session` view emits for this session, with its rev. */
-    const idsFrom = async (design: string): Promise<{ _id: string; _rev: string }[]> => {
-      const res = await db.view(design, "by_session", {
-        startkey: [id],
-        endkey: [id, {}],
-        reduce: false,
-        include_docs: true,
-      });
-      return (res.rows as any[])
-        .map((r) => r.doc)
-        .filter((d) => d?._id && d?._rev)
-        .map((d) => ({ _id: d._id, _rev: d._rev }));
-    };
-
-    const [events, chunks] = await Promise.all([idsFrom("events"), idsFrom("chunks")]);
-
-    const summaryId = `summary:${id}`;
-    let summary: { _id: string; _rev: string } | null = null;
-    try {
-      const doc = (await db.get(summaryId)) as { _id: string; _rev: string };
-      summary = { _id: doc._id, _rev: doc._rev };
-    } catch (err: any) {
-      // A session with no summary (still running, or crashed before SessionEnd) is a
-      // normal thing to reset — only a real failure should surface.
-      if (err?.statusCode !== 404) throw err;
-    }
-
-    const doomed = [...events, ...chunks, ...(summary ? [summary] : [])];
-    if (doomed.length) {
-      await db.bulk({ docs: doomed.map((d) => ({ ...d, _deleted: true })) });
-    }
+    const removed = await ctx.store.removeSession(id);
 
     // Drop this session from search too. Re-ingest would overwrite the entries it
     // regenerates, but not the ones it no longer produces — turns from chunks that
@@ -373,12 +318,7 @@ export function ingestRoutes(ctx: AppContext) {
     return c.json({
       ok: true,
       id,
-      deleted: {
-        summary: summary ? 1 : 0,
-        events: events.length,
-        chunks: chunks.length,
-        blobs,
-      },
+      deleted: { ...removed, blobs },
     });
   });
 

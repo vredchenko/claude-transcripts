@@ -8,6 +8,21 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **History can be kept in a folder, with no database to run.**
+  `claude-transcripts serve --storage folder` records into plain files and answers the
+  same API as before ([history-folder.md](docs/operate/history-folder.md)). It is opt-in
+  and new: CouchDB and S3 stay the default, and nothing changes for an existing install.
+  Search still needs a Meilisearch.
+- **`claude-transcripts serve` runs the app without its container.** The CLI binary now
+  carries the webapi, the web UI and the docs, and `serve` runs all three as one process
+  against the stores you already have. `install --no-app` followed by `serve` leaves
+  Docker with the stores only. Nothing changes for an existing install. The binary is
+  about 3 MB larger, and other commands start as fast as before.
+- **`GET /api/export/docs`** pages through every stored doc. `export` reads it instead of
+  CouchDB's own listing, so it needs a webapi of the same release. Bundles are unchanged.
+
 ## [0.17.0] — 2026-12-25
 
 A catch-up briefing when you come back to a project, the git state each session starts

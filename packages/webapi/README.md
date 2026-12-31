@@ -25,15 +25,20 @@ file is not an error.
 
 | Path (`src/`) | Holds |
 |---------------|-------|
-| `index.ts` | Entry point: loads config, opens the CouchDB and S3 handles, ensures the schema, serves the app. |
+| `index.ts`, `start.ts` | Entry point, and the start-up it shares with the CLI's `serve`: loads config, opens the CouchDB and S3 handles, ensures the schema, starts the follower. |
 | `server.ts` | Builds the Hono app: the routes, `/health`, and the static mounts (`/app`, `/docs`, `/cli/download`, `/downloads/`). |
 | `config.ts`, `context.ts` | Runtime config (`config/` plus the environment), and the boot outcome `/health` reports. |
-| `routes/` | `sessions`, `search`, `ingest`, `migrate` (typed, in the spec); `proxy` (CouchDB, S3, Fossil), `blueprint`, `manifest` (plain); `validation` shapes request-validation failures like every other error. |
+| `static-files.ts` | Serving a built site from a directory, or from files embedded in the CLI binary. |
+| `routes/` | `sessions`, `search`, `ingest`, `export`, `migrate` (typed, in the spec); `proxy` (CouchDB, S3, Fossil), `blueprint`, `manifest` (plain); `validation` shapes request-validation failures like every other error. |
+| `storage/session-store.ts` | The interface every read and write of session docs goes through. Its methods are the questions the routes ask; add one there rather than querying a store from a route. |
+| `storage/couch-session-store.ts` | That interface over CouchDB: the views, the writes, the `_changes` feed and its checkpoint. |
+| `storage/folder-session-store.ts`, `storage/folder-blob-store.ts`, `storage/folder-paths.ts` | The same two interfaces over a [history folder](../../docs/operate/history-folder.md). `index.db` is derived: change its schema freely, since a changed schema or view rebuilds it. |
+| `storage/views.ts` | Runs the CouchDB view functions in this process, so the folder's rollups and turns are the views' by construction. |
 | `storage/couch.ts` | `db(key)` opens a database by its logical key in `couchdb.databases`. |
 | `storage/s3-blob-store.ts`, `storage/blob-store.ts` | Blob access; path-style addressing. Writes only via `PUT /api/ingest/{id}/transcript` and `DELETE /api/ingest/{id}?blobs=true`. Never creates the bucket. |
 | `storage/ensure.ts` | Boot, idempotent: system databases, every configured database, pending migrations, the Mango index on `type`, then the session index and the change follower. |
 | `storage/migrations.ts` | The migration engine's CouchDB writes (the CLI drives migrations through the webapi). |
-| `storage/changes-follower.ts` | Follows `_changes` and keeps the session index and the search indexes current from it; starts the reconcile sweep. |
+| `storage/changes-follower.ts` | Follows the store's writes and keeps the session index and the search indexes current from it; starts the reconcile sweep. |
 | `storage/search-buffer.ts`, `storage/turn-tiers.ts`, `storage/meili.ts` | Batching the feed's search work; the live and archive turn indexes and how turns move between them; the fetch-based Meilisearch client. |
 | `storage/session-index.ts`, `storage/active-duration.ts` | The in-memory session list, and active time per session. |
 | `storage/reconcile-sweep.ts` | Finalising sessions that never fired `SessionEnd`. |
