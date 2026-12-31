@@ -1,5 +1,5 @@
 /**
- * Follows CouchDB's `_changes` feed and keeps two readers current from it: the
+ * Follows the store's change feed (CouchDB's `_changes`) and keeps two readers current from it: the
  * in-memory session index, and the Meilisearch indexes.
  *
  * Indexing used to happen only as a side effect of `/api/ingest/*`, which left a hole:
@@ -54,110 +54,9 @@ import {
   sessionFilter,
 } from "./turn-tiers";
 
-/**
- * Doc id of the resume point, so a restart doesn't replay the whole feed.
- *
- * `_local/` is load-bearing rather than tidy: CouchDB excludes local documents from
- * `_changes` by design. Keeping the checkpoint as an ordinary doc in the database this
- * follower *follows* closed a feedback loop — the write was itself a change, the
- * longpoll returned at once with a batch holding nothing indexable, and the handler
- * checkpointed again. Nothing throttled it but CouchDB's round-trip time. One idle
- * instance reached 5.1M revisions of that single document at ~10 writes/sec, holding a
- * CPU core and a database file 78% larger than its live data (#89).
- *
- * Damping the loop (checkpoint only when a batch indexed something) would have left it
- * latent — a real batch still wakes the feed once more. `_local/` removes the edge
- * instead, and matches what a checkpoint already is: not replicated, and meaningless
- * outside this instance ([bundles.md](../../../../docs/design/bundles.md)).
- */
-const CHECKPOINT_ID = "_local/search_checkpoint";
-// Named for search because that is what first wrote it. Deliberately unchanged when
-// this module grew a second consumer: the id *is* the persisted state, and renaming
-// it would silently restart every existing instance's feed from `now`.
-
-/** Where the resume point lived before #89, adopted and removed on the first run after. */
-const LEGACY_CHECKPOINT_ID = "search_checkpoint";
-
-/** The doc `type` both the local and the legacy checkpoint carry. */
-const CHECKPOINT_TYPE = "search_checkpoint";
-
 export interface ChangesFollower {
   /** Stop following, and resolve once anything buffered for search has been flushed. */
   stop(): Promise<void>;
-}
-
-/** The slice of a CouchDB database the checkpoint needs — see the tests' fake. */
-export interface CheckpointStore {
-  get(id: string): Promise<any>;
-  insert(doc: any, docName?: string): Promise<any>;
-  destroy(id: string, rev: string): Promise<any>;
-}
-
-/** The `seq` at `id`, or null when the doc is absent or holds nothing usable. */
-async function readSeq(db: CheckpointStore, id: string): Promise<string | null> {
-  try {
-    const doc = await db.get(id);
-    return typeof doc?.seq === "string" ? doc.seq : null;
-  } catch {
-    return null; // no checkpoint yet
-  }
-}
-
-/**
- * Read the stored `_changes` sequence, or null when we've never followed before.
- *
- * An instance upgrading across #89 still has its position in the old ordinary doc.
- * Adopt it — restarting at `now` would silently skip everything written between that
- * checkpoint and this boot — then delete it, both so it stops waking the feed and so
- * compaction can reclaim the revision tree it grew while spinning. New checkpoint
- * first: a crash between the two costs a replay, the other order costs the position.
- */
-export async function readCheckpoint(db: CheckpointStore): Promise<string | null> {
-  const current = await readSeq(db, CHECKPOINT_ID);
-  if (current) return current;
-
-  let legacy: any;
-  try {
-    legacy = await db.get(LEGACY_CHECKPOINT_ID);
-  } catch {
-    return null; // nothing to adopt — a fresh instance starts at `now`
-  }
-  // Only our own doc. Anything else at that id is somebody else's, and deleting a
-  // document we can't account for is not a repair.
-  if (legacy?.type !== CHECKPOINT_TYPE) return null;
-
-  const seq = typeof legacy.seq === "string" ? legacy.seq : null;
-  if (seq) await writeCheckpoint(db, seq);
-  try {
-    await db.destroy(LEGACY_CHECKPOINT_ID, legacy._rev);
-  } catch {
-    // Still spinning until the next boot retries, but the position is already saved.
-  }
-  return seq;
-}
-
-/**
- * Store the resume point. Mutable operational state, like the migration marker —
- * not session history, so it doesn't break the append-only rule for session docs.
- *
- * No read-before-write: a `_local/` doc has no revision tree (CouchDB answers every
- * write with `0-1`), so an overwrite needs no `_rev` and this costs one round trip
- * per batch instead of two.
- */
-export async function writeCheckpoint(db: CheckpointStore, seq: string): Promise<void> {
-  try {
-    await db.insert(
-      {
-        _id: CHECKPOINT_ID,
-        type: CHECKPOINT_TYPE,
-        seq,
-        updated_at: new Date().toISOString(),
-      },
-      CHECKPOINT_ID,
-    );
-  } catch {
-    // A lost checkpoint only costs us a replay, never correctness.
-  }
 }
 
 /**
@@ -235,7 +134,6 @@ export function bufferForSearch(buffer: SearchBuffer, docs: any[]): void {
  */
 async function flushSearch(
   ctx: AppContext,
-  db: any,
   batch: SearchBatch,
   promote: Set<string>,
 ): Promise<void> {
@@ -243,7 +141,7 @@ async function flushSearch(
   for (const row of batch.turns.values()) turnSessions.add(String(row.sessionId));
   // The session index is patched from every batch as it arrives, so when it is warm
   // the rollups are already in memory and this costs no round trip at all.
-  const aggs = await sessionAggregates(ctx, db, [...new Set([...batch.running, ...turnSessions])]);
+  const aggs = await sessionAggregates(ctx, [...new Set([...batch.running, ...turnSessions])]);
 
   const sessionDocs = [...batch.summaries.values()];
   for (const id of batch.running) {
@@ -280,14 +178,14 @@ async function flushSearch(
  * search de-duplicates by turn id. A batch the archive rejects stays where it is and
  * is retried next pass. Returns the sessions that could not be promoted.
  */
-async function promoteSessions(ctx: AppContext, db: any, ids: string[]): Promise<string[]> {
+async function promoteSessions(ctx: AppContext, ids: string[]): Promise<string[]> {
   const archive = indexName(ctx.config, TURNS_INDEX_KEY);
   const live = indexName(ctx.config, LIVE_TURNS_INDEX_KEY);
   const failed: string[] = [];
   for (let i = 0; i < ids.length; i += PROMOTE_BATCH) {
     const group = ids.slice(i, i + PROMOTE_BATCH);
     try {
-      const turns = await loadSessionTurns(db, group);
+      const turns = await loadSessionTurns(ctx.store, group);
       const tasks: number[] = [];
       for (let j = 0; j < turns.length; j += INDEX_BATCH) {
         const task = await ctx.meili.index(archive, turns.slice(j, j + INDEX_BATCH));
@@ -342,7 +240,6 @@ function ownedIndexes(ctx: AppContext): string[] {
  */
 export function createSearchFlusher(
   ctx: AppContext,
-  db: any,
   taskRetentionMs = ctx.config.system.search?.taskRetentionMs ?? DEFAULT_TASK_RETENTION_MS,
 ): SearchFlusher {
   const buffer = new SearchBuffer();
@@ -385,14 +282,14 @@ export function createSearchFlusher(
     enqueue(async () => {
       const batch = buffer.take();
       try {
-        await flushSearch(ctx, db, batch, promote);
+        await flushSearch(ctx, batch, promote);
       } catch (err) {
         // The rows are dropped, not retried, and the checkpoint still advances past
         // them: the live rebuild and `POST /api/search/reindex` are the
         // reconciliation paths, as they were when a per-batch index failed.
         console.error("[changes] flushing search updates failed (continuing):", err);
       }
-      if (batch.seq) await writeCheckpoint(db, batch.seq);
+      if (batch.seq) await ctx.store.savePosition(batch.seq);
       if (Date.now() - lastPrune >= taskRetentionMs) {
         lastPrune = Date.now();
         await ctx.meili.pruneTasks(ownedIndexes(ctx), taskRetentionMs);
@@ -407,13 +304,13 @@ export function createSearchFlusher(
         // went quiet without ending.
         const liveUid = indexName(ctx.config, LIVE_TURNS_INDEX_KEY);
         const held = (await ctx.meili.facets(liveUid, ["sessionId"])).sessionId ?? [];
-        const heldAggs = await sessionAggregates(ctx, db, held);
+        const heldAggs = await sessionAggregates(ctx, held);
         const heldLive = liveClassifier(ctx, heldAggs);
         for (const id of held) if (!heldLive(id)) promote.add(id);
 
         const ids = [...promote];
         promote.clear();
-        const failed = await promoteSessions(ctx, db, ids);
+        const failed = await promoteSessions(ctx, ids);
         for (const id of failed) promote.add(id);
 
         // The rebuild needs the full session list, which only a warm index has.
@@ -423,7 +320,7 @@ export function createSearchFlusher(
           const isLive = liveClassifier(ctx, all);
           // Sessions still waiting on promotion stay in the live index until it lands.
           const keep = [...all.keys()].filter((id) => isLive(id) || promote.has(id));
-          const turns = await loadSessionTurns(db, keep);
+          const turns = await loadSessionTurns(ctx.store, keep);
           const { failures } = await rebuildIndex(
             ctx.meili,
             liveUid,
@@ -442,92 +339,58 @@ export function createSearchFlusher(
 }
 
 export function startChangesFollower(ctx: AppContext): ChangesFollower {
-  const db = ctx.couch.db("sessions") as any;
   const flushIntervalMs =
     ctx.config.system.search?.flushIntervalMs ?? DEFAULT_SEARCH_FLUSH_INTERVAL_MS;
   const archiveIntervalMs =
     ctx.config.system.search?.archiveIntervalMs ?? DEFAULT_ARCHIVE_INTERVAL_MS;
-  const { buffer, flush, maintain } = createSearchFlusher(ctx, db);
-  let stopped = false;
+  const { buffer, flush, maintain } = createSearchFlusher(ctx);
   let timer: ReturnType<typeof setInterval> | undefined;
   let maintenance: ReturnType<typeof setInterval> | undefined;
   // The follower keeps the session index current, which is what tells it which
   // sessions went quiet without ending — so it is also what finalises them.
   const reconcile = startReconcileSweep(ctx);
 
-  void (async () => {
-    const since = (await readCheckpoint(db)) ?? "now";
-    if (stopped) return;
+  if (ctx.meili.enabled) {
+    timer = setInterval(() => void flush(), flushIntervalMs);
+    maintenance = setInterval(() => void maintain(), archiveIntervalMs);
+    // Never the thing holding the process open.
+    timer.unref?.();
+    maintenance.unref?.();
+  }
 
-    if (ctx.meili.enabled) {
-      timer = setInterval(() => void flush(), flushIntervalMs);
-      maintenance = setInterval(() => void maintain(), archiveIntervalMs);
-      // Never the thing holding the process open.
-      timer.unref?.();
-      maintenance.unref?.();
-    }
+  const feed = ctx.store.follow(async ({ docs, position }) => {
+    try {
+      // Every doc type the aggregate maps over — `event`, `summary` and `chunk` —
+      // changes the answer for its session, so all three are re-read. The session
+      // index stays per batch: it is in memory, and the list should be live.
+      await ctx.sessionIndex.refresh([
+        ...new Set(docs.filter((d) => d.session_id).map((d) => String(d.session_id))),
+      ]);
 
-    // `wait: true` holds the next request until we've handled the current batch, so a
-    // burst of writes can't outrun the indexer or balloon memory.
-    const feed = db.changesReader.start({
-      since,
-      includeDocs: true,
-      batchSize: 100,
-      wait: true,
-    });
-
-    feed.on("batch", async (batch: any[]) => {
-      try {
-        const docs = batch.map((c) => c?.doc).filter((d) => d && !d._deleted);
-
-        // Every doc type the aggregate maps over — `event`, `summary` and `chunk` —
-        // changes the answer for its session, so all three are re-read. The session
-        // index stays per batch: it is in memory, and the list should be live.
-        await ctx.sessionIndex.refresh([
-          ...new Set(docs.filter((d) => d.session_id).map((d) => String(d.session_id))),
-        ]);
-
-        const last = batch[batch.length - 1];
-        if (ctx.meili.enabled) {
-          bufferForSearch(buffer, docs);
-          if (last?.seq) buffer.advance(String(last.seq));
-          // A live session just ended: that's when someone goes looking for it, so it
-          // doesn't wait out the interval. Live only — a backfill writes a summary per
-          // session, and flushing on each would bring back one update per doc.
-          // Awaited, so `wait` mode turns a burst into backpressure rather than memory.
-          if (buffer.size >= MAX_BUFFERED_ROWS || docs.some(isLiveSessionEnd)) await flush();
-        } else if (last?.seq) {
-          await writeCheckpoint(db, String(last.seq));
-        }
-      } catch (err) {
-        // Never let a batch failure stop the feed — the periodic index reload and
-        // `POST /api/search/reindex` are the reconciliation paths.
-        console.error("[changes] handling a change batch failed (continuing):", err);
-      } finally {
-        // In `wait` mode nano pauses the feed *before* emitting the batch and waits
-        // for an explicit resume — there's no done-callback on the event. Miss this
-        // and the feed delivers exactly one batch and then stalls forever.
-        db.changesReader.resume();
+      if (ctx.meili.enabled) {
+        bufferForSearch(buffer, docs);
+        if (position) buffer.advance(position);
+        // A live session just ended: that's when someone goes looking for it, so it
+        // doesn't wait out the interval. Live only — a backfill writes a summary per
+        // session, and flushing on each would bring back one update per doc.
+        // Awaited, so the feed's wait turns a burst into backpressure rather than memory.
+        if (buffer.size >= MAX_BUFFERED_ROWS || docs.some(isLiveSessionEnd)) await flush();
+      } else if (position) {
+        await ctx.store.savePosition(position);
       }
-    });
-
-    feed.on("error", (err: unknown) => {
-      // nano retries transient errors itself; anything surfacing here is worth seeing.
-      console.error("[changes] feed error:", err);
-    });
-  })();
+    } catch (err) {
+      // Never let a batch failure stop the feed — the periodic index reload and
+      // `POST /api/search/reindex` are the reconciliation paths.
+      console.error("[changes] handling a change batch failed (continuing):", err);
+    }
+  });
 
   return {
     async stop() {
-      stopped = true;
       if (timer) clearInterval(timer);
       if (maintenance) clearInterval(maintenance);
       reconcile?.stop();
-      try {
-        db.changesReader.stop();
-      } catch {
-        // already stopped
-      }
+      feed.stop();
       // Whatever was buffered goes out now rather than waiting on a restart's replay.
       // Awaited, so a caller shutting down can hold the exit until it has landed.
       if (ctx.meili.enabled) await flush();

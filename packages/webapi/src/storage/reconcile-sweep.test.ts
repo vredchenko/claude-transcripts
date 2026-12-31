@@ -1,12 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { AppContext } from "../context";
 import { type CliRunner, selfUrl, staleSessionIds, startReconcileSweep } from "./reconcile-sweep";
-import type { SessionIndexRow } from "./session-index";
+import type { AggregateRow } from "./session-store";
 
 const NOW = Date.parse("2026-10-26T12:00:00Z");
 const ago = (h: number) => new Date(NOW - h * 3600_000).toISOString();
 
-function row(key: string, last: string, ended = false): SessionIndexRow {
+function row(key: string, last: string, ended = false): AggregateRow {
   return {
     key,
     value: {

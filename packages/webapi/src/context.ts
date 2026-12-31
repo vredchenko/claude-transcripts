@@ -4,6 +4,7 @@ import type { BlobStore } from "./storage/blob-store";
 import type { CouchHandles } from "./storage/couch";
 import type { Meili } from "./storage/meili";
 import type { SessionIndex } from "./storage/session-index";
+import type { SessionStore } from "./storage/session-store";
 
 /**
  * Outcome of boot-time provisioning. Startup deliberately never blocks on the
@@ -20,10 +21,22 @@ export interface BootStatus {
   error?: string;
 }
 
-/** Everything the route handlers need. Built once at boot in index.ts. */
+/**
+ * Static sites carried inside the binary: served path (`index.html`,
+ * `assets/index-abc.js`) → the embedded file to read it from.
+ */
+export interface EmbeddedSite {
+  webui?: Record<string, string>;
+  docs?: Record<string, string>;
+}
+
+/** Everything the route handlers need. Built once at boot in start.ts. */
 export interface AppContext {
   config: Config;
+  /** CouchDB itself, for what is about it: the proxy, migrations, health. */
   couch: CouchHandles;
+  /** Every read and write of session docs. */
+  store: SessionStore;
   blob: BlobStore;
   /** full-text search (optional; best-effort — no-ops when disabled/unreachable) */
   meili: Meili;
@@ -37,4 +50,6 @@ export interface AppContext {
   sessionIndex: SessionIndex;
   /** what boot-time store provisioning did — reported by `/health` */
   boot: BootStatus;
+  /** the web UI and docs, if embedded; a configured directory wins over these */
+  embedded?: EmbeddedSite;
 }

@@ -4,13 +4,13 @@
  *   claude-transcripts export <dir> [--since ISO] [--session ID] [--no-blobs]
  *                                   [--webapi URL]
  *
- * Reads everything through the webapi's read-only proxies, like every other consumer
+ * Reads everything through the webapi, like every other consumer
  * ([ADR 0016](../../../docs/design/decisions/0016-webapi-is-the-io-gateway.md)) — docs
- * via `/api/couch`, blobs via `/api/s3`.
+ * via `/api/export/docs`, whatever store holds them, blobs via `/api/s3`.
  *
  * Two properties worth stating, because they shape the code:
  *
- * - **Nothing is buffered.** Docs are paged out of CouchDB and appended to
+ * - **Nothing is buffered.** Docs are paged out of the store and appended to
  *   `docs.ndjson` as they arrive; blobs stream object → file. On a real instance the
  *   blobs are ~11x everything else, so holding a bundle in memory would be the one
  *   thing guaranteed not to scale.
@@ -22,15 +22,14 @@
 import { mkdirSync } from "node:fs";
 import { hostname } from "node:os";
 import { join } from "node:path";
+import { exportDocs } from "../api/generated";
 import { setWebapiUrl, webapiUrl } from "../api/http";
-import { loadAppConfig } from "../lib/app-config";
 import { parseFlags, strOpt } from "../lib/args";
 import {
   BUNDLE_FORMAT,
   type BundleManifest,
   bundlePaths,
   formatBytes,
-  isExportableDoc,
   prepareBundleDir,
   restrictMode,
   streamToFile,
@@ -38,7 +37,7 @@ import {
   writeManifest,
 } from "../lib/bundle";
 
-/** Docs per `_all_docs` page — bounded memory regardless of corpus size. */
+/** Docs per page — bounded memory regardless of corpus size. */
 const PAGE = 500;
 
 async function getJson<T>(path: string): Promise<T> {
@@ -66,11 +65,6 @@ async function appVersion(): Promise<string> {
   }
 }
 
-interface AllDocsRow {
-  id: string;
-  doc?: Record<string, unknown> & { type?: string; session_id?: string; timestamp?: string };
-}
-
 export async function runExport(argv: string[]): Promise<number> {
   const { positionals, options } = parseFlags(argv);
   const dir = positionals[0];
@@ -86,9 +80,6 @@ export async function runExport(argv: string[]): Promise<number> {
   const sessions = onlySession ? [onlySession] : null;
   const withBlobs = options["no-blobs"] !== true;
 
-  const app = loadAppConfig();
-  const db = app.couchdb.databases.sessions ?? "claude-transcripts-sessions";
-
   console.log(`export: ${webapiUrl()} → ${dir}`);
   prepareBundleDir(dir);
   const paths = bundlePaths(dir);
@@ -98,44 +89,24 @@ export async function runExport(argv: string[]): Promise<number> {
   const sink = Bun.file(paths.docs).writer();
   const sessionIds = new Set<string>();
   let docCount = 0;
-  let skipped = 0;
-  let startkey: string | undefined;
 
   try {
-    for (;;) {
-      const params = new URLSearchParams({
-        include_docs: "true",
-        limit: String(PAGE + 1), // one extra row tells us where the next page starts
-      });
-      if (startkey) params.set("startkey", JSON.stringify(startkey));
-      const page = await getJson<{ rows: AllDocsRow[] }>(
-        `/api/couch/${encodeURIComponent(db)}/_all_docs?${params}`,
-      );
-      const rows = page.rows ?? [];
-      const batch = rows.slice(0, PAGE);
-      if (!batch.length) break;
-
-      for (const row of batch) {
-        const doc = row.doc;
-        if (!doc) continue;
-        if (!isExportableDoc(row.id, doc.type)) {
-          skipped++;
-          continue;
-        }
+    for (let after: string | undefined; ; ) {
+      const page = await exportDocs({ after, limit: PAGE });
+      for (const raw of page.docs) {
+        const doc = raw as { session_id?: string; timestamp?: unknown };
         const sid = doc.session_id;
         if (sessions && (!sid || !sessions.includes(sid))) continue;
         if (since && typeof doc.timestamp === "string" && doc.timestamp < since) continue;
 
-        const line = `${JSON.stringify(toBundleDoc(doc))}\n`;
+        const line = `${JSON.stringify(toBundleDoc(raw))}\n`;
         hasher.update(line);
         sink.write(line);
         docCount++;
         if (sid) sessionIds.add(sid);
       }
-
-      if (rows.length <= PAGE) break;
-      startkey = rows[PAGE]?.id;
-      if (!startkey) break;
+      if (page.next === null) break;
+      after = page.next;
     }
   } finally {
     await sink.end();
@@ -145,9 +116,7 @@ export async function runExport(argv: string[]): Promise<number> {
   const checksums: Record<string, string> = {
     "docs.ndjson": `sha256:${hasher.digest("hex")}`,
   };
-  console.log(
-    `  docs    ${docCount} written, ${skipped} excluded (design docs, schema marker, checkpoint)`,
-  );
+  console.log(`  docs    ${docCount} written`);
   console.log(`  sessions ${sessionIds.size}`);
 
   // ── Blobs ───────────────────────────────────────────────────────────────────

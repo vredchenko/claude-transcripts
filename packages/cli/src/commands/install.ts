@@ -271,7 +271,7 @@ export async function runInstall(argv: string[]): Promise<number> {
     // The hook writes only through the webapi (#288): until one answers on the URL the
     // hook config names, every session is reported as NOT recording.
     console.log(
-      "  --no-app: skipped — run the webapi yourself; the hook records nothing until it answers",
+      "  --no-app: skipped — run `claude-transcripts serve`; the hook records nothing until it answers",
     );
   } else {
     try {

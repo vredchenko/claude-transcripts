@@ -55,6 +55,7 @@ Not built: `couch` / `s3` passthroughs and `meta post` enrichment.
 | `setup [options]` | Register the hook + write its config (it writes only through the webapi) |
 | `provision` | Create the CouchDB databases and the Garage bucket + key |
 | `stack [action] [options]` | Control the container stack |
+| `serve [options]` | Run the webapi, web UI and docs in this process, without the app container |
 
 **Daily use**
 
@@ -102,7 +103,7 @@ Set up everything: stores, app, and the Claude Code hook
 | `--meili-key` | generate a Meilisearch master key |
 | `--no-hook` | skip Claude Code registration |
 | `--no-statusline` | register the hook but not the statusline |
-| `--no-app` | skip the app container (run the webapi yourself) |
+| `--no-app` | skip the app container (run `serve` yourself) |
 | `--no-prune` | keep superseded app images |
 | `--skip-preflight` | continue past failed preflight checks |
 | `--yes` | no prompts; take documented defaults |
@@ -166,6 +167,20 @@ Control the container stack
 claude-transcripts stack up --app
 claude-transcripts stack logs couchdb
 claude-transcripts stack down --volumes
+```
+
+### `serve [options]`
+
+Run the webapi, web UI and docs in this process, without the app container
+
+| Option | |
+|---|---|
+| `--port <n>` | port to listen on (default: $WEBAPI_PORT) |
+| `--host <value>` | address to listen on (default: $WEBAPI_HOST, else loopback) |
+
+```bash
+claude-transcripts serve
+claude-transcripts serve --port 7700
 ```
 
 ### `sessions [id] [options]`

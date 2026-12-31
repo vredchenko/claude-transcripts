@@ -89,3 +89,23 @@ case "$out" in
   *systemMessage*) ok "hook run handles an event offline" ;;
   *) fail "hook run printed no systemMessage: $out" ;;
 esac
+
+# `serve` with no stores: it must still come up (and say it is degraded), with the web UI
+# and docs out of the binary. Emulation makes the start slow, hence the patience.
+port=7689
+# Not through `run`: a function in the background is a subshell, and `$!` must be the server.
+# shellcheck disable=SC2086
+${qemu:+qemu-x86_64 -cpu "$qemu"} "$bin" serve --port "$port" >"$tmp/serve" 2>&1 &
+server=$!
+trap 'kill "$server" 2>/dev/null || true; rm -rf "$tmp"' EXIT INT TERM
+base="http://127.0.0.1:$port"
+tries=0
+until curl -fsS "$base/health" >"$tmp/health" 2>/dev/null; do
+  tries=$((tries + 1))
+  [ "$tries" -lt 60 ] || { cat "$tmp/serve"; fail "serve never answered /health"; }
+  sleep 1
+done
+grep -q '"degraded"' "$tmp/health" || fail "serve without stores should be degraded: $(cat "$tmp/health")"
+curl -fsS "$base/app/" | grep -q '<div id="root">' || fail "serve has no web UI in it"
+curl -fsS "$base/docs/" | grep -q "Claude Transcripts" || fail "serve has no docs in it"
+ok "serve answers, with the web UI and docs"

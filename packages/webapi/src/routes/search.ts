@@ -363,27 +363,20 @@ export function searchRoutes(ctx: AppContext) {
       });
     }
 
-    const db = ctx.couch.db("sessions");
-
-    // Sessions: every `summary` doc, via the date view (reduce off so rows are docs).
-    const summaries = await db.view("sessions", "by_date", { reduce: false, include_docs: true });
-    const sessionDocs = (summaries.rows as any[])
-      .map((r) => r.doc)
-      .filter((d) => d?.type === "summary")
-      .map((d) => toSessionSearchDoc(d));
+    // Sessions: every `summary` doc.
+    const sessionDocs = (await ctx.store.summaries()).map((d) => toSessionSearchDoc(d));
 
     // …plus the ones with no summary yet — running, or crashed before SessionEnd.
     // Building the index from `summary` docs alone made a session findable only after
     // it ended, so the sessions you'd most want to search for were the missing ones.
     // The aggregate has a row per session either way; take the rows that carry no
     // summary, and leave the ended ones to the projection above.
-    // Deliberately queried from CouchDB rather than read from `ctx.sessionIndex`,
+    // Deliberately queried from the store rather than read from `ctx.sessionIndex`,
     // even though the index holds exactly these rows: reindex is the reconciliation
     // path, the thing you run when you suspect a reader has drifted. Rebuilding one
     // cache from another would make it unable to detect the drift it exists to fix.
-    const aggregate = await db.view("session_index", "aggregate", { group: true, reduce: true });
     const aggs = new Map<string, any>();
-    for (const row of aggregate.rows as any[]) {
+    for (const row of await ctx.store.aggregates()) {
       if (row?.value) aggs.set(String(row.key), row.value);
       const agg = row?.value;
       if (!agg || agg.summary) continue;
@@ -393,14 +386,12 @@ export function searchRoutes(ctx: AppContext) {
     }
 
     // Turns: every full-content `chunk` doc. Byte-range-only chunks project to nothing.
-    const chunks = await db.view("chunks", "by_session", { include_docs: true });
     const isLive = liveClassifier(ctx, aggs);
     const archiveDocs: Record<string, unknown>[] = [];
     const liveDocs: Record<string, unknown>[] = [];
-    for (const r of chunks.rows as any[]) {
-      if (r.doc?.type !== "chunk") continue;
-      const rows = toTurnSearchDocs(r.doc);
-      (isLive(String(r.doc.session_id)) ? liveDocs : archiveDocs).push(...rows);
+    for (const chunk of await ctx.store.allChunks()) {
+      const rows = toTurnSearchDocs(chunk);
+      (isLive(String(chunk.session_id)) ? liveDocs : archiveDocs).push(...rows);
     }
 
     const [sessions, turns, liveTurns] = await Promise.all([

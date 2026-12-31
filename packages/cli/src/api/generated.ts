@@ -169,6 +169,14 @@ export interface SessionResetResult {
   deleted: SessionResetResultDeleted;
 }
 
+export type ExportPageDocsItem = { [key: string]: unknown };
+
+export interface ExportPage {
+  docs: ExportPageDocsItem[];
+  /** @nullable */
+  next: string | null;
+}
+
 export interface SearchHit {
   sessionId: string;
   timestamp?: string;
@@ -621,6 +629,17 @@ export type ResetSession500 = {
   error: string;
 };
 
+export type ExportDocsParams = {
+  /** `next` from the previous page. */
+  after?: string;
+  /**
+   * Page size. A page can hold fewer docs and not be the last.
+   * @maximum 1000
+   * @exclusiveMinimum 0
+   */
+  limit?: number;
+};
+
 export type SearchParams = {
   /** Query text. Empty or omitted returns no hits. */
   q?: string;
@@ -938,6 +957,35 @@ export const resetSession = async (
   return customFetch<SessionResetResult>(getResetSessionUrl(id, params), {
     ...options,
     method: "DELETE",
+  });
+};
+
+export const getExportDocsUrl = (params?: ExportDocsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/export/docs?${stringifiedParams}`
+    : `/api/export/docs`;
+};
+
+/**
+ * @summary Every event, summary and chunk doc, a page at a time
+ */
+export const exportDocs = async (
+  params?: ExportDocsParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ExportPage> => {
+  return customFetch<ExportPage>(getExportDocsUrl(params), {
+    ...options,
+    method: "GET",
   });
 };
 
