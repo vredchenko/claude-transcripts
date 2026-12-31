@@ -21,7 +21,7 @@ response shapes for the typed `/api` routes are in the OpenAPI spec, browsable a
 | `/api/couch/*` | Read-only passthrough to CouchDB's HTTP API (docs, views). |
 | `/api/s3/{bucketKey}/*` | Read-only object reads by logical bucket key, e.g. `/api/s3/sessions/<id>/transcript.jsonl`. |
 | `/api/docs`, `/api/openapi.json` | Scalar API reference and the OpenAPI spec. |
-| `/app` | The webui, when `CT_STATIC_DIR` is set. |
+| `/app` | The webui, when `CT_STATIC_DIR` is set or the binary embeds it (`serve`). |
 | `/docs` | These docs as HTML, when `CT_DOCS_DIR` is set. |
 | `/cli/download` | The bundled CLI binary, when `CT_CLI_BIN` is set. |
 | `/downloads/` | A directory of downloadable files, when `CT_DOWNLOADS_DIR` is set. The [all-in-one image](../operate/omnibus.md) puts the CLI for every platform and the Claude Code plugin bundle there. |

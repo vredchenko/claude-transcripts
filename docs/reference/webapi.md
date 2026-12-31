@@ -29,6 +29,11 @@ directory); secrets and endpoints from the environment
 The version `/health` and the OpenAPI document report is not configurable: it is the
 lockstep version in `package.json`, spelled `vX.Y.Z`.
 
+Two things run it: the app image, and `claude-transcripts serve`, which has the web UI and
+docs inside the binary and offers itself at `/cli/download`
+([installation.md](../start/installation.md#without-the-app-container)). Setting
+`CT_STATIC_DIR` or `CT_DOCS_DIR` replaces what `serve` embeds.
+
 ## HTTP API
 
 The typed routes (`/api/sessions*`, `/api/turns`, `/api/search*`, `/api/ingest/*`,

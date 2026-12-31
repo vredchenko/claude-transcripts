@@ -106,16 +106,17 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH:-amd64} GOTOOLCHAI
 
 # ── downloads: the CLI for every platform + the Claude Code plugin ─────────────
 # Cross-compiled from the app image's own sources, so the binaries are the same
-# version as the app (and the CLI on this container's PATH). Same flags as the
-# release workflow (release-cli.yml); --splitting is the #146 fix.
+# version as the app (and the CLI on this container's PATH). Same script as the
+# release workflow (release-cli.yml), embedding the UI and docs the image already has.
 FROM --platform=$BUILDPLATFORM ${APP_IMAGE} AS downloads
 WORKDIR /app
 # gen:omnibus-cli-targets:start — generated from cli-targets.ts (`omnibus: true`); do not edit
 ARG CLI_TARGETS="linux-x64 linux-arm64 darwin-x64 darwin-arm64"
 # gen:omnibus-cli-targets:end
+COPY scripts/build-cli.ts ./scripts/build-cli.ts
 RUN set -eu; mkdir -p /downloads; \
   for t in $CLI_TARGETS; do \
-    bun build --compile --splitting --target="bun-$t" packages/cli/src/cli.tsx \
+    bun run scripts/build-cli.ts --target "bun-$t" --docs /app/docs \
       --outfile "/downloads/claude-transcripts-$t"; \
   done
 # The plugin as a self-contained local marketplace: `claude plugin marketplace add`

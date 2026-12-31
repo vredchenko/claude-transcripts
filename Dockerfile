@@ -44,10 +44,13 @@ COPY brand ./brand
 RUN bun run scripts/build-docs.ts --out /docs-dist
 
 # ── build-cli: compile the CLI to a single self-contained binary ────────────
+# With the UI and docs inside it, for `claude-transcripts serve`.
 FROM deps AS build-cli
+COPY scripts/build-cli.ts ./scripts/build-cli.ts
+COPY --from=build-webui /app/packages/webui/dist ./packages/webui/dist
+COPY --from=build-docs /docs-dist /docs-dist
 # The version comes from package.json, bundled in (#289) — no build argument.
-RUN bun build --compile packages/cli/src/cli.tsx \
-      --outfile /out/claude-transcripts
+RUN bun run scripts/build-cli.ts --docs /docs-dist --outfile /out/claude-transcripts
 
 # ── runtime: compose the built artifacts into a slim image ──────────────────
 FROM oven/bun:1@sha256:3aa040e5445efa09d75bb428a64ba50db13e2b3ac9b6b0c7f145615f62b2ee18 AS runtime

@@ -21,6 +21,7 @@ import { runProvision } from "./provision";
 import { runReconcile } from "./reconcile";
 import { runReindex } from "./reindex";
 import { runSearch } from "./search";
+import { runServe } from "./serve";
 import { runSessions } from "./sessions";
 import { runSetup } from "./setup";
 import { runStack } from "./stack";
@@ -35,6 +36,7 @@ export const COMMANDS: Record<string, CommandRunner> = {
   uninstall: runUninstall,
   stack: runStack,
   provision: runProvision,
+  serve: runServe,
   hook: runHook,
   statusline: runStatusline,
   export: runExport,

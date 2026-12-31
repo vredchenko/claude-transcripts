@@ -38,13 +38,14 @@ publish a chart whose version isn't the tag's.
 | Backing images: Garage mirrored (every platform upstream publishes); CouchDB, Meilisearch, the Garage web UI, the Meilisearch UI and Fossil built here. Each passes the scan gate before it is pushed | `ghcr.io/<owner>/claude-transcripts-*` | [`mirror-images.yml`](../../.github/workflows/mirror-images.yml) |
 | CLI binaries (every target in `cli-targets.ts`: Linux glibc and musl, x64 and arm64, x64 baseline; macOS) + `.sha256` files | GitHub Release assets | [`release-cli.yml`](../../.github/workflows/release-cli.yml) |
 
-The binaries embed the Bun runtime and need nothing else (the musl builds also want
+The binaries embed the Bun runtime, the web UI and the docs, and need nothing else (the musl builds also want
 `libstdc++` and `libgcc`). The target list lives in the blueprint
 (`packages/shared/src/blueprint/cli-targets.ts`, [ADR 0036](../design/decisions/0036-cli-release-targets.md))
 and is generated into the workflow, `install.sh`, the omnibus downloads and the install
 docs. Before anything is published, every Linux binary is installed through
 `install.sh` and run on its own platform (`scripts/smoke-cli-binary.sh`): on the x64
 and arm64 runners, in Alpine for musl, and under QEMU with a pre-AVX2 CPU for baseline.
+That includes `serve`, without stores: it must answer, UI and docs included.
 The macOS builds are cross-compiled and published without being run. There is no npm package
 ([ADR 0033](../design/decisions/0033-no-npm-package.md)): `install.sh` is the one-line
 install, and a release needs no secrets.
@@ -55,7 +56,7 @@ What each artefact carries, platforms included, is in
 `release-cli` and `mirror-images` can also be run by hand from the Actions tab; a
 manual `release-cli` run builds and smoke-tests the binaries and uploads them as
 workflow artifacts without publishing. `release-cli` also runs on a PR that touches the
-workflow, `install.sh`, the smoke script or the target list.
+workflow, `install.sh`, the build or smoke script, or the target list.
 
 ### App image tags
 

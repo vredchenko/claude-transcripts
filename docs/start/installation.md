@@ -142,6 +142,24 @@ useful for a sandboxed trial.
 - **Stack down later** — the hook never blocks a session; events are dropped, and
   `backfill` can adopt the session afterwards from `~/.claude`.
 
+## Without the app container
+
+The binary contains the whole app: webapi, web UI and docs. To run it as an ordinary
+process and keep Docker for the stores only:
+
+```sh
+claude-transcripts install --no-app
+claude-transcripts serve                # stays in the foreground; Ctrl-C stops it
+```
+
+`serve` reads this machine's `instance.env` and `app.json`, so it finds the stores and
+listens on the instance's port. Variables in its own environment win over the file, which
+is also how to point it at stores `install` didn't set up
+([webapi.md](../reference/webapi.md#configuration)). Nothing restarts it: until it runs
+again the hook records nothing and says so, so give it to your service manager if you
+rely on it. To switch an existing instance over, stop the app container first
+(`docker stop claude-transcripts-app`), since both want the same port.
+
 ## Upgrading
 
 There is no `upgrade` command yet. Replace the binary:

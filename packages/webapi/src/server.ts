@@ -1,4 +1,3 @@
-import { serveStatic } from "@hono/bun";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { apiReference } from "@scalar/hono-api-reference";
 import { etag } from "hono/etag";
@@ -12,6 +11,7 @@ import { migrateRoutes } from "./routes/migrate";
 import { proxyRoutes } from "./routes/proxy";
 import { searchRoutes } from "./routes/search";
 import { sessionRoutes } from "./routes/sessions";
+import { staticFiles } from "./static-files";
 import { couchFetch } from "./storage/couch";
 
 /** Store status for `/health`: is the sessions database actually there, now? */
@@ -113,9 +113,9 @@ export function buildServer(ctx: AppContext) {
   // doesn't shadow /api or /app.
   app.route("/", manifestRoutes(ctx));
 
-  // Serve the built webui SPA at /app in production (CT_STATIC_DIR set).
-  const staticDir = ctx.config.webapi.staticDir;
-  if (staticDir) {
+  // Serve the built webui SPA at /app in production (CT_STATIC_DIR set, or embedded).
+  const webui = ctx.config.webapi.staticDir ?? ctx.embedded?.webui;
+  if (webui) {
     // An ETag only pays for itself where the client will actually revalidate. The
     // hashed assets are served `immutable` for a year and never will, so hashing
     // 670 KB of bundle on every request would buy a header nobody sends back — the
@@ -126,15 +126,16 @@ export function buildServer(ctx: AppContext) {
     );
     app.use(
       "/app/*",
-      serveStatic({
-        root: staticDir,
+      staticFiles(webui, {
         rewriteRequestPath: (p) => p.replace(/^\/app/, ""),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("spa", path)),
       }),
     );
     app.get("/app", (c) => c.redirect("/app/"));
     app.get("/app/*", async () => {
-      const index = Bun.file(`${staticDir}/index.html`);
+      const index = Bun.file(
+        typeof webui === "string" ? `${webui}/index.html` : (webui["index.html"] ?? ""),
+      );
       return new Response(await index.bytes(), {
         headers: {
           "content-type": "text/html; charset=utf-8",
@@ -145,19 +146,19 @@ export function buildServer(ctx: AppContext) {
     });
   }
 
-  // Serve the prebuilt static docs at /docs in production (CT_DOCS_DIR set). The
+  // Serve the prebuilt static docs at /docs in production (CT_DOCS_DIR set, or
+  // embedded). The
   // docs are rendered from docs/*.md by scripts/build-docs.ts and baked into the
   // combined image (containers.md); the webui links here.
-  const docsDir = ctx.config.webapi.docsDir;
-  if (docsDir) {
+  const docs = ctx.config.webapi.docsDir ?? ctx.embedded?.docs;
+  if (docs) {
     app.get("/docs", (c) => c.redirect("/docs/"));
     // Nothing in the docs build is content-hashed, so every page revalidates —
     // which an ETag turns into a 304 instead of a re-download.
     app.use("/docs/*", etag());
     app.use(
       "/docs/*",
-      serveStatic({
-        root: docsDir,
+      staticFiles(docs, {
         rewriteRequestPath: (p) => p.replace(/^\/docs\/?/, "/"),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("docs", path)),
       }),
@@ -189,8 +190,7 @@ export function buildServer(ctx: AppContext) {
     app.use("/downloads/*", etag());
     app.use(
       "/downloads/*",
-      serveStatic({
-        root: downloadsDir,
+      staticFiles(downloadsDir, {
         rewriteRequestPath: (p) => p.replace(/^\/downloads\/?/, "/"),
         onFound: (path, c) => c.header("Cache-Control", cacheControlFor("downloads", path)),
       }),
