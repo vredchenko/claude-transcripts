@@ -109,3 +109,30 @@ grep -q '"degraded"' "$tmp/health" || fail "serve without stores should be degra
 curl -fsS "$base/app/" | grep -q '<div id="root">' || fail "serve has no web UI in it"
 curl -fsS "$base/docs/" | grep -q "Claude Transcripts" || fail "serve has no docs in it"
 ok "serve answers, with the web UI and docs"
+
+# History in a folder: the platform's SQLite and file handling, without a server to lean
+# on. Write a doc, kill the process outright, and find the doc again after a restart.
+kill "$server" 2>/dev/null || true
+wait "$server" 2>/dev/null || true
+serve_folder() {
+  # shellcheck disable=SC2086
+  CT_DATA_DIR="$tmp/history" ${qemu:+qemu-x86_64 -cpu "$qemu"} "$bin" serve --storage folder --port "$port" >"$tmp/serve" 2>&1 &
+  server=$!
+  tries=0
+  until curl -fsS "$base/health" >"$tmp/health" 2>/dev/null; do
+    tries=$((tries + 1))
+    [ "$tries" -lt 60 ] || { cat "$tmp/serve"; fail "serve --storage folder never answered /health"; }
+    sleep 1
+  done
+}
+serve_folder
+grep -q '"folder"' "$tmp/health" || fail "serve --storage folder isn't using one: $(cat "$tmp/health")"
+curl -fsS -H 'content-type: application/json' "$base/api/ingest/events" -d '{"docs":[{
+  "type":"event","event":"SessionStart","session_id":"smoke","schema_version":2,
+  "timestamp":"2026-01-01T00:00:00.000Z","hostname":"smoke","cwd":"/smoke"}]}' >/dev/null
+kill -9 "$server"
+wait "$server" 2>/dev/null || true
+serve_folder
+curl -fsS "$base/api/sessions/smoke" | grep -q '"cwd":"/smoke"' ||
+  fail "the folder lost a session: $(cat "$tmp/serve")"
+ok "serve keeps history in a folder, across a crash"

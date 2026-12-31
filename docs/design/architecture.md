@@ -43,7 +43,9 @@ Scope is Claude Code only, not agent sessions in general
   all in one omnibus container ([distributions.md](../reference/distributions.md)).
   Any store can instead be one you already run
   ([ADR 0020](decisions/0020-bundled-services-default-no-auth.md),
-  [ADR 0028](decisions/0028-external-vs-bundled-meilisearch.md)).
+  [ADR 0028](decisions/0028-external-vs-bundled-meilisearch.md)). For one person on one
+  machine the server side can also be a single process that keeps history in files
+  ([history-folder.md](../operate/history-folder.md)); it is opt-in.
 - **GitHub:** CI runs on GitHub Actions. A release publishes the app and omnibus images
   and the Helm chart to GHCR, and the CLI as self-contained binaries on GitHub Releases,
   which `install.sh` fetches; the same binary ships inside the app and omnibus images.

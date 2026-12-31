@@ -32,6 +32,8 @@ file is not an error.
 | `routes/` | `sessions`, `search`, `ingest`, `export`, `migrate` (typed, in the spec); `proxy` (CouchDB, S3, Fossil), `blueprint`, `manifest` (plain); `validation` shapes request-validation failures like every other error. |
 | `storage/session-store.ts` | The interface every read and write of session docs goes through. Its methods are the questions the routes ask; add one there rather than querying a store from a route. |
 | `storage/couch-session-store.ts` | That interface over CouchDB: the views, the writes, the `_changes` feed and its checkpoint. |
+| `storage/folder-session-store.ts`, `storage/folder-blob-store.ts`, `storage/folder-paths.ts` | The same two interfaces over a [history folder](../../docs/operate/history-folder.md). `index.db` is derived: change its schema freely, since a changed schema or view rebuilds it. |
+| `storage/views.ts` | Runs the CouchDB view functions in this process, so the folder's rollups and turns are the views' by construction. |
 | `storage/couch.ts` | `db(key)` opens a database by its logical key in `couchdb.databases`. |
 | `storage/s3-blob-store.ts`, `storage/blob-store.ts` | Blob access; path-style addressing. Writes only via `PUT /api/ingest/{id}/transcript` and `DELETE /api/ingest/{id}?blobs=true`. Never creates the bucket. |
 | `storage/ensure.ts` | Boot, idempotent: system databases, every configured database, pending migrations, the Mango index on `type`, then the session index and the change follower. |

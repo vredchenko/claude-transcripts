@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { apiReference } from "@scalar/hono-api-reference";
 import { etag } from "hono/etag";
@@ -13,10 +14,10 @@ import { proxyRoutes } from "./routes/proxy";
 import { searchRoutes } from "./routes/search";
 import { sessionRoutes } from "./routes/sessions";
 import { staticFiles } from "./static-files";
-import { couchFetch } from "./storage/couch";
+import { type CouchHandles, couchFetch } from "./storage/couch";
 
 /** Store status for `/health`: is the sessions database actually there, now? */
-async function checkCouch(ctx: AppContext) {
+async function checkCouch(ctx: AppContext, couch: CouchHandles) {
   const database = dbName(ctx.config, "sessions");
   const base = {
     database,
@@ -26,7 +27,7 @@ async function checkCouch(ctx: AppContext) {
     ...(ctx.boot.error ? { provisioningError: ctx.boot.error } : {}),
   };
   try {
-    const res = await couchFetch(ctx.couch.url, `/${encodeURIComponent(database)}`, {
+    const res = await couchFetch(couch.url, `/${encodeURIComponent(database)}`, {
       method: "HEAD",
       signal: AbortSignal.timeout(2000),
     });
@@ -39,9 +40,14 @@ async function checkCouch(ctx: AppContext) {
           : `CouchDB returned ${res.status}`;
     return { ok: false, ...base, error: why };
   } catch (err) {
-    // Never surface ctx.couch.url — it carries credentials.
+    // Never surface couch.url — it carries credentials.
     return { ok: false, ...base, error: `CouchDB unreachable: ${(err as Error).message}` };
   }
+}
+
+function checkFolder(path: string) {
+  const ok = existsSync(path);
+  return { ok, path, ...(ok ? {} : { error: `${path} does not exist` }) };
 }
 
 export function buildServer(ctx: AppContext) {
@@ -78,13 +84,18 @@ export function buildServer(ctx: AppContext) {
    * reports "ok" and only reveals the truth as a 500 on the first write.
    */
   app.get("/health", async (c) => {
-    const couch = await checkCouch(ctx);
+    // A folder that can't be opened stops the start-up, so a running webapi has one,
+    // unless it was moved or unmounted since.
+    const stores = ctx.couch
+      ? { couch: await checkCouch(ctx, ctx.couch) }
+      : { folder: checkFolder(ctx.config.storage.folder) };
+    const ok = Object.values(stores).every((s) => s.ok);
     return c.json({
-      ok: couch.ok,
-      status: couch.ok ? "ok" : "degraded",
+      ok,
+      status: ok ? "ok" : "degraded",
       version: ctx.blueprint.identity.version,
       startedAt: ctx.boot.startedAt,
-      stores: { couch },
+      stores,
       // Reported because a stale session index is otherwise invisible: the list keeps
       // answering, just with an older set. `ready: false` means it is cold or its last
       // load failed and the list is querying CouchDB directly — slow, but correct.

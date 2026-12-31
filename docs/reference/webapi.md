@@ -23,6 +23,7 @@ directory); secrets and endpoints from the environment
 | `COUCHDB_URL`, or `COUCHDB_HOST` + `COUCHDB_PORT`; `COUCHDB_USER`, `COUCHDB_PASSWORD` | `http://127.0.0.1:7652` |
 | `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY`, `S3_SECRET_KEY` | `http://127.0.0.1:7653`, `garage` |
 | `MEILI_HOST`, `MEILI_API_KEY` (used only when `features.meilisearch` is on) | `http://127.0.0.1:7656` |
+| `CT_DATA_DIR`: the [history folder](../operate/history-folder.md), when `storage` is `folder` | `claude-transcripts/history` in the XDG data directory |
 | `WEBAPI_HOST`, `WEBAPI_PORT` | `127.0.0.1:7650` |
 | `CT_STATIC_DIR`, `CT_DOCS_DIR`, `CT_CLI_BIN`, `CT_DOWNLOADS_DIR` | unset; each enables `/app`, `/docs`, `/cli/download`, `/downloads/` |
 
@@ -66,7 +67,7 @@ code for liveness. The body answers whether the stores are usable:
 - `ok: false`, `status: "degraded"` when the sessions database can't be reached;
   `stores.couch.error` says why, and `stores.couch.provisioned` /
   `provisioningError` report whether boot-time database creation and migrations
-  finished.
+  finished. With `storage: "folder"` there is `stores.folder` instead, with its `path`.
 - `sessionIndex` reports `ready`, the number of `sessions` held, `loadedAt`,
   `updatedAt` and any `error`. `ready: false` means the list is being served straight
   from CouchDB: correct but slow.

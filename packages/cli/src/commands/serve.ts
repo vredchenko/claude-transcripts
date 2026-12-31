@@ -1,14 +1,16 @@
 /**
  * `claude-transcripts serve` — the webapi, web UI and docs as one process, out of this
- * binary (ADR 0040). It replaces the app container, not the stores: CouchDB and the rest
- * are wherever the environment says, which on an installed instance is its own stack.
+ * binary (ADR 0040). With `storage: "server"` it replaces the app container only: CouchDB
+ * and the rest are wherever the environment says, which on an installed instance is its
+ * own stack. With `folder` it is everything.
  *
- *   claude-transcripts serve [--port N] [--host ADDR]
+ *   claude-transcripts serve [--port N] [--host ADDR] [--storage server|folder]
  *
  * The webapi is imported on use. Every other command, the hook above all, starts in the
  * same process image and must not pay for a server it doesn't run.
  */
 import { existsSync, readFileSync } from "node:fs";
+import { type AppConfigFile, resolveStorage } from "@claude-transcripts/shared";
 import { loadAppConfig } from "../lib/app-config";
 import { parseFlags, strOpt } from "../lib/args";
 import { EMBEDDED_DOCS, EMBEDDED_WEBUI } from "../lib/embedded-site";
@@ -49,7 +51,7 @@ function portProblem(hostname: string, port: number): string | null {
 
 export async function runServe(argv: string[]): Promise<number> {
   const { options } = parseFlags(argv);
-  const { instanceEnv } = installPaths();
+  const { instanceEnv, historyDir } = installPaths();
   const instance = existsSync(instanceEnv) ? parseEnv(readFileSync(instanceEnv, "utf8")) : {};
   const env = serveEnv(instance, process.env, {
     port: strOpt(options, "port"),
@@ -59,6 +61,16 @@ export async function runServe(argv: string[]): Promise<number> {
   // that never ended. From a checkout, `process.execPath` is Bun and the webapi finds the
   // workspace's CLI by itself.
   if (!runningFromSource()) env.CT_CLI_BIN ||= process.execPath;
+
+  env.CT_DATA_DIR ||= historyDir;
+  const app = loadAppConfig();
+  const storage = strOpt(options, "storage") ?? app.storage;
+  try {
+    app.storage = resolveStorage({ storage: storage as AppConfigFile["storage"] });
+  } catch (err) {
+    console.error(`serve: ${(err as Error).message}`);
+    return 1;
+  }
 
   const hostname = env.WEBAPI_HOST || "127.0.0.1";
   const port = Number(env.WEBAPI_PORT || 7650);
@@ -75,13 +87,19 @@ export async function runServe(argv: string[]): Promise<number> {
 
   const { startWebapi } = await import("@claude-transcripts/webapi/start");
   const embedded = { webui: nonEmpty(EMBEDDED_WEBUI), docs: nonEmpty(EMBEDDED_DOCS) };
-  const server = Bun.serve(
-    await startWebapi({
-      app: loadAppConfig(),
+  let started: Awaited<ReturnType<typeof startWebapi>>;
+  try {
+    started = await startWebapi({
+      app,
       env: { ...env, WEBAPI_HOST: hostname, WEBAPI_PORT: String(port) },
       embedded,
-    }),
-  );
+    });
+  } catch (err) {
+    // A history folder that is in use or can't be written.
+    console.error(`serve: ${(err as Error).message}`);
+    return 1;
+  }
+  const server = Bun.serve(started);
 
   const base = `http://${hostname.includes(":") ? `[${hostname}]` : hostname}:${port}`;
   const hasUi = Boolean(env.CT_STATIC_DIR || embedded.webui);
@@ -90,6 +108,7 @@ export async function runServe(argv: string[]): Promise<number> {
     hasUi ? `  UI       ${base}/app` : "  UI       not in this build (release binaries have it)",
   );
   console.log(`  API      ${base}/api/docs`);
+  if (app.storage === "folder") console.log(`  History  ${env.CT_DATA_DIR}`);
 
   // The dispatcher exits the process when a runner returns, so this one returns only
   // when it is told to stop.

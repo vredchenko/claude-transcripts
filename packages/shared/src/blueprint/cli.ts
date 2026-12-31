@@ -119,8 +119,14 @@ export const CLI_SPEC: CliSpec = {
           type: "string",
           description: "address to listen on (default: $WEBAPI_HOST, else loopback)",
         },
+        {
+          name: "--storage",
+          type: "string",
+          description:
+            "server (CouchDB and S3) or folder (files on this machine), instead of the configured one",
+        },
       ],
-      examples: ["serve", "serve --port 7700"],
+      examples: ["serve", "serve --port 7700", "serve --storage folder"],
     },
 
     // ── Daily use ──────────────────────────────────────────────────────────────

@@ -3,7 +3,7 @@
 | Layer | Run with | Needs |
 |-------|----------|-------|
 | Unit | `bun test` | nothing |
-| End to end | `bun run test:e2e` | the stack and a webapi running |
+| End to end | `bun run test:e2e` | a webapi running, on [either storage](../operate/history-folder.md) |
 | Browser (webui) | `bun run test:browser` (first `bun run test:browser:install`) | nothing; `/api` is answered from a synthetic corpus |
 | API contract | `bun run check:contract` | `origin/main` fetched (`CONTRACT_BASE=<ref>` compares against another ref) |
 | Smoke test | `claude-transcripts doctor` | a running instance |

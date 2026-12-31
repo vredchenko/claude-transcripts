@@ -28,6 +28,8 @@ export interface InstallPaths {
   appConfig: string;
   /** Deployment assets directory. */
   deployDir: string;
+  /** Recorded history, when it is kept in a folder (`storage: "folder"`). */
+  historyDir: string;
   /** Version the written-out assets belong to. */
   versionFile: string;
   /** Claude Code's global settings — where the hook is registered. */
@@ -70,6 +72,7 @@ export function installPaths(): InstallPaths {
     instanceEnv: join(configDir, "instance.env"),
     appConfig: join(configDir, "app.json"),
     deployDir: join(dataDir, "deploy"),
+    historyDir: join(dataDir, "history"),
     versionFile: join(dataDir, "version"),
   };
 }

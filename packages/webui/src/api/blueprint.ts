@@ -4,6 +4,7 @@ import {
   type RouteDef,
   resolveUserSettings,
   type ServiceDef,
+  type StorageKind,
   type StoreModel,
   stripTrailingSlashes,
   type TopologyModel,
@@ -22,6 +23,8 @@ import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 export interface AppBlueprintInfo {
   identity?: Partial<AppIdentity>;
   servicesMenu?: Record<string, string>;
+  /** The backend sessions are kept in; absent from a webapi older than the choice. */
+  storage?: StorageKind;
   /** Configured store names — the real database / bucket / index behind each key. */
   stores?: Partial<StoreModel>;
   services?: ServiceDef[];

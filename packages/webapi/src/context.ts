@@ -15,7 +15,7 @@ import type { SessionStore } from "./storage/session-store";
 export interface BootStatus {
   /** ISO timestamp of process start. */
   startedAt: string;
-  /** Did `ensureCouchDbs` (databases + migrations) complete? */
+  /** Did `ensureCouchDbs` (databases + migrations) complete? Meaningless without CouchDB. */
   couchProvisioned: boolean;
   /** Why it didn't, when it didn't. */
   error?: string;
@@ -33,8 +33,8 @@ export interface EmbeddedSite {
 /** Everything the route handlers need. Built once at boot in start.ts. */
 export interface AppContext {
   config: Config;
-  /** CouchDB itself, for what is about it: the proxy, migrations, health. */
-  couch: CouchHandles;
+  /** CouchDB itself, for what is about it: the proxy, migrations, health. Null without one. */
+  couch: CouchHandles | null;
   /** Every read and write of session docs. */
   store: SessionStore;
   blob: BlobStore;

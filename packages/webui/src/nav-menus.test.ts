@@ -141,6 +141,15 @@ describe("sessionLinks", () => {
     ]);
   });
 
+  test("history kept in a folder has no CouchDB or S3 to link to", () => {
+    const labels = sessionLinks(served({ ...CONFIG, storage: "folder" }), {
+      sessionId: id,
+      status: "ended",
+      hasTranscript: true,
+    }).map((l) => l.label);
+    expect(labels).toEqual(["API JSON", "Transcript"]);
+  });
+
   test("a live session has no summary doc yet, so none is linked", () => {
     const links = sessionLinks(served(), {
       sessionId: id,

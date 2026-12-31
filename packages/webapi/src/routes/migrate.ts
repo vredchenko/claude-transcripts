@@ -4,7 +4,7 @@
  * sessions database. Status is a safe GET; up/down are POSTs and support `dryRun`.
  */
 
-import { migrateDown, migrateStatus, migrateUp } from "@claude-transcripts/shared";
+import { latestVersion, migrateDown, migrateStatus, migrateUp } from "@claude-transcripts/shared";
 import { createRoute, OpenAPIHono, z } from "@hono/zod-openapi";
 import type { AppContext } from "../context";
 import { makeMigrationContext } from "../storage/migrations";
@@ -89,7 +89,23 @@ export function migrateRoutes(ctx: AppContext) {
     openapi: (r: unknown, h: (c: any) => unknown) => void;
   };
 
+  // Migrations bring a database's views up to date. A folder has none: its index carries
+  // the version it was built for and is rebuilt when that changes. So there it is always
+  // at the latest version, with nothing to run.
+  const latest = latestVersion();
+  const upToDate = (direction: "up" | "down", dryRun = false) => ({
+    direction,
+    fromVersion: latest,
+    toVersion: latest,
+    applied: [],
+    dryRun,
+    log: ["nothing to migrate: this instance keeps its history in a folder"],
+  });
+
   route.openapi(statusRoute, async (c: any) => {
+    if (!ctx.couch) {
+      return c.json({ currentVersion: latest, latestVersion: latest, pending: [], history: [] });
+    }
     const lines: string[] = [];
     const mig = makeMigrationContext(ctx.couch.db("sessions"), (m) => lines.push(m));
     try {
@@ -102,6 +118,7 @@ export function migrateRoutes(ctx: AppContext) {
 
   route.openapi(upRoute, async (c: any) => {
     const body = (await c.req.json().catch(() => ({}))) as { to?: number; dryRun?: boolean };
+    if (!ctx.couch) return c.json(upToDate("up", body.dryRun));
     const lines: string[] = [];
     const mig = makeMigrationContext(ctx.couch.db("sessions"), (m) => lines.push(m));
     try {
@@ -114,6 +131,7 @@ export function migrateRoutes(ctx: AppContext) {
 
   route.openapi(downRoute, async (c: any) => {
     const body = (await c.req.json().catch(() => ({}))) as { steps?: number; dryRun?: boolean };
+    if (!ctx.couch) return c.json(upToDate("down", body.dryRun));
     const lines: string[] = [];
     const mig = makeMigrationContext(ctx.couch.db("sessions"), (m) => lines.push(m));
     try {

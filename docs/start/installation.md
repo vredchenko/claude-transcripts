@@ -160,6 +160,9 @@ again the hook records nothing and says so, so give it to your service manager i
 rely on it. To switch an existing instance over, stop the app container first
 (`docker stop claude-transcripts-app`), since both want the same port.
 
+`serve` can also do without the stores, keeping history in files:
+[history-folder.md](../operate/history-folder.md).
+
 ## Upgrading
 
 There is no `upgrade` command yet. Replace the binary:

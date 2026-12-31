@@ -1,5 +1,5 @@
 /**
- * Start the webapi: open CouchDB + S3 handles, ensure the schema, start the change
+ * Start the webapi: open the stores (CouchDB + S3, or a folder), ensure the schema, start the change
  * follower, and return the app as `Bun.serve` options.
  *
  * Two callers: `index.ts` (the container image and `dev:webapi`) and the CLI's `serve`,
@@ -14,6 +14,8 @@ import { startChangesFollower } from "./storage/changes-follower";
 import { makeCouch } from "./storage/couch";
 import { CouchSessionStore } from "./storage/couch-session-store";
 import { ensureCouchDbs } from "./storage/ensure";
+import { FolderBlobStore } from "./storage/folder-blob-store";
+import { FolderSessionStore } from "./storage/folder-session-store";
 import {
   LIVE_TURNS_INDEX_KEY,
   LIVE_TURNS_INDEX_SETTINGS,
@@ -42,14 +44,19 @@ export async function startWebapi(options: StartOptions = {}) {
   const appConfig = options.app ?? loadAppConfigFile();
   const env = options.env ?? process.env;
   const config = loadConfig(appConfig, env);
-  const couch = makeCouch(config);
-  const blob = new S3BlobStore(config);
+  const onFolder = config.storage.kind === "folder";
+  const couch = onFolder ? null : makeCouch(config);
+  const blob = onFolder ? new FolderBlobStore(config.storage.folder) : new S3BlobStore(config);
   const meili = new Meili(config.meili);
   // The blueprint (central state) — built once from the raw config + env, held
   // in-memory, and served at `/`. Projections derive from it.
   const blueprint = buildAppBlueprint(appConfig, env);
   const boot = { startedAt: new Date().toISOString(), couchProvisioned: false } as BootStatus;
-  const store = new CouchSessionStore(couch.db("sessions"));
+  // Opening the folder is not best-effort like the rest below: without it, or with another
+  // process writing to it, there is nothing to serve.
+  const store = couch
+    ? new CouchSessionStore(couch.db("sessions"))
+    : new FolderSessionStore(config.storage.folder);
   const sessionIndex = createSessionIndex(store);
   const ctx: AppContext = {
     config,
@@ -66,14 +73,16 @@ export async function startWebapi(options: StartOptions = {}) {
   // Idempotent boot-time schema setup. Never block startup on it — but record the
   // outcome, so `/health` can say the stores are missing instead of reporting "ok"
   // right up until the first write fails.
-  await ensureCouchDbs(couch, config)
-    .then(() => {
-      boot.couchProvisioned = true;
-    })
-    .catch((err) => {
-      boot.error = err instanceof Error ? err.message : String(err);
-      console.error("ensureCouchDbs failed (continuing):", err);
-    });
+  if (couch) {
+    await ensureCouchDbs(couch, config)
+      .then(() => {
+        boot.couchProvisioned = true;
+      })
+      .catch((err) => {
+        boot.error = err instanceof Error ? err.message : String(err);
+        console.error("ensureCouchDbs failed (continuing):", err);
+      });
+  }
   // Ensure the search indexes (best-effort; no-op when Meili is disabled/unreachable).
   await meili
     .ensureIndex(indexName(config, SESSIONS_INDEX_KEY), SESSIONS_INDEX_SETTINGS)
@@ -95,13 +104,13 @@ export async function startWebapi(options: StartOptions = {}) {
   // restart. `unref` so this timer never holds the process open on its own.
   setInterval(() => void sessionIndex.load(), SESSION_INDEX_RELOAD_MS).unref();
 
-  // Follow CouchDB's change feed so every doc, by whatever route it arrived, reaches the
+  // Follow the store's writes so every doc, by whatever route it arrived, reaches the
   // search and session indexes on one path, without a manual reindex.
   startChangesFollower(ctx);
   console.log(
     meili.enabled
-      ? "[changes] following CouchDB changes — session index + search"
-      : "[changes] following CouchDB changes — session index only (search disabled: features.meilisearch / MEILI_HOST)",
+      ? "[changes] following writes — session index + search"
+      : "[changes] following writes — session index only (search disabled: features.meilisearch / MEILI_HOST)",
   );
 
   const app = buildServer(ctx);

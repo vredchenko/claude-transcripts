@@ -177,10 +177,12 @@ Run the webapi, web UI and docs in this process, without the app container
 |---|---|
 | `--port <n>` | port to listen on (default: $WEBAPI_PORT) |
 | `--host <value>` | address to listen on (default: $WEBAPI_HOST, else loopback) |
+| `--storage <value>` | server (CouchDB and S3) or folder (files on this machine), instead of the configured one |
 
 ```bash
 claude-transcripts serve
 claude-transcripts serve --port 7700
+claude-transcripts serve --storage folder
 ```
 
 ### `sessions [id] [options]`
