@@ -1,7 +1,9 @@
 # RFC: Search by meaning — local, small, and added to keyword search
 
 **Date:** 2026-12-31
-**Status:** Proposed. Works on either storage backend; doesn't depend on
+**Status:** Accepted → [ADR 0041](../docs/design/decisions/0041-search-by-meaning.md):
+English-only built in with an endpoint for the rest, and merged by default once the quality
+check passes. Works on either storage backend; doesn't depend on
 [the zero-server RFC](2026-12-31-zero-server-default.md).
 
 ## Proposal in short
@@ -138,7 +140,7 @@ Steps 3 and 4 touch search results, so they follow the open search PRs
 - **Let Claude rephrase the search.** Free, and `recall` can do it today. It helps Claude
   but not a person typing in the web UI, and each rephrasing is a guess.
 
-## Decisions needed
+## Decisions needed (decided 2026-12-31)
 
 1. Is English-only acceptable for the built-in model, with an endpoint for the rest?
 2. Merged results by default once the quality check passes, or behind a toggle?

@@ -37,8 +37,8 @@ Tier 1 (capture, browse, search, export/import, one-command install) is built. O
 
 **Recall and search** (#9, #10)
 - Recall skills and the session-start primer are built ([plugin.md](plugin.md)).
-  Open: an optional MCP server, typeahead ranking, and a vector index for semantic
-  retrieval behind `/api/search` ([database-choice.md](database-choice.md)).
+  Open: an optional MCP server, typeahead ranking, and search by meaning, merged with
+  keyword results behind `/api/search` ([ADR 0041](decisions/0041-search-by-meaning.md)).
 - A webui view over `/api/turns` (one speaker across all sessions). The API exists.
 - Cross-project pattern analysis over `speaker_split/by_role_time`: what the user keeps
   asking for (candidates for `CLAUDE.md`), what Claude keeps saying.

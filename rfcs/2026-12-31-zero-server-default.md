@@ -1,7 +1,8 @@
 # RFC: Zero-server default — session files as the record, one rebuildable index
 
 **Date:** 2026-12-31
-**Status:** Proposed. Supersedes
+**Status:** Accepted → [ADR 0040](../docs/design/decisions/0040-session-files-as-the-record.md),
+with all three decisions at the end taken as recommended. Supersedes
 [the embedded-mode RFC](2026-10-15-embedded-mode-single-binary.md): same goal, but files
 rather than SQLite hold the record, and the hook no longer needs to open a database.
 
@@ -149,7 +150,7 @@ Each step is useful alone, and stopping after any of them leaves nothing broken.
 - **Documents on S3 with a local index.** S3 has no append, so each write becomes its own
   object. Possible later behind `SessionStore`; nobody has asked.
 
-## Decisions needed
+## Decisions needed (all yes, 2026-12-31)
 
 1. Files as the record, with SQLite only as an index?
 2. `folder` as the eventual default for new installs, with `server` kept?

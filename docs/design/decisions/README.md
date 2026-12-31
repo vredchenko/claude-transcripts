@@ -44,3 +44,5 @@ Lightweight records of non-obvious decisions. See
 | [0037](0037-session-catch-up-offered-as-a-dialog.md) | Session catch-up is offered at session start and asked as a dialog | Accepted |
 | [0038](0038-git-state-recorded-at-session-start.md) | The git state a session starts in is recorded: a summary on the event doc, a snapshot in S3 | Accepted |
 | [0039](0039-ui-library-with-storybook.md) | The UI library is a workspace package, developed in Storybook | Accepted |
+| [0040](0040-session-files-as-the-record.md) | A storage backend without servers: session files are the record, one SQLite index is derived | Accepted, not yet implemented |
+| [0041](0041-search-by-meaning.md) | Search by meaning: a small static model in the webapi, merged with keyword search | Accepted, not yet implemented |
