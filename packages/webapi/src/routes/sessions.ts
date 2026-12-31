@@ -17,6 +17,7 @@ import {
   activeDurations,
   createActiveDurationCache,
 } from "../storage/active-duration";
+import type { SessionStore } from "../storage/session-store";
 import { validationHook } from "./validation";
 
 // ── Schemas ───────────────────────────────────────────────────────────────────
@@ -331,23 +332,13 @@ function blobKey(id: string): string {
  * coverage if the views aren't indexed yet, so the reader falls back to S3 rather than
  * failing.
  */
-async function chunkCoverage(db: any, id: string): Promise<{ entries: number; bytes: number }> {
+async function chunkCoverage(
+  store: SessionStore,
+  id: string,
+): Promise<{ entries: number; bytes: number }> {
   try {
-    const [count, furthest] = await Promise.all([
-      db.view("chunks", "entries_by_session", { startkey: [id], endkey: [id, {}], reduce: true }),
-      // Highest byte_end for the session: `by_session` is keyed [id, byte_start], read
-      // backwards. `descending` swaps the bounds, so start high and end low.
-      db.view("chunks", "by_session", {
-        startkey: [id, {}],
-        endkey: [id],
-        descending: true,
-        limit: 1,
-      }),
-    ]);
-    return {
-      entries: Number((count.rows as any[])[0]?.value ?? 0),
-      bytes: Number((furthest.rows as any[])[0]?.value?.byte_end ?? 0),
-    };
+    const [entries, bytes] = await Promise.all([store.entryCount(id), store.chunkReach(id)]);
+    return { entries, bytes };
   } catch {
     return { entries: 0, bytes: 0 };
   }
@@ -681,11 +672,10 @@ export function spanOffsets(spans: [number, number][], startMs: number): [number
 async function withActiveDurations(
   sessions: SessionSummary[],
   ctx: AppContext,
-  db: any,
   cache: ActiveDurationCache,
 ): Promise<SessionSummary[]> {
   const active = await activeDurations(
-    db,
+    ctx.store,
     sessions.map((s) => ({ sessionId: s.sessionId, through: orderKey(s) })),
     idleThresholdMs(ctx.config),
     cache,
@@ -715,7 +705,6 @@ export function sessionRoutes(ctx: AppContext) {
   route.openapi(listRoute, async (c: any) => {
     const { limit, skip, from, to, cwd, under, hostname, model, source, status } =
       c.req.valid("query");
-    const db = ctx.couch.db("sessions");
     // One aggregate row per session (ended + running + incomplete), grouped by
     // session_id, then sorted + paginated in memory.
     //
@@ -725,9 +714,7 @@ export function sessionRoutes(ctx: AppContext) {
     // sessions, #107). The index answers the same question from memory, patched
     // per session off the change feed. It is a cache, so when it is cold or its
     // last load failed we ask CouchDB directly and simply pay the old price.
-    const rows = ctx.sessionIndex.ready
-      ? ctx.sessionIndex.rows()
-      : (await db.view("session_index", "aggregate", { group: true, reduce: true })).rows;
+    const rows = ctx.sessionIndex.ready ? ctx.sessionIndex.rows() : await ctx.store.aggregates();
     const now = Date.now();
     const windowMs = liveWindowMs(ctx.config);
     const all: SessionSummary[] = rows
@@ -749,7 +736,7 @@ export function sessionRoutes(ctx: AppContext) {
     // and idle time is what separates "ran for four days" from "worked for two hours",
     // and every projection of this list shows it. Costs one extra view request per 100
     // rows, and nothing at all once a page has been read.
-    const sessions = await withActiveDurations(page, ctx, db, activeCache);
+    const sessions = await withActiveDurations(page, ctx, activeCache);
     // Total is of the *filtered* set, so a paged client asking for one month doesn't
     // page against the size of the whole corpus.
     return c.json({ sessions, totalCount: windowed.length });
@@ -757,20 +744,18 @@ export function sessionRoutes(ctx: AppContext) {
 
   route.openapi(detailRoute, async (c: any) => {
     const id = c.req.param("id");
-    const db = ctx.couch.db("sessions");
     // The aggregate row gives us the session's first-event timestamp (the summary
     // doc doesn't record a start), which docToSummary needs to derive duration.
-    const res = await db.view("session_index", "aggregate", { group: true, reduce: true, key: id });
-    const row: any = res.rows[0];
-    const agg: SessionAggregate | undefined = isRealSession(row?.value) ? row.value : undefined;
+    const [row] = await ctx.store.aggregates([id]);
+    const agg: SessionAggregate | undefined = isRealSession(row?.value) ? row?.value : undefined;
     // Ended sessions: read the summary doc directly (full fidelity), enriched with
     // the aggregate's start time for duration.
     let summary: SessionSummary;
     let doc: any = null;
     try {
-      doc = await db.get(`summary:${id}`);
+      doc = await ctx.store.summary(id);
     } catch {
-      // No summary: not ended.
+      // Unreadable: the aggregate still answers.
     }
     if (doc && !reconciledThenResumed(doc, agg?.last)) {
       // The lists come from the aggregate: it has the markers' cwds and added dirs,
@@ -795,7 +780,7 @@ export function sessionRoutes(ctx: AppContext) {
       summary.hasTranscript = await blobTranscriptExists(ctx, id);
     }
     // Active (working) time needs every event's timestamp, not just first/last.
-    const [enriched] = await withActiveDurations([summary], ctx, db, activeCache);
+    const [enriched] = await withActiveDurations([summary], ctx, activeCache);
     return c.json(enriched ?? summary);
   });
 
@@ -816,9 +801,8 @@ export function sessionRoutes(ctx: AppContext) {
   route.openapi(transcriptRoute, async (c: any) => {
     const id = c.req.param("id");
     const { limit, offset } = c.req.valid("query");
-    const db = ctx.couch.db("sessions");
 
-    const chunks = await chunkCoverage(db, id);
+    const chunks = await chunkCoverage(ctx.store, id);
     // A missing blob and an unreachable one both mean "can't serve from S3", but only
     // the latter is worth reporting — and only if CouchDB can't serve either.
     let blob: { size: number } | null = null;
@@ -830,16 +814,8 @@ export function sessionRoutes(ctx: AppContext) {
     }
 
     if (chunks.entries > 0 && (!blob || chunks.bytes >= blob.size)) {
-      // Page at the view — CouchDB does the slicing, so a long transcript never has
-      // to be materialised in the gateway.
-      const res = await db.view("chunks", "entries_by_session", {
-        startkey: [id],
-        endkey: [id, {}],
-        reduce: false,
-        limit,
-        skip: offset,
-      });
-      const page = (res.rows as any[]).map((r) => r.value);
+      // Paged at the store, so a long transcript never has to be materialised here.
+      const page = await ctx.store.entries(id, { limit, offset });
       return c.json({
         entries: page,
         totalCount: chunks.entries,
@@ -877,23 +853,12 @@ export function sessionRoutes(ctx: AppContext) {
   route.openapi(turnsRoute, async (c: any) => {
     const id = c.req.param("id");
     const { role, limit, offset } = c.req.valid("query");
-    const db = ctx.couch.db("sessions");
-    // Key prefix: [id] for all turns, [id, role] for one speaker. `{}` is CouchDB's
-    // high-key sentinel, so endkey collects everything under the prefix.
-    const startkey = role ? [id, role] : [id];
-    const endkey = role ? [id, role, {}] : [id, {}];
-    // Page at the view (#117); rows arrive in key order — by role, then transcript
-    // order. The total is the view's `_count` reduce over the same range.
-    const [res, count] = await Promise.all([
-      db.view("speaker_split", "by_role", { startkey, endkey, reduce: false, limit, skip: offset }),
-      db.view("speaker_split", "by_role", { startkey, endkey, reduce: true }),
-    ]);
-    const page = res.rows.map((r: any) => r.value);
-    const totalCount = Number(count.rows[0]?.value ?? 0);
+    // Paged at the store (#117), ordered by role, then transcript order.
+    const { turns, total } = await ctx.store.turns(id, { role, limit, offset });
     return c.json({
-      turns: page,
-      totalCount,
-      hasMore: offset + limit < totalCount,
+      turns,
+      totalCount: total,
+      hasMore: offset + limit < total,
       role: role ?? null,
     });
   });
@@ -904,15 +869,9 @@ export function sessionRoutes(ctx: AppContext) {
   // since it spans the whole store; optional from/to ISO-timestamp bounds.
   route.openapi(crossTurnsRoute, async (c: any) => {
     const { role, from, to, limit, skip } = c.req.valid("query");
-    const db = ctx.couch.db("sessions");
     // Fetch limit+1 to detect a further page without a separate count query.
-    const opts: Record<string, unknown> = { reduce: false, limit: limit + 1, skip };
-    if (role) {
-      opts.startkey = [role, from ?? ""];
-      opts.endkey = [role, to ?? {}];
-    }
-    const res = await db.view("speaker_split", "by_role_time", opts);
-    const rows = res.rows.map((r: any) => r.value);
+    const page = { limit: limit + 1, offset: skip };
+    const rows = await ctx.store.turnsAcross({ role, from, to, ...page });
     const hasMore = rows.length > limit;
     return c.json({
       turns: hasMore ? rows.slice(0, limit) : rows,

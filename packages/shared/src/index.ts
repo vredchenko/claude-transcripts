@@ -14,10 +14,11 @@ export * from "./git-snapshot";
 // constant in one package that the other retypes is a contract waiting to drift.
 export * from "./highlight";
 export * from "./migrations";
+// Prompt vs. machinery in a `role: "user"` turn — the webui timeline and the CLI agree.
+export * from "./session-doc";
 // Session → Markdown / printable HTML. Shared so a CLI export can reuse the webui's.
 export * from "./session-export";
 export * from "./strings";
-// Prompt vs. machinery in a `role: "user"` turn — the webui timeline and the CLI agree.
 export * from "./turn-text";
 // The lockstep app version, read from package.json — the single source (#289).
 export * from "./version";

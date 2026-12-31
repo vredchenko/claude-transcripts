@@ -12,6 +12,7 @@ import type { AppContext, BootStatus, EmbeddedSite } from "./context";
 import { buildServer } from "./server";
 import { startChangesFollower } from "./storage/changes-follower";
 import { makeCouch } from "./storage/couch";
+import { CouchSessionStore } from "./storage/couch-session-store";
 import { ensureCouchDbs } from "./storage/ensure";
 import {
   LIVE_TURNS_INDEX_KEY,
@@ -48,10 +49,12 @@ export async function startWebapi(options: StartOptions = {}) {
   // in-memory, and served at `/`. Projections derive from it.
   const blueprint = buildAppBlueprint(appConfig, env);
   const boot = { startedAt: new Date().toISOString(), couchProvisioned: false } as BootStatus;
-  const sessionIndex = createSessionIndex(couch.db("sessions"));
+  const store = new CouchSessionStore(couch.db("sessions"));
+  const sessionIndex = createSessionIndex(store);
   const ctx: AppContext = {
     config,
     couch,
+    store,
     blob,
     meili,
     blueprint,

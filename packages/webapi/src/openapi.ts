@@ -12,6 +12,7 @@ import { loadAppConfigFile, loadConfig } from "./config";
 import { buildServer } from "./server";
 import type { BlobStore } from "./storage/blob-store";
 import { makeCouch } from "./storage/couch";
+import { CouchSessionStore } from "./storage/couch-session-store";
 import { Meili } from "./storage/meili";
 import { createSessionIndex } from "./storage/session-index";
 
@@ -36,9 +37,12 @@ export function buildOpenApiDocument(): unknown {
   // buildServer sets blueprint.apiSpec = app.getOpenAPIDocument(...) as a side effect.
   // A disabled Meili is enough — route registration never calls it.
   const meili = new Meili({ ...config.meili, enabled: false });
+  const couch = makeCouch(config);
+  const store = new CouchSessionStore(couch.db("sessions"));
   buildServer({
     config,
-    couch: makeCouch(config),
+    couch,
+    store,
     blob: specBlob,
     meili,
     blueprint,
@@ -46,11 +50,7 @@ export function buildOpenApiDocument(): unknown {
     // provisioning happens (and /health is never called) — a stub suffices.
     boot: { startedAt: new Date().toISOString(), couchProvisioned: false },
     // Never loaded, so never queried: routes only read it while handling a request.
-    sessionIndex: createSessionIndex({
-      async view() {
-        throw new Error("spec build: not callable");
-      },
-    }),
+    sessionIndex: createSessionIndex(store),
   });
   return blueprint.apiSpec;
 }

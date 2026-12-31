@@ -15,6 +15,8 @@ is [semver](https://semver.org/spec/v2.0.0.html).
   against the stores you already have. `install --no-app` followed by `serve` leaves
   Docker with the stores only. Nothing changes for an existing install. The binary is
   about 3 MB larger, and other commands start as fast as before.
+- **`GET /api/export/docs`** pages through every stored doc. `export` reads it instead of
+  CouchDB's own listing, so it needs a webapi of the same release. Bundles are unchanged.
 
 ## [0.17.0] — 2026-12-25
 

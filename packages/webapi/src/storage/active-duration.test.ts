@@ -12,8 +12,8 @@ import {
   activeDurations,
   createActiveDurationCache,
   groupTimestamps,
-  type TimestampView,
 } from "./active-duration";
+import type { SessionStore } from "./session-store";
 
 const MINUTE = 60_000;
 const IDLE = 5 * MINUTE;
@@ -25,12 +25,10 @@ function at(minutes: number): string {
 /** A fake view that answers from a fixed corpus and counts what it was asked. */
 function fakeView(corpus: Record<string, string[]>) {
   const calls: string[][] = [];
-  const db: TimestampView = {
-    async view(_design, _name, params) {
-      calls.push(params.keys);
-      return {
-        rows: params.keys.flatMap((key) => (corpus[key] ?? []).map((value) => ({ key, value }))),
-      };
+  const db: Pick<SessionStore, "eventTimes"> = {
+    async eventTimes(ids) {
+      calls.push(ids);
+      return ids.flatMap((key) => (corpus[key] ?? []).map((value) => ({ key, value })));
     },
   };
   return { db, calls };
@@ -157,8 +155,8 @@ describe("activeDurations", () => {
 
   test("costs the reader the split, not the list, when the view isn't there", async () => {
     // What an instance that hasn't applied migration v9 does: the view 404s.
-    const db: TimestampView = {
-      async view() {
+    const db: Pick<SessionStore, "eventTimes"> = {
+      async eventTimes() {
         throw new Error("missing_named_view");
       },
     };

@@ -5,6 +5,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { AppContext } from "../context";
+import { CouchSessionStore } from "../storage/couch-session-store";
 import { ingestRoutes } from "./ingest";
 
 /** A fake `chunks/by_session` view, keyed [session, byte_start], value carrying byte_end. */
@@ -24,7 +25,7 @@ function app(chunks: { session: string; start: number; end: number }[], fail = f
       return { rows };
     },
   };
-  const ctx = { couch: { db: () => db }, config: {} } as unknown as AppContext;
+  const ctx = { store: new CouchSessionStore(db), config: {} } as unknown as AppContext;
   return { routes: ingestRoutes(ctx), queries };
 }
 
@@ -61,7 +62,6 @@ describe("PUT /ingest/{id}/git-snapshot", () => {
   function snapApp() {
     const puts: { bucket: string; key: string; body: string; type: string }[] = [];
     const ctx = {
-      couch: { db: () => ({}) },
       config: { s3: { buckets: { sessions: "sessions-bucket" } } },
       blob: {
         async put(bucket: string, key: string, body: Uint8Array, type: string) {

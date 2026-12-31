@@ -186,6 +186,14 @@ export interface SessionResetResult {
   deleted: SessionResetResultDeleted;
 }
 
+export type ExportPageDocsItem = { [key: string]: unknown };
+
+export interface ExportPage {
+  docs: ExportPageDocsItem[];
+  /** @nullable */
+  next: string | null;
+}
+
 export interface SearchHit {
   sessionId: string;
   timestamp?: string;
@@ -636,6 +644,17 @@ export type ResetSession400 = {
 
 export type ResetSession500 = {
   error: string;
+};
+
+export type ExportDocsParams = {
+  /** `next` from the previous page. */
+  after?: string;
+  /**
+   * Page size. A page can hold fewer docs and not be the last.
+   * @maximum 1000
+   * @exclusiveMinimum 0
+   */
+  limit?: number;
 };
 
 export type SearchParams = {
@@ -2094,6 +2113,152 @@ export const useResetSession = <
 > => {
   return useMutation(getResetSessionMutationOptions(options), queryClient);
 };
+
+export const getExportDocsUrl = (params?: ExportDocsParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : String(value));
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/export/docs?${stringifiedParams}`
+    : `/api/export/docs`;
+};
+
+/**
+ * @summary Every event, summary and chunk doc, a page at a time
+ */
+export const exportDocs = async (
+  params?: ExportDocsParams,
+  options?: Parameters<typeof customFetch>[1],
+): Promise<ExportPage> => {
+  return customFetch<ExportPage>(getExportDocsUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getExportDocsQueryKey = (params?: ExportDocsParams) => {
+  const queryKey = [`/api/export/docs`, ...(params ? [params] : [])] as const;
+  return queryKey as DataTag<
+    typeof queryKey,
+    Awaited<ReturnType<typeof exportDocs>>,
+    ErrorType<ApiError>
+  >;
+};
+
+export const getExportDocsQueryOptions = <
+  TData = Awaited<ReturnType<typeof exportDocs>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: ExportDocsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDocs>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getExportDocsQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof exportDocs>>> = ({ signal }) =>
+    exportDocs(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof exportDocs>>,
+    TError,
+    TData
+  > & { queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError> };
+};
+
+export type ExportDocsQueryResult = NonNullable<Awaited<ReturnType<typeof exportDocs>>>;
+export type ExportDocsQueryError = ErrorType<ApiError>;
+
+/** @summary Every event, summary and chunk doc, a page at a time */
+export function useExportDocs<
+  TData = Awaited<ReturnType<typeof exportDocs>>,
+  TError = ErrorType<ApiError>,
+>(
+  params: undefined | ExportDocsParams,
+  options: {
+    query: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDocs>>, TError, TData>> &
+      Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportDocs>>,
+          TError,
+          Awaited<ReturnType<typeof exportDocs>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): DefinedUseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError>;
+};
+/** @summary Every event, summary and chunk doc, a page at a time */
+export function useExportDocs<
+  TData = Awaited<ReturnType<typeof exportDocs>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: ExportDocsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDocs>>, TError, TData>> &
+      Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof exportDocs>>,
+          TError,
+          Awaited<ReturnType<typeof exportDocs>>
+        >,
+        "initialData"
+      >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError>;
+};
+/** @summary Every event, summary and chunk doc, a page at a time */
+export function useExportDocs<
+  TData = Awaited<ReturnType<typeof exportDocs>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: ExportDocsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDocs>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError>;
+};
+/** @summary Every event, summary and chunk doc, a page at a time */
+export function useExportDocs<
+  TData = Awaited<ReturnType<typeof exportDocs>>,
+  TError = ErrorType<ApiError>,
+>(
+  params?: ExportDocsParams,
+  options?: {
+    query?: Partial<UseQueryOptions<Awaited<ReturnType<typeof exportDocs>>, TError, TData>>;
+    request?: SecondParameter<typeof customFetch>;
+  },
+  queryClient?: QueryClient,
+): UseQueryResult<TData, TError> & {
+  queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError>;
+} {
+  const queryOptions = getExportDocsQueryOptions(params, options);
+
+  const query = useQuery(queryOptions, queryClient) as UseQueryResult<TData, TError> & {
+    queryKey: DataTag<QueryKey, Awaited<ReturnType<typeof exportDocs>>, TError>;
+  };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
 
 export const getSearchUrl = (params?: SearchParams) => {
   const normalizedParams = new URLSearchParams();

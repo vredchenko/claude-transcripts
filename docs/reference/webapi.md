@@ -37,7 +37,7 @@ docs inside the binary and offers itself at `/cli/download`
 ## HTTP API
 
 The typed routes (`/api/sessions*`, `/api/turns`, `/api/search*`, `/api/ingest/*`,
-`/api/migrate/*`) have an OpenAPI spec generated from the code. Their parameters and
+`/api/export/docs`, `/api/migrate/*`) have an OpenAPI spec generated from the code. Their parameters and
 response shapes are documented only there: browse `/api/docs`, or read
 `/api/openapi.json`. Validation failures return `400 { error }`.
 

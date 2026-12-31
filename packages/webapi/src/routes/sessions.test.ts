@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AppContext } from "../context";
+import { CouchSessionStore } from "../storage/couch-session-store";
 import { reconciledThenResumed, sessionRoutes, sessionStatus, spanOffsets } from "./sessions";
 
 type Key = unknown[];
@@ -44,7 +45,7 @@ function fakeCouch(rows: Row[]) {
       return { rows: inRange.slice(skip, skip + params.limit) };
     },
   };
-  const ctx = { couch: { db: () => db } } as unknown as AppContext;
+  const ctx = { store: new CouchSessionStore(db) } as unknown as AppContext;
   return { app: sessionRoutes(ctx), calls };
 }
 
@@ -138,7 +139,7 @@ describe("GET /sessions?status=", () => {
     first: ago(at + 1),
   });
   const ctx = {
-    couch: { db: () => ({ view: async () => ({ rows: [] }) }) },
+    store: new CouchSessionStore({ view: async () => ({ rows: [] }) }),
     sessionIndex: { ready: true, rows: () => rows },
     config: { system: {} },
   } as unknown as AppContext;

@@ -16,6 +16,7 @@
  * one session on a detail page, not for fifty.
  */
 import { type ActiveSpan, activeSpans, capActiveSpans } from "@claude-transcripts/shared";
+import type { SessionStore } from "./session-store";
 
 /**
  * What a session's event timestamps say about its activity. `activeMs` is summed from
@@ -37,15 +38,6 @@ const BATCH = 100;
 
 /** Default size of the memo. Comfortably more than a reader pages through in a sitting. */
 const CACHE_LIMIT = 4000;
-
-/** The slice of a CouchDB database handle this module uses. */
-export interface TimestampView {
-  view(
-    design: string,
-    name: string,
-    params: { keys: string[] },
-  ): Promise<{ rows: { key?: unknown; value?: unknown }[] }>;
-}
 
 /** A session whose active duration is wanted, and how far its history reaches. */
 export interface ActiveQuery {
@@ -120,7 +112,7 @@ export function groupTimestamps(rows: { key?: unknown; value?: unknown }[]): Map
  * reader the *split*, not the list.
  */
 export async function activeDurations(
-  db: TimestampView,
+  store: Pick<SessionStore, "eventTimes">,
   wanted: ActiveQuery[],
   idleMs: number,
   cache: ActiveDurationCache,
@@ -137,10 +129,7 @@ export async function activeDurations(
     const batch = pending.slice(i, i + BATCH);
     let rows: { key?: unknown; value?: unknown }[];
     try {
-      const res = await db.view("session_index", "event_times", {
-        keys: batch.map((query) => query.sessionId),
-      });
-      rows = res.rows ?? [];
+      rows = await store.eventTimes(batch.map((query) => query.sessionId));
     } catch {
       return found;
     }

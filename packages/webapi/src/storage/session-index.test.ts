@@ -9,7 +9,8 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { SessionAggregate } from "@claude-transcripts/shared";
-import { type AggregateView, createSessionIndex } from "./session-index";
+import { CouchSessionStore } from "./couch-session-store";
+import { createSessionIndex } from "./session-index";
 
 function agg(events: number): SessionAggregate {
   return {
@@ -60,8 +61,8 @@ async function withCapturedErrors(fn: () => Promise<void>): Promise<unknown[][]>
 function fakeView(corpus: Record<string, SessionAggregate>) {
   const calls: Record<string, unknown>[] = [];
   let fail: string | null = null;
-  const db: AggregateView = {
-    async view(_design, _name, params) {
+  const db = {
+    async view(_design: string, _name: string, params: Record<string, unknown>) {
       calls.push(params);
       if (fail) throw new Error(fail);
       const keys = params.keys as string[] | undefined;
@@ -74,7 +75,7 @@ function fakeView(corpus: Record<string, SessionAggregate>) {
     },
   };
   return {
-    db,
+    db: new CouchSessionStore(db),
     calls,
     corpus,
     breakWith(message: string) {

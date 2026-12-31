@@ -5,6 +5,7 @@ import { cacheControlFor, compression, isSpaAssetPath } from "./caching";
 import { dbName } from "./config";
 import type { AppContext } from "./context";
 import { blueprintRoutes } from "./routes/blueprint";
+import { exportRoutes } from "./routes/export";
 import { ingestRoutes } from "./routes/ingest";
 import { manifestRoutes } from "./routes/manifest";
 import { migrateRoutes } from "./routes/migrate";
@@ -95,6 +96,7 @@ export function buildServer(ctx: AppContext) {
   // introspection, under /api.
   app.route("/api", sessionRoutes(ctx));
   app.route("/api", ingestRoutes(ctx));
+  app.route("/api", exportRoutes(ctx));
   app.route("/api", searchRoutes(ctx));
   app.route("/api", proxyRoutes(ctx));
   app.route("/api", blueprintRoutes(ctx));
