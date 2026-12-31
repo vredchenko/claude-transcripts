@@ -4,10 +4,12 @@ Date: 2026-10-15
 
 ## Status
 
-Proposed (2026-10-15). Nothing is built; this records the option and its costs so the
-decision can be argued on paper first. If accepted, it becomes an ADR in
-`docs/design/decisions/`. Two smaller steps toward a denser package are tracked as
-issues and don't depend on it (see Consequences).
+Superseded by [the zero-server RFC](2026-12-31-zero-server-default.md) (2026-12-31). That
+one keeps the goal but makes session files the record and SQLite only an index. It also
+drops this RFC's assumption that the hook opens the database itself, which ended when the
+hook began writing through the webapi
+([ADR 0016, amendment 2](../docs/design/decisions/0016-webapi-is-the-io-gateway.md#amendment-2-the-hook-writes-through-the-webapi)).
+Nothing was built.
 
 ## Context
 

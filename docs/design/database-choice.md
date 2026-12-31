@@ -1,7 +1,7 @@
 # Database and search choices
 
-**Keep CouchDB as the store. Keep Meilisearch for lexical search, and expect to add a
-vector index for agent recall.** Both stay swappable because every consumer goes
+**Keep CouchDB as the store. Keep Meilisearch for lexical search, and add search by
+meaning beside it for recall.** Both stay swappable because every consumer goes
 through the webapi. MongoDB, Elasticsearch and PostgreSQL were ruled out from the
 start.
 
@@ -23,8 +23,9 @@ cases; richer logic lives in the webapi), and heavy analytics is not its strengt
 Tier 2 analytics hit that ceiling, the answer is an added analytical store, not a
 replacement.
 
-Considered: SQLite/libSQL (small footprint, but no HTTP API or replication; fine for a
-local-only tool, which this isn't aiming to stay), SurrealDB (younger, different
+Considered: SQLite/libSQL as the store (small footprint, but no HTTP API or replication; as
+a derived index over plain files it is accepted for a second, server-free backend,
+[ADR 0040](decisions/0040-session-files-as-the-record.md)), SurrealDB (younger, different
 replication model), RethinkDB (dormant). PouchDB is a possible future complement for
 offline clients, since it speaks CouchDB's replication protocol.
 
@@ -35,9 +36,11 @@ CouchDB rather than replicated ([ADR 0009](decisions/0009-meilisearch-search.md)
 Typesense would be a near drop-in alternative; it was never evaluated.
 
 Agent recall is a semantic retrieval workload, and the projects below that do it reach
-for vector stores (Qdrant, Chroma, LanceDB). Meilisearch's hybrid mode may not be
-enough, so expect a vector index (Qdrant as a service, or LanceDB embedded) behind the
-same `/api/search`, rebuilt from CouchDB like the rest.
+for vector stores (Qdrant, Chroma, LanceDB). At one person's scale a plain scan over
+vectors from a small built-in model is fast enough, so the plan is that, merged with
+keyword results behind the same `/api/search`
+([ADR 0041](decisions/0041-search-by-meaning.md)). A vector store is the answer only if
+history outgrows a scan.
 
 ## Prior art
 
