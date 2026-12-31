@@ -8,6 +8,14 @@ is [semver](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+
+- **`claude-transcripts serve` runs the app without its container.** The CLI binary now
+  carries the webapi, the web UI and the docs, and `serve` runs all three as one process
+  against the stores you already have. `install --no-app` followed by `serve` leaves
+  Docker with the stores only. Nothing changes for an existing install. The binary is
+  about 3 MB larger, and other commands start as fast as before.
+
 ## [0.17.0] — 2026-12-25
 
 A catch-up briefing when you come back to a project, the git state each session starts

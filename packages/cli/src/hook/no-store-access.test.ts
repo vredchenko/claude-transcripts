@@ -29,6 +29,8 @@ const STORE_ACCESS: [(line: string) => boolean, string][] = [
     (l) => /\/_(all_docs|bulk_docs|find|changes)\b/.test(l) && !l.includes("/api/couch/"),
     "a raw CouchDB endpoint",
   ],
+  // `serve` runs the webapi in-process. Anything else importing it would be going round it.
+  [(l) => /@claude-transcripts\/webapi/.test(l), "the webapi's own code"],
   [(l) => /\bconfig\.(couch|blob)\b/.test(l), "the legacy store blocks of the hook config"],
 ];
 
@@ -38,6 +40,8 @@ const ALLOWED = new Set([
   "lib/instance-env.ts",
   "lib/assets.generated.ts",
   "lib/compose.ts",
+  // Runs the webapi itself, which is the one process meant to reach the stores.
+  "commands/serve.ts",
 ]);
 
 function sources(dir: string, out: string[] = []): string[] {
@@ -91,6 +95,7 @@ describe("no direct store access", () => {
       "env.COUCHDB_URL",
       'fetch(couch + "/sessions/_all_docs")',
       "config.couch.url",
+      'import("@claude-transcripts/webapi/start")',
     ];
     for (const [matches] of STORE_ACCESS) expect(samples.some(matches)).toBe(true);
     // …and a read through the gateway's proxy is not store access.

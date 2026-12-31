@@ -13,6 +13,7 @@
     "cli": "bun run packages/cli/src/cli.tsx",
     "build": "bun --filter @claude-transcripts/webui build",
     "build:docs": "bun run scripts/build-docs.ts",
+    "build:cli": "bun run build && bun run build:docs && bun run scripts/build-cli.ts --outfile build/claude-transcripts",
     "start": "bun --filter @claude-transcripts/webapi start",
     "storybook": "bun --filter @claude-transcripts/ui storybook",
     "build:storybook": "bun --filter @claude-transcripts/ui build-storybook",

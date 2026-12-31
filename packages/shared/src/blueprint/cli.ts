@@ -54,7 +54,7 @@ export const CLI_SPEC: CliSpec = {
         { name: "--meili-key", description: "generate a Meilisearch master key" },
         { name: "--no-hook", description: "skip Claude Code registration" },
         { name: "--no-statusline", description: "register the hook but not the statusline" },
-        { name: "--no-app", description: "skip the app container (run the webapi yourself)" },
+        { name: "--no-app", description: "skip the app container (run `serve` yourself)" },
         { name: "--no-prune", description: "keep superseded app images" },
         { name: "--skip-preflight", description: "continue past failed preflight checks" },
         { name: "--yes", description: "no prompts; take documented defaults" },
@@ -103,6 +103,24 @@ export const CLI_SPEC: CliSpec = {
         { name: "--volumes", description: "with `down`: delete the data volumes too" },
       ],
       examples: ["stack up --app", "stack logs couchdb", "stack down --volumes"],
+    },
+    {
+      name: "serve",
+      group: "lifecycle",
+      summary: "Run the webapi, web UI and docs in this process, without the app container",
+      args: [
+        {
+          name: "--port",
+          type: "number",
+          description: "port to listen on (default: $WEBAPI_PORT)",
+        },
+        {
+          name: "--host",
+          type: "string",
+          description: "address to listen on (default: $WEBAPI_HOST, else loopback)",
+        },
+      ],
+      examples: ["serve", "serve --port 7700"],
     },
 
     // ── Daily use ──────────────────────────────────────────────────────────────

@@ -5,6 +5,7 @@
 !.claude-plugin
 !hooks
 !scripts/bootstrap-garage.ts
+!scripts/build-cli.ts
 !scripts/lib/config-file.ts
 !deploy/omnibus
 deploy/omnibus/**/*.test.ts

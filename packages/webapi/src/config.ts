@@ -18,9 +18,7 @@ import {
   stripTrailingSlashes,
 } from "@claude-transcripts/shared";
 
-const env = process.env;
-
-const CONFIG_DIR = env.CT_CONFIG_DIR ?? join(import.meta.dir, "../../../config");
+const CONFIG_DIR = process.env.CT_CONFIG_DIR ?? join(import.meta.dir, "../../../config");
 
 /** Read the raw config file (live `config.json`, else the committed template). */
 export function loadAppConfigFile(): AppConfigFile {
@@ -29,8 +27,6 @@ export function loadAppConfigFile(): AppConfigFile {
   const path = existsSync(live) ? live : template;
   return JSON.parse(readFileSync(path, "utf8")) as AppConfigFile;
 }
-
-const appConfig = loadAppConfigFile();
 
 export interface Config {
   webapi: {
@@ -102,7 +98,10 @@ export interface Config {
  */
 export const DEFAULT_LIVE_WINDOW_MS = 2 * 60 * 60 * 1000; // 2h
 
-export function loadConfig(): Config {
+export function loadConfig(
+  appConfig: AppConfigFile = loadAppConfigFile(),
+  env: Record<string, string | undefined> = process.env,
+): Config {
   return {
     webapi: {
       host: env.WEBAPI_HOST ?? "127.0.0.1",

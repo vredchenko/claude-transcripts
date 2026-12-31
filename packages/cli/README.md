@@ -65,6 +65,7 @@ command -v claude-transcripts >/dev/null && eval "$(claude-transcripts completio
 | `setup [options]` | Register the hook + write its config (it writes only through the webapi) |
 | `provision` | Create the CouchDB databases and the Garage bucket + key |
 | `stack [action] [options]` | Control the container stack |
+| `serve [options]` | Run the webapi, web UI and docs in this process, without the app container |
 
 **Daily use**
 
